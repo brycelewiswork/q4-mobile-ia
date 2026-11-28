@@ -10,7 +10,7 @@
  * drifts every future sketch away from the shared system.
  *
  * This check is intentionally small. The real guard is the convention in
- * CLAUDE.md ("Foundational files — modify only on explicit request") that steers
+ * CLAUDE.base.md ("How a sketch is put together": base files change only on request) that steers
  * the agent before it edits. This script does two cheap, real things:
  *   1. Prints the protected inventory, so the boundary is discoverable.
  *   2. Fails if any protected path has gone missing (a rename/delete/typo guard).
@@ -29,8 +29,8 @@ import { fileURLToPath } from "node:url"
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 
 // Protected surface. Entries ending in "/**" require a non-empty directory;
-// everything else is an exact file. Keep this list in sync with the
-// "Foundational files" section of CLAUDE.md.
+// everything else is an exact file. These are the most load-bearing base files;
+// CLAUDE.base.md points here instead of repeating the list.
 const VENDORED = [
   // Design-system core
   "src/components/squircle.tsx",
@@ -95,8 +95,7 @@ if (!ok) {
   for (const m of missing) console.error(`  - ${m}`)
   console.error(
     "\nA foundational file was renamed, moved, or deleted. If that was intentional,\n" +
-      "update the VENDORED list in scripts/check-vendored.mjs and the CLAUDE.md\n" +
-      "\"Foundational files\" section to match. Otherwise, restore it.",
+      "update the VENDORED list in scripts/check-vendored.mjs to match. Otherwise, restore it.",
   )
   process.exit(1)
 }

@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { useDialKit } from "@/components/dialkit"
 import { DemoSection } from "@/components/DemoSection"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -16,12 +15,6 @@ import type { DemoEntry } from "./types"
 function MotionPrimitivesDemo() {
   const [num, setNum] = useState(0)
   const [textKey, setTextKey] = useState(0)
-  const ticker = useDialKit("AnimatedNumber", {
-    duration: [600, 150, 1500] as [number, number, number],
-    stagger: [20, 0, 120] as [number, number, number],
-    blur: [8, 0, 24] as [number, number, number],
-    travel: [60, 10, 120] as [number, number, number],
-  })
   return (
     <DemoSection title="Motion primitives" lib="motion-primitives" docsUrl="https://motion-primitives.com">
       <p className="text-body text-label-secondary">
@@ -54,17 +47,13 @@ function MotionPrimitivesDemo() {
 
       <div className="flex flex-col gap-stack-2xs">
         <span className="text-xs font-medium text-label-secondary">
-          AnimatedNumber — tune duration / stagger / blur / travel in the dialkit panel
+          AnimatedNumber — blur ticker
         </span>
         <div className="flex items-center gap-inline-xs">
           <AnimatedNumber
             value={num}
             format={(n) => n.toLocaleString()}
             className="text-4xl font-medium tabular-nums"
-            duration={ticker.duration}
-            stagger={ticker.stagger}
-            blur={ticker.blur}
-            travel={ticker.travel}
           />
           <Button size="sm" onClick={() => setNum((n) => n + Math.floor(Math.random() * 500 + 100))}>
             Add
@@ -135,7 +124,7 @@ function MotionPrimitivesDemo() {
             "text-shimmer", "text-shimmer-wave", "tilt", "toolbar-dynamic",
             "toolbar-expandable", "transition-panel",
           ].map((name) => (
-            <Badge key={name} variant="outline" className="font-mono text-[10px]">
+            <Badge key={name} variant="outline" className="font-mono text-micro">
               {name}
             </Badge>
           ))}

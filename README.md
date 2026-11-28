@@ -20,7 +20,7 @@ This template ships a complete design system with interactive documentation page
 | Page | URL | What it covers |
 |------|-----|----------------|
 | **Color** | `/colors` | Surfaces, labels, strokes, fills, accents (12 hues × 13 steps), black/white opacity scales, neutral scale — plus the **Ramp Studio** (below) |
-| **Fluid** | `/foundations` | The fluid system's root: viewport min/max, font-size min/max, type-scale ratios, and the detail ratio for the compressed small end. Type and space both derive from here |
+| **Foundations** | `/foundations` | The fluid system's root: viewport min/max, font-size min/max, type-scale ratios, and the detail ratio for the compressed small end. Type and space both derive from here |
 | **Type** | `/typography` | Full type studio — live specimen preview, table/graph views, any Google font for body and heading, per-step weights, line-height, tracking. Save persists; Copy CSS emits a self-contained block |
 | **Motion** | `/motion` | Spring presets, easing curves, duration tokens — each with an animated curve graph and replay |
 | **Space** | `/spacing` | Fluid Utopia-style space scale with editable per-step multipliers, one-up and custom pairs, role tokens (inset/stack/inline/gutter), live layout |
@@ -92,7 +92,7 @@ Once your project is spawned:
    - Motion: `import { SPRING, EASE, DURATION } from "@/lib/motion"`. See `/motion` for presets.
    - Shadows: `shadow="sm"` on `<Card>` or `<Squircle>`. See Demos for examples.
 4. **Add pages** in `src/pages/` and register routes in `src/routes.tsx`
-5. **Add shadcn components** with `pnpm dlx shadcn@latest add <name>`, then restyle (see CLAUDE.md for the checklist)
+5. **Add shadcn components** with `pnpm dlx shadcn@latest add <name>`, then restyle (see CLAUDE.base.md for the checklist)
 6. **Tune live with dialkit** — `useDialKit("Panel", { … })` floats a control panel over your sketch; bake settled values back into tokens
 
 ## Design system architecture
@@ -140,7 +140,7 @@ vite-plugins/
 - **Color is OKLCH throughout**: every token is authored as `oklch()`. Hex appears only at export, gamut-mapped.
 - **Dark mode**: Toggle via the nav menu. Theme-aware tokens (surfaces, labels, strokes, fills, accent colors) switch automatically. Use `dark:` prefix only for static-value tokens like the neutral scale.
 - **One source of truth**: Every shared pattern lives in a component (`PageLayout.tsx`, `DemoSection.tsx`, `_template.tsx`). Change the component, every page updates.
-- **Foundational files are library code**: the token, fluid, color, and measurement modules are protected — `pnpm check:vendored` prints the list. Don't rewrite them casually; see CLAUDE.md.
+- **Foundational files are library code**: the token, fluid, color, and measurement modules are protected — `pnpm check:vendored` prints the list. Don't rewrite them casually; see CLAUDE.base.md.
 
 ## Commands
 
@@ -150,6 +150,7 @@ pnpm build            # TypeScript check + production build
 pnpm typecheck        # tsc -b --noEmit — the source of truth for type errors
 pnpm lint             # oxlint
 pnpm check:vendored   # Verify the foundational-file inventory
+pnpm check:shaders    # Validate every .wgsl against a real WebGPU device (pnpm build does NOT)
 pnpm preview          # Serve production build locally
 pnpm test:anthropic   # One live call to check ANTHROPIC_API_KEY (see root README)
 ```

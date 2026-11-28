@@ -22,7 +22,7 @@ export function Clamp() {
 
   return (
     <PageShell>
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 gap-y-stack-s">
         <PageHeader
           title="Clamp"
           description="A general fluid-value generator. Interpolate any CSS length across your foundation viewport (root = 16px)."
@@ -39,7 +39,7 @@ export function Clamp() {
           Across the foundation viewport{" "}
           <span className="font-mono text-label">{cfg.viewport.min}→{cfg.viewport.max}px</span>
           {" "}— tune the range on{" "}
-          <Link to="/foundations" className="text-blue-500 hover:underline">Foundations</Link>.
+          <Link to="/foundations" className="text-blue-600 dark:text-blue-500 hover:underline">Foundations</Link>.
         </div>
       </Section>
 
@@ -70,7 +70,7 @@ export function Clamp() {
           <div className="flex items-center gap-3">
             <div className="h-8 rounded-md bg-blue-500/70 transition-none" style={{ width: Math.max(resolved, 2) }} />
             <span className="font-mono text-caption font-semibold tabular-nums text-label">{resolved.toFixed(1)}px</span>
-            <span className="font-mono text-[10px] text-label-secondary">
+            <span className="font-mono text-micro text-label-secondary">
               at <span className="text-label">{width}px</span>
               {" · "}
               {resolved <= Math.min(minPx, maxPx) + 0.01 ? "clamped to min" : resolved >= Math.max(minPx, maxPx) - 0.01 ? "clamped to max" : "fluid"}

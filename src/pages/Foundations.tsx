@@ -104,7 +104,7 @@ function FoundationGroup({ title, children }: { title: string; children: ReactNo
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <h3 className="text-eyebrow font-semibold uppercase tracking-wider text-label-secondary">{title}</h3>
+        <h3 className="text-eyebrow font-semibold text-label-secondary">{title}</h3>
         <div className="border-t border-stroke-faint" />
       </div>
       {children}
@@ -121,7 +121,7 @@ export function Foundations() {
 
   return (
     <PageShell>
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 gap-y-stack-s">
         <PageHeader
           title="Foundations"
           description="The six values the whole fluid system derives from. Set them once here; type, space, grid, and clamp all read them."
@@ -169,14 +169,14 @@ export function Foundations() {
           <div className="space-y-3">
             <div className="flex items-baseline justify-between">
               <h3 className="text-caption font-semibold text-label">Type scale</h3>
-              <Link to="/typography" className="text-caption text-blue-500 hover:underline">Type →</Link>
+              <Link to="/typography" className="text-caption text-blue-600 dark:text-blue-500 hover:underline">Type →</Link>
             </div>
             <div className="space-y-1">
               {[...typeSteps].reverse().map((s) => (
                 <div key={s.step} className="flex items-baseline gap-3 border-b border-stroke-faint/40 py-1.5">
-                  <span className="w-16 shrink-0 font-mono text-[10px] text-label-secondary">{roleForStep(s.step)}</span>
+                  <span className="w-16 shrink-0 font-mono text-micro text-label-secondary">{roleForStep(s.step)}</span>
                   <span className="min-w-0 flex-1 truncate text-label" style={{ fontSize: s.css }}>Ag</span>
-                  <span className="shrink-0 font-mono text-[10px] text-label-secondary tabular-nums">
+                  <span className="shrink-0 font-mono text-micro text-label-secondary tabular-nums">
                     {resolveClamp(s, vw).toFixed(0)}px
                   </span>
                 </div>
@@ -188,16 +188,16 @@ export function Foundations() {
           <div className="space-y-3">
             <div className="flex items-baseline justify-between">
               <h3 className="text-caption font-semibold text-label">Space scale</h3>
-              <Link to="/spacing" className="text-caption text-blue-500 hover:underline">Space →</Link>
+              <Link to="/spacing" className="text-caption text-blue-600 dark:text-blue-500 hover:underline">Space →</Link>
             </div>
             <div className="space-y-2 py-1.5">
               {space.singles.map((s) => {
                 const px = resolveClamp(s, vw)
                 return (
                   <div key={s.key} className="flex items-center gap-3">
-                    <span className="w-8 shrink-0 text-right font-mono text-[10px] text-label-secondary">{s.key}</span>
+                    <span className="w-8 shrink-0 text-right font-mono text-micro text-label-secondary">{s.key}</span>
                     <div className="h-4 shrink-0 rounded-sm bg-blue-500/70" style={{ width: Math.max(px, 2) }} />
-                    <span className="font-mono text-[10px] text-label-secondary tabular-nums">{px.toFixed(0)}px</span>
+                    <span className="font-mono text-micro text-label-secondary tabular-nums">{px.toFixed(0)}px</span>
                   </div>
                 )
               })}
@@ -206,8 +206,8 @@ export function Foundations() {
         </div>
 
         <p className="text-caption text-label-secondary">
-          Grid gutters draw from the space scale (<Link to="/grid" className="text-blue-500 hover:underline">Grid</Link>);
-          the <Link to="/clamp" className="text-blue-500 hover:underline">Clamp</Link> generator seeds from the viewport anchors.
+          Grid gutters draw from the space scale (<Link to="/grid" className="text-blue-600 dark:text-blue-500 hover:underline">Grid</Link>);
+          the <Link to="/clamp" className="text-blue-600 dark:text-blue-500 hover:underline">Clamp</Link> generator seeds from the viewport anchors.
         </p>
       </Section>
     </PageShell>

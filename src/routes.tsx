@@ -1,5 +1,4 @@
 import {
-  IconHome,
   IconBounceRight,
   IconTypography,
   IconPalette,
@@ -20,10 +19,15 @@ import {
   IconStack2,
 } from "@tabler/icons-react"
 import { lazy } from "react"
-import { Home } from "@/pages/Home"
+import { SKETCH_ROUTES } from "@/sketch-routes"
 
-// Home stays eager so the landing route paints instantly. Every other page is
-// code-split into its own chunk and only fetched when its route is visited —
+// ---------------------------------------------------------------------------
+// Base-owned. This file ships with Project-Base and is updated by
+// `pnpm sync-base`, so don't add sketch routes here: put them in
+// `src/sketch-routes.tsx`, which the sync never touches.
+// ---------------------------------------------------------------------------
+
+// Every system page is code-split into its own chunk and only fetched when its route is visited —
 // this keeps the heaviest deps (three.js in Shaders, recharts/visx in Demos and
 // Motion, the motion-primitives + liquid-glass gallery) out of the initial bundle.
 const lazyPage = <T extends Record<string, React.ComponentType>>(
@@ -70,11 +74,11 @@ export type RouteEntry = {
   Component: React.ComponentType | React.LazyExoticComponent<React.ComponentType>
 }
 
-export const ROUTES: RouteEntry[] = [
-  { path: "/",            label: "Home",    icon: IconHome,            Component: Home },
+/** The design-system reference pages the template ships. */
+const SYSTEM_ROUTES: RouteEntry[] = [
   { path: "/demos",       label: "Demos",   icon: IconSparkles,        system: true, Component: Demos },
   { path: "/colors",      label: "Color",   icon: IconPalette,         system: true, Component: Colors },
-  { path: "/foundations", label: "Fluid",   icon: IconStack2,          system: true, Component: Foundations },
+  { path: "/foundations", label: "Foundations", icon: IconStack2,          system: true, Component: Foundations },
   { path: "/typography",  label: "Type",    icon: IconTypography,      system: true, Component: Typography },
   { path: "/motion",      label: "Motion",  icon: IconBounceRight,     system: true, Component: Motion },
   { path: "/spacing",     label: "Space",   icon: IconSpacingVertical, system: true, Component: Spacing },
@@ -93,26 +97,15 @@ export const ROUTES: RouteEntry[] = [
   { path: "/components/liquid-glass", label: "Liquid Glass", icon: IconDroplet,           group: "components", system: true, Component: LiquidGlassPage },
 ]
 
+/** Sketch routes first (Home at "/"), then the system pages. */
+export const ROUTES: RouteEntry[] = [...SKETCH_ROUTES, ...SYSTEM_ROUTES]
+
 export const TOP_LEVEL_ROUTES = ROUTES.filter((r) => !r.group)
 export const COMPONENT_ROUTES = ROUTES.filter((r) => r.group === "components")
 export const COMPONENTS_BASE_PATH = "/components"
 
-/**
- * Show the built-in navigation (the grey dot on the right edge) on the *sketch
- * surface* — Home and any route your sketch owns.
- *
- * The template ships this `true` so project-base's own landing page keeps the
- * nav for browsing the design system. `new-project.ps1` flips it to `false` in
- * every spawned sketch, so a fresh sketch launches clean — no nav dot floating
- * over your prototype. Flip it back to `true` if *this* sketch wants the nav
- * (e.g. a multi-view sketch that navigates between its own pages).
- *
- * Either way the nav still appears on the design-system reference routes
- * ({@link isSystemRoute}) so `/colors`, `/demos`, etc. stay browsable — and
- * dialkit stays hidden until a sketch registers a panel via `useDialKit`, so
- * both chrome surfaces are opt-in for a new sketch.
- */
-export const SHOW_SKETCH_NAV = false
+/** Whether the nav shows on the sketch surface. Set in `src/sketch-routes.tsx`. */
+export { SHOW_SKETCH_NAV } from "@/sketch-routes"
 
 const SYSTEM_PATHS = new Set(ROUTES.filter((r) => r.system).map((r) => r.path))
 

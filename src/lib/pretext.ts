@@ -184,7 +184,7 @@ export { layout, prepare, layoutNextLineRange, measureLineStats }
  *
  * Use it as a shock-absorber between a ResizeObserver-driven width and
  * any expensive layout recompute (Pretext, motion height animations,
- * corner-smoothing clip-path regeneration). Without it, every observer
+ * squircle clip-path regeneration). Without it, every observer
  * tick can synchronously trigger work that resizes the element, which
  * fires the observer again — that's the loop that crashes Chrome with
  * `STATUS_BREAKPOINT` near responsive breakpoints.

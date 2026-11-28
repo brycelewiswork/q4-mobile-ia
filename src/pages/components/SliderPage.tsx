@@ -28,7 +28,7 @@ export function SliderPage() {
       />
 
       {/* ── Preview ── */}
-      <DocSection title="Preview" description="Default single-value slider at 40%">
+      <DocSection bare title="Preview" description="Default single-value slider at 40%">
         <DocPreview className="flex-col gap-stack-m w-full">
           <div className="w-full max-w-sm">
             <Slider value={single} onValueChange={setSingle} />
@@ -45,7 +45,7 @@ export function SliderPage() {
           <div className="space-y-stack-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs text-label-secondary">Track</span>
-              <span className="font-mono text-[11px] text-label-secondary">bg-fill-tertiary</span>
+              <span className="font-mono text-micro text-label-secondary">bg-fill-tertiary</span>
             </div>
             <div className="h-1.5 rounded-full bg-fill-tertiary" />
           </div>
@@ -53,7 +53,7 @@ export function SliderPage() {
           <div className="space-y-stack-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs text-label-secondary">Indicator (active fill)</span>
-              <span className="font-mono text-[11px] text-label-secondary">bg-blue-500</span>
+              <span className="font-mono text-micro text-label-secondary">bg-blue-500</span>
             </div>
             <div className="h-1.5 rounded-full bg-fill-tertiary overflow-hidden">
               <div className="h-full w-2/5 bg-blue-500 rounded-full" />
@@ -63,7 +63,7 @@ export function SliderPage() {
           <div className="space-y-stack-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs text-label-secondary">Thumb</span>
-              <span className="font-mono text-[11px] text-label-secondary">bg-blue-500, shadow-xs, ring-blue-500/30</span>
+              <span className="font-mono text-micro text-label-secondary">bg-blue-500, shadow-xs, ring-blue-500/30</span>
             </div>
             <div className="flex items-center">
               <div className="h-1.5 w-2/5 rounded-full bg-blue-500" />
@@ -75,8 +75,8 @@ export function SliderPage() {
       </DocSection>
 
       {/* ── Examples ── */}
-      <DocSection title="Examples" description="Interactive demos showing different configurations">
-        <div className="grid grid-cols-2 gap-gutter-m">
+      <DocSection bare title="Examples" description="Interactive demos showing different configurations">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(17rem,100%),1fr))] gap-gutter-m">
           <DocExample title="Single value" value={`${single[0]}`} code={`<Slider value={[${single[0]}]} />`}>
             <Slider min={0} max={100} value={single} onValueChange={setSingle} />
           </DocExample>

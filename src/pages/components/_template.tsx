@@ -90,7 +90,7 @@ export function DocCard({
 
 export function DocPreview({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <DocCard className={cn("p-inset-l flex items-center justify-center", className)}>
+    <DocCard className={cn("p-inset-l flex flex-wrap items-center justify-center gap-inline-xs [&>div]:flex-wrap", className)}>
       {children}
     </DocCard>
   )
@@ -112,14 +112,16 @@ export function DocExample({
   children: React.ReactNode
 }) {
   return (
-    <DocCard className="p-inset-s space-y-stack-s">
-      <div className="flex items-baseline justify-between">
-        <span className="text-body font-semibold text-label">{title}</span>
+    <DocCard className="p-inset-s space-y-stack-s [&>div]:flex-wrap">
+      {/* Title sits a step below the section heading (it matched it at 18px/600), and the
+          row wraps with a gap so a long title never runs into its value. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-inline-s gap-y-stack-3xs">
+        <span className="text-sm font-medium text-label">{title}</span>
         {value && <span className="font-mono text-xs text-label-secondary tabular-nums">{value}</span>}
       </div>
       {children}
       {code && (
-        <code className="block text-[11px] font-mono text-label-secondary">{code}</code>
+        <code className="block whitespace-pre-wrap [overflow-wrap:anywhere] text-micro font-mono text-label-secondary">{code}</code>
       )}
     </DocCard>
   )
@@ -158,8 +160,8 @@ export function DocPropsTable({ props }: { props: PropDef[] }) {
               )}
             >
               <td className="px-inset-s py-2.5 font-mono text-xs font-medium text-label">{row.prop}</td>
-              <td className="px-inset-s py-2.5 font-mono text-[11px] text-label-secondary">{row.type}</td>
-              <td className="px-inset-s py-2.5 font-mono text-[11px] text-label-secondary">{row.default}</td>
+              <td className="px-inset-s py-2.5 font-mono text-micro text-label-secondary">{row.type}</td>
+              <td className="px-inset-s py-2.5 font-mono text-micro text-label-secondary">{row.default}</td>
               <td className="px-inset-s py-2.5 text-xs text-label-secondary">{row.description}</td>
             </tr>
           ))}
@@ -189,7 +191,7 @@ export function DocTokens({ tokens }: { tokens: TokenDef[] }) {
             style={{ backgroundColor: t.swatch }}
           />
           <span className="text-xs font-medium text-label flex-1">{t.role}</span>
-          <span className="font-mono text-[11px] text-label-secondary">{t.utility}</span>
+          <span className="font-mono text-micro text-label-secondary">{t.utility}</span>
         </div>
       ))}
     </DocCard>
@@ -245,13 +247,13 @@ export type GuidelineDef = {
 
 export function DocGuidelines({ items }: { items: GuidelineDef[] }) {
   return (
-    <div className="grid grid-cols-2 gap-gutter-s">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),1fr))] gap-gutter-s">
       {items.map((g, i) => (
         <DocCard key={i} className="p-inset-s space-y-stack-2xs">
           <span
             className={cn(
-              "text-xs font-bold uppercase",
-              g.type === "do" ? "text-green-500" : "text-red-500",
+              "text-xs font-bold",
+              g.type === "do" ? "text-green-700 dark:text-green-500" : "text-red-600 dark:text-red-500",
             )}
           >
             {g.type === "do" ? "Do" : "Don't"}
@@ -285,7 +287,7 @@ export function DocSource({ source }: { source: SourceDef }) {
       ] as const).map(([label, value]) => (
         <div key={label} className="flex items-baseline gap-inline-xs">
           <span className="text-xs text-label-secondary w-16 shrink-0">{label}</span>
-          <code className="text-xs font-mono text-label">{value}</code>
+          <code className="min-w-0 text-xs font-mono text-label [overflow-wrap:anywhere]">{value}</code>
         </div>
       ))}
     </DocCard>

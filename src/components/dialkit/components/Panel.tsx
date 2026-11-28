@@ -2,7 +2,7 @@ import { useCallback, useContext, useState, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { DialStore, type ControlMeta, type PanelConfig, type SpringConfig, type TransitionConfig, type VectorValue, type GradientValue, type RangeInputValue, type ColorCollectionValue, type PaletteValue, type FontPickerValue, type CurvesValue, type ImagePickerValue } from '../store/DialStore';
 import { ShortcutContext } from './ShortcutListener';
-import { ICON_CLIPBOARD, ICON_CHECK, ICON_ADD_PRESET, ICON_RESET } from '../icons';
+import { ICON_CLIPBOARD, ICON_CHECK, ICON_ADD_PRESET, ICON_RESET, ICON_SHUFFLE } from '../icons';
 import { Folder } from './Folder';
 import { Slider } from './Slider';
 import { Toggle } from './Toggle';
@@ -42,6 +42,13 @@ function collectLeafPaths(controls: ControlMeta[]): string[] {
   return paths;
 }
 
+const RANDOMIZABLE = new Set<ControlMeta['type']>(['slider', 'toggle', 'select', 'color', 'vector']);
+
+/** True when any control (in any folder) is a type `randomizeValues` can roll. */
+function hasRandomizable(controls: ControlMeta[]): boolean {
+  return controls.some((c) => (c.type === 'folder' ? hasRandomizable(c.children ?? []) : RANDOMIZABLE.has(c.type)));
+}
+
 export function Panel({ panel, defaultOpen = true, inline = false, onOpenChange, variant = 'root' }: PanelProps) {
   const [copied, setCopied] = useState(false);
   const [, setIsPanelOpen] = useState(defaultOpen);
@@ -61,6 +68,8 @@ export function Panel({ panel, defaultOpen = true, inline = false, onOpenChange,
   // Panel-level reset: show ↺ when any control anywhere has drifted from default.
   const panelLeafPaths = collectLeafPaths(panel.controls);
   const panelCanReset = panelLeafPaths.some((p) => !DialStore.isDefaultValue(panel.id, p));
+  // Randomize only means something when the panel has a control it can roll.
+  const panelCanRandomize = hasRandomizable(panel.controls);
 
   const presets = DialStore.getPresets(panel.id);
   const activePresetId = DialStore.getActivePresetId(panel.id);
@@ -322,6 +331,23 @@ Apply these values as the new defaults in the useDialKit call.`;
 
   const toolbar = (
     <>
+      {panelCanRandomize && (
+        <motion.button
+          className="dialkit-toolbar-add"
+          onClick={() => DialStore.randomizeValues(panel.id)}
+          title="Randomize"
+          aria-label="Randomize"
+          whileTap={{ scale: 0.9 }}
+          transition={{ type: 'spring', visualDuration: 0.15, bounce: 0.3 }}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16 }}>
+            {ICON_SHUFFLE.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+          </svg>
+        </motion.button>
+      )}
+
       {panelCanReset && (
         <motion.button
           className="dialkit-toolbar-add"
@@ -342,6 +368,7 @@ Apply these values as the new defaults in the useDialKit call.`;
         className="dialkit-toolbar-add"
         onClick={handleAddPreset}
         title="Add preset"
+        aria-label="Add preset"
         whileTap={{ scale: 0.9 }}
         transition={{ type: 'spring', visualDuration: 0.15, bounce: 0.3 }}
       >

@@ -61,7 +61,7 @@ export function Colors() {
     const result = colors.importJson(text)
     e.target.value = ""
     if (!result) {
-      toast.error("Couldn't parse that file")
+      toast.error("Couldn't read that file", { description: "Import a JSON file exported from this page." })
       return
     }
     toast.success(
@@ -73,12 +73,12 @@ export function Colors() {
   return (
     <PageShell className="space-y-0! flex flex-col gap-stack-l">
       {/* ── Header ── */}
-      <header className="flex items-start justify-between gap-inline-s">
+      <header className="flex flex-wrap items-start justify-between gap-inline-s gap-y-stack-s">
         <PageHeader
           title="Color"
           description="Click any token to edit. Confirm to apply — overrides persist locally per mode. Reset reverts to base."
         />
-        <div className="flex gap-inline-2xs shrink-0">
+        <div className="flex flex-wrap gap-inline-2xs">
           <input
             ref={fileRef}
             type="file"
@@ -106,11 +106,12 @@ export function Colors() {
         <Section key={section.id} title={section.title} description={section.description}>
           <div className={cn(
             "grid gap-gutter-s",
-            section.tokens.length <= 2 && "grid-cols-2",
-            section.tokens.length === 3 && "grid-cols-3",
-            section.tokens.length === 4 && "grid-cols-4",
-            section.tokens.length === 5 && "grid-cols-5",
-            section.tokens.length > 5 && "grid-cols-4",
+            // Two columns on a phone; the token-count layout once there's room for it.
+            "grid-cols-2",
+            section.tokens.length === 3 && "sm:grid-cols-3",
+            section.tokens.length === 4 && "sm:grid-cols-4",
+            section.tokens.length === 5 && "sm:grid-cols-5",
+            section.tokens.length > 5 && "sm:grid-cols-4",
           )}>
             {section.tokens.map((token) => (
               <SwatchRow
@@ -130,15 +131,16 @@ export function Colors() {
 
       {/* ── Read-only reference: primitives, ramps, in-context demo ── */}
       <Section title="Neutral Scale" description="11-step achromatic ramp — static reference, not editable">
-        <div className="flex gap-inline-2xs">
+        {/* Two rows of six on a phone — eleven columns can't hold the "0.145" labels. */}
+        <div className="grid grid-cols-6 gap-inline-2xs sm:grid-cols-11">
           {NEUTRAL_STEPS.map(({ step, l }) => (
-            <div key={step} className="flex-1 text-center">
+            <div key={step} className="min-w-0 text-center">
               <div
                 className="aspect-square rounded-lg border border-stroke-faint"
                 style={{ backgroundColor: `oklch(${l} 0 0)` }}
               />
-              <div className="mt-1.5 font-mono text-[10px] text-label-secondary">{step}</div>
-              <div className="font-mono text-[10px] text-label-secondary">{l}</div>
+              <div className="mt-1.5 font-mono text-micro text-label-secondary">{step}</div>
+              <div className="font-mono text-micro text-label-secondary">{l}</div>
             </div>
           ))}
         </div>
@@ -146,7 +148,7 @@ export function Colors() {
 
       <Section title="Black & White Opacity" description="Pure black/white at 30 opacity stops — reference only">
         <div>
-          <div className="font-mono text-[11px] text-label mb-1.5">Black</div>
+          <div className="font-mono text-micro text-label mb-1.5">Black</div>
           <div className="flex gap-px rounded-lg overflow-hidden border border-stroke-faint">
             {OPACITY_STEPS.map((p) => (
               <div
@@ -164,7 +166,7 @@ export function Colors() {
           </div>
         </div>
         <div className="mt-stack-s">
-          <div className="font-mono text-[11px] text-label mb-1.5">White</div>
+          <div className="font-mono text-micro text-label mb-1.5">White</div>
           <div className="flex gap-px rounded-lg overflow-hidden border border-stroke-faint">
             {OPACITY_STEPS.map((p) => (
               <div
@@ -189,7 +191,7 @@ export function Colors() {
         <div className="space-y-stack-m">
           {ACCENT_HUES.map((hue) => (
             <div key={hue}>
-              <div className="font-mono text-[11px] text-label mb-1.5 capitalize">{hue}</div>
+              <div className="font-mono text-micro text-label mb-1.5 capitalize">{hue}</div>
               <div className="flex gap-px">
                 {ACCENT_STEPS.map((step) => (
                   <div
@@ -342,7 +344,7 @@ function SwatchRow({
 
       <div className="mt-stack-2xs flex items-start justify-between gap-inline-2xs">
         <div className="space-y-0.5 min-w-0">
-          <div className="font-mono text-[11px] text-label truncate flex items-center gap-inline-3xs">
+          <div className="font-mono text-micro text-label truncate flex items-center gap-inline-3xs">
             {token.cssVar.slice(2)}
             {edited && (
               <span title="Edited in this mode" className="inline-block h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
@@ -351,8 +353,8 @@ function SwatchRow({
               <span title={`Edited in ${mode === "dark" ? "light" : "dark"} mode`} className="inline-block h-1.5 w-1.5 rounded-full bg-label-tertiary shrink-0" />
             )}
           </div>
-          <div className="font-mono text-[11px] text-label-secondary truncate">{token.utility}</div>
-          <div className="font-mono text-[10px] text-label-secondary truncate">{value}</div>
+          <div className="font-mono text-micro text-label-secondary truncate">{token.utility}</div>
+          <div className="font-mono text-micro text-label-secondary truncate">{value}</div>
         </div>
         {edited && (
           <button

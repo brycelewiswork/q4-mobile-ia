@@ -8,6 +8,14 @@ export const ICON_RESET = [
   'M3 3v5h5',
 ];
 
+// Crossed arrows — "randomize" (Tabler arrows-shuffle).
+export const ICON_SHUFFLE = [
+  'M18 4l3 3l-3 3',
+  'M18 20l3 -3l-3 -3',
+  'M3 7h3a5 5 0 0 1 5 5a5 5 0 0 0 5 5h5',
+  'M21 7h-5a4.98 4.98 0 0 0 -3 1m-4 8a4.98 4.98 0 0 1 -3 1h-3',
+];
+
 export const ICON_CHECK = 'M5 12.75L10 19L19 5';
 
 export const ICON_CLIPBOARD = {

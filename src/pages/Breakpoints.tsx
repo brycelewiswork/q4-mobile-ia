@@ -83,7 +83,9 @@ function TextReflowSection() {
         </Link>
         .
       </div>
-      <div className="grid gap-gutter-xs">
+      {/* Each row renders at a real breakpoint width (up to desktop), so on a phone it
+          scrolls inside this box rather than widening the page. */}
+      <div className="grid gap-gutter-xs overflow-x-auto">
         {reflows.map((r) => (
           <div key={r.label} className="flex items-baseline gap-inline-s">
             <div className="w-32 shrink-0">
@@ -99,7 +101,7 @@ function TextReflowSection() {
               {REFLOW_SAMPLE}
             </div>
             <div className="shrink-0 font-mono text-body text-label-tertiary tabular-nums">
-              {r.lineCount} lines · {r.height}px
+              {r.lineCount} lines · {Math.round(r.height)}px
             </div>
           </div>
         ))}
@@ -110,7 +112,7 @@ function TextReflowSection() {
 
 function ActiveBadge() {
   return (
-    <span className="ml-inline-2xs inline-block rounded-full bg-green-500 px-1.5 py-0.5 text-[9px] font-bold text-white-100 leading-none">
+    <span className="ml-inline-2xs inline-block rounded-full bg-green-500 px-1.5 py-0.5 text-micro font-bold text-white-100 leading-none">
       ACTIVE
     </span>
   )
@@ -131,7 +133,7 @@ export function Breakpoints() {
       <Section title="Current Viewport" description="Resize your browser to see the active breakpoint change">
           <div className="flex items-baseline gap-inline-s">
             <span className="text-h1 text-label tabular-nums">{vw}px</span>
-            <span className="text-h5 text-blue-500 uppercase">{activeName}</span>
+            <span className="text-h5 text-blue-600 dark:text-blue-500">{activeName}</span>
           </div>
 
           {/* Visual bar showing position across breakpoints */}
@@ -144,7 +146,7 @@ export function Breakpoints() {
                   className="absolute top-0 bottom-0 border-l border-stroke-strong"
                   style={{ left: `${pct}%` }}
                 >
-                  <span className="absolute -top-0.5 left-1 text-[9px] font-mono text-label-secondary">
+                  <span className="absolute -top-0.5 left-1 text-micro font-mono text-label-secondary">
                     {bp.abbr}
                   </span>
                 </div>
@@ -159,6 +161,7 @@ export function Breakpoints() {
 
       {/* ── Scale ── */}
       <Section title="Scale" description="Mobile-first: styles apply from the breakpoint width and up" noPadding>
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-tertiary text-left text-xs text-label-secondary">
@@ -194,6 +197,7 @@ export function Breakpoints() {
               ))}
             </tbody>
           </table>
+          </div>
       </Section>
 
       {/* ── Reflow Demo ── */}
@@ -217,10 +221,10 @@ export function Breakpoints() {
 
         <div className="flex items-center gap-inline-xs text-xs text-label-secondary">
           <span className="font-mono font-medium">Currently:</span>
-          <span className="sm:hidden font-medium text-blue-500">1 column (base)</span>
-          <span className="hidden sm:inline lg:hidden font-medium text-blue-500">2 columns (sm)</span>
-          <span className="hidden lg:inline xl:hidden font-medium text-blue-500">3 columns (lg)</span>
-          <span className="hidden xl:inline font-medium text-blue-500">4 columns (xl)</span>
+          <span className="sm:hidden font-medium text-blue-600 dark:text-blue-500">1 column (base)</span>
+          <span className="hidden sm:inline lg:hidden font-medium text-blue-600 dark:text-blue-500">2 columns (sm)</span>
+          <span className="hidden lg:inline xl:hidden font-medium text-blue-600 dark:text-blue-500">3 columns (lg)</span>
+          <span className="hidden xl:inline font-medium text-blue-600 dark:text-blue-500">4 columns (xl)</span>
         </div>
       </Section>
 
@@ -229,10 +233,10 @@ export function Breakpoints() {
           {CONTAINERS.map((c) => {
             const pct = (c.px / 1280) * 100
             return (
-              <div key={c.name} className="flex items-center gap-inline-s">
+              <div key={c.name} className="flex flex-wrap items-center gap-x-inline-s gap-y-stack-3xs">
                 <div className="w-24 shrink-0 text-right">
                   <div className="font-mono text-xs font-semibold text-label">{c.name}</div>
-                  <div className="font-mono text-[10px] text-label-secondary">{c.px}px</div>
+                  <div className="font-mono text-micro text-label-secondary">{c.px}px</div>
                 </div>
                 <div className="flex-1 relative h-5">
                   <div className="absolute inset-0 rounded bg-fill-secondary" />
@@ -241,7 +245,7 @@ export function Breakpoints() {
                     style={{ width: `${Math.min(pct, 100)}%` }}
                   />
                 </div>
-                <div className="w-40 shrink-0 text-xs text-label-secondary">{c.use}</div>
+                <div className="basis-full text-xs text-label-secondary sm:w-40 sm:shrink-0 sm:basis-auto">{c.use}</div>
               </div>
             )
           })}
@@ -260,8 +264,8 @@ export function Breakpoints() {
             { pattern: "flex-col sm:flex-row", desc: "Stack on mobile, horizontal on wider screens" },
             { pattern: "max-w-4xl mx-auto px-6", desc: "Centered content container with side padding" },
           ].map((p) => (
-            <div key={p.pattern} className="flex items-start gap-inline-s">
-              <code className="shrink-0 rounded bg-fill-secondary px-inset-2xs py-inset-3xs font-mono text-[11px] text-label">
+            <div key={p.pattern} className="flex flex-col gap-stack-3xs sm:flex-row sm:items-start sm:gap-inline-s">
+              <code className="w-fit shrink-0 rounded bg-fill-secondary px-inset-2xs py-inset-3xs font-mono text-micro text-label">
                 {p.pattern}
               </code>
               <span className="text-xs text-label-secondary pt-0.5">{p.desc}</span>

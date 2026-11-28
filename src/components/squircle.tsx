@@ -1,7 +1,31 @@
 import * as React from "react"
-import { Squircle as RawSquircle, squircleObserver } from "corner-smoothing"
+import {
+  generateClipPath,
+  getLayoutSize,
+  observeResize,
+  type CurveType,
+  type SmoothCornerOptions,
+} from "@lisse/core"
 
-// `Options` isn't exported from corner-smoothing's barrel, so we mirror it.
+export type { CurveType }
+
+// ---------------------------------------------------------------------------
+// Engine: Lisse (https://corne.rs, `@lisse/core`)
+//
+// Lisse generates the Figma/iOS corner-smoothing path and owns the shared,
+// rAF-batched ResizeObserver. We deliberately use its *core* primitives rather
+// than `@lisse/react`'s `<SmoothCorners>` / `useSmoothCorners`, because those:
+//   - overwrite `data-slot` (→ "smooth-corners") and `data-state` on the
+//     element, which breaks shadcn's `data-slot="card" | "button" | …` hooks;
+//   - "auto-effects" strip CSS `border` / `box-shadow` on mount and redraw
+//     them as SVG — that would eat our `inset-ring-*` borders and freeze
+//     hover/focus ring changes (extraction only runs once).
+// So the masking conventions stay exactly as they were: clip-path on the
+// element, `inset-ring-*` + matching `rounded-*` for outlines, and the
+// parent-filter pattern below for shadows.
+// ---------------------------------------------------------------------------
+
+/** Our stable, engine-agnostic option shape (unchanged from the old wrapper). */
 export type SquircleOptions = {
   cornerRadius: number
   topLeftCornerRadius?: number
@@ -10,10 +34,80 @@ export type SquircleOptions = {
   bottomLeftCornerRadius?: number
   cornerSmoothing?: number
   preserveSmoothing?: boolean
-  borderWidth?: number
+  /**
+   * Corner curve family (Lisse). Default `"squircle"`, the Figma/iOS curve
+   * that `cornerSmoothing` tunes. `"arc"` is a plain circular corner,
+   * `"superellipse"` matches CSS `corner-shape: squircle`, and `"clothoid"`
+   * is a curvature-continuous Euler spiral.
+   */
+  curve?: CurveType
 }
 
 const DEFAULT_SMOOTHING = 0.6
+
+function toLisseOptions(o: SquircleOptions): SmoothCornerOptions {
+  const smoothing = o.cornerSmoothing ?? DEFAULT_SMOOTHING
+  const preserveSmoothing = o.preserveSmoothing ?? true
+  const corner = (radius: number | undefined) => ({
+    radius: radius ?? o.cornerRadius,
+    smoothing,
+    preserveSmoothing,
+    ...(o.curve ? { curve: o.curve } : {}),
+  })
+  const perCorner =
+    o.topLeftCornerRadius !== undefined ||
+    o.topRightCornerRadius !== undefined ||
+    o.bottomRightCornerRadius !== undefined ||
+    o.bottomLeftCornerRadius !== undefined
+  if (!perCorner) return corner(o.cornerRadius)
+  return {
+    topLeft: corner(o.topLeftCornerRadius),
+    topRight: corner(o.topRightCornerRadius),
+    bottomRight: corner(o.bottomRightCornerRadius),
+    bottomLeft: corner(o.bottomLeftCornerRadius),
+  }
+}
+
+/**
+ * Clip `el` to a squircle and keep it in sync with its size. Returns a cleanup
+ * that unsubscribes and restores the element's previous inline clip-path.
+ */
+export function applySquircle(el: HTMLElement, options: SquircleOptions): () => void {
+  const lisse = toLisseOptions(options)
+  const prevClipPath = el.style.clipPath
+  let lastW = -1
+  let lastH = -1
+  const render = (size?: { width: number; height: number }) => {
+    const { width, height } = size ?? getLayoutSize(el)
+    if (width <= 0 || height <= 0) return
+    if (width === lastW && height === lastH) return
+    lastW = width
+    lastH = height
+    el.style.clipPath = generateClipPath(width, height, lisse)
+  }
+  // Clip synchronously so the first paint is already squircled (Lisse's
+  // initial dispatch is rAF-batched), then let the shared observer track size.
+  render()
+  const unobserve = observeResize(el, render)
+  return () => {
+    unobserve()
+    el.style.clipPath = prevClipPath
+  }
+}
+
+/** Stable key for the option fields, so effects re-run only on real changes. */
+function optionsKey(o: SquircleOptions): string {
+  return [
+    o.cornerRadius,
+    o.topLeftCornerRadius,
+    o.topRightCornerRadius,
+    o.bottomRightCornerRadius,
+    o.bottomLeftCornerRadius,
+    o.cornerSmoothing,
+    o.preserveSmoothing,
+    o.curve,
+  ].join("|")
+}
 
 // ---------------------------------------------------------------------------
 // Parametric shadow system
@@ -133,17 +227,57 @@ function resolveShadow(shadow: SquircleShadowProp | undefined): string | undefin
 export const Squircle = React.forwardRef<HTMLElement, SquircleProps>(
   function Squircle(props, ref) {
     const {
+      as: As = "div",
+      cornerRadius,
+      topLeftCornerRadius,
+      topRightCornerRadius,
+      bottomRightCornerRadius,
+      bottomLeftCornerRadius,
       cornerSmoothing = DEFAULT_SMOOTHING,
+      preserveSmoothing,
+      curve,
       shadow,
       shadowClassName,
       ...rest
     } = props
-    const filterValue = resolveShadow(shadow as SquircleShadowProp | undefined)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const Cmp = RawSquircle as any
-    const inner = (
-      <Cmp ref={ref} cornerSmoothing={cornerSmoothing} {...rest} />
+    // The open index signature on SquircleProps widens destructured fields to
+    // `unknown`; they're declared on SquircleOptions, so narrow them back.
+    const options = {
+      cornerRadius,
+      topLeftCornerRadius,
+      topRightCornerRadius,
+      bottomRightCornerRadius,
+      bottomLeftCornerRadius,
+      cornerSmoothing,
+      preserveSmoothing,
+      curve,
+    } as SquircleOptions
+    const key = optionsKey(options)
+    const optionsRef = React.useRef(options)
+    optionsRef.current = options
+    const forwardedRef = React.useRef(ref)
+    forwardedRef.current = ref
+
+    // Callback ref: re-applies when the element itself changes (e.g. `as`
+    // swaps the tag) or when any corner option changes (`key`).
+    const cleanupRef = React.useRef<(() => void) | null>(null)
+    const refCallback = React.useCallback(
+      (el: HTMLElement | null) => {
+        cleanupRef.current?.()
+        cleanupRef.current = el ? applySquircle(el, optionsRef.current) : null
+        const fwd = forwardedRef.current
+        if (typeof fwd === "function") fwd(el)
+        else if (fwd) fwd.current = el
+      },
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [key],
     )
+
+    const filterValue = resolveShadow(shadow as SquircleShadowProp | undefined)
+    // `As` is polymorphic and receives arbitrary pass-through props.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const Tag = As as any
+    const inner = <Tag ref={refCallback} {...rest} />
     if (!filterValue) return inner
     // `filter` doesn't apply to `display: contents` elements, so the wrapper
     // has to take up box. Default to `inline-block` so it doesn't force
@@ -165,28 +299,15 @@ export function useSquircle<T extends HTMLElement>(
   ref: React.RefObject<T | null>,
   options: SquircleOptions,
 ) {
-  React.useEffect(() => {
+  const key = optionsKey(options)
+  const optionsRef = React.useRef(options)
+  optionsRef.current = options
+  React.useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const observer = squircleObserver(el, {
-      cornerSmoothing: DEFAULT_SMOOTHING,
-      ...options,
-    })
-    return () => observer.disconnect()
-    // `options` is intentionally excluded; the individual fields below are the
-    // real inputs, and the object identity changes every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    ref,
-    options.cornerRadius,
-    options.cornerSmoothing,
-    options.preserveSmoothing,
-    options.borderWidth,
-    options.topLeftCornerRadius,
-    options.topRightCornerRadius,
-    options.bottomLeftCornerRadius,
-    options.bottomRightCornerRadius,
-  ])
+    return applySquircle(el, optionsRef.current)
+    // `options` is read through a ref; `key` captures its real inputs.
+  }, [ref, key])
 }
 
 type ButtonSize =
@@ -239,7 +360,7 @@ export function SquircleShadow({
   if (!filterValue) return <>{children}</>
   // `As` is a polymorphic element type; rendered with arbitrary pass-through
   // props (`...rest`, data attributes) its props collapse to `never`. Cast
-  // through `any`, mirroring the `RawSquircle as any` cast above.
+  // through `any`, mirroring the `Tag` cast in `<Squircle>`.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const Tag = As as any
   return (
@@ -254,4 +375,3 @@ export function SquircleShadow({
   )
 }
 
-export { squircleObserver }

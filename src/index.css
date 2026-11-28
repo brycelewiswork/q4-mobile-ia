@@ -95,6 +95,16 @@
     --font-body: var(--font-sans);
     --font-sans: 'DM Sans Variable', 'Geist Variable', sans-serif;
     --font-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace;
+    /* Control labels are FIXED, not fluid. text-sm/text-xs alias the fluid scale's
+       compressed small end (≈15.6–16.7px on desktop), which crammed text into the
+       fixed-height controls — a badge was 15.6px text in a 20px box, and xs buttons
+       rendered larger than sm. Page typography stays fluid; controls use these. */
+    --text-control: 0.875rem;      /* 14px — button, select, tabs, toggle */
+    --text-control-sm: 0.8125rem;  /* 13px — sm sizes */
+    --text-control-xs: 0.75rem;    /* 12px — xs sizes, badges, select group labels */
+    /* Dense tooling labels (swatch steps, tick marks, code captions) — the one size
+       below the scale, so those 80-odd sites live in the system instead of as px. */
+    --text-micro: 0.6875rem;       /* 11px */
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -564,7 +574,9 @@
     --surface-secondary: oklch(1 0 0);
     --surface-tertiary: oklch(0.973 0 0);
     --label: oklch(0.336 0.005 107);
-    --label-secondary: oklch(0.359 0.012 286 / 60%);
+    /* Ink darkened (lightness only) so 60% still clears 4.5:1: 4.60 on page and card.
+       Was oklch(0.359 …) = 3.36:1. Dark mode already passed. */
+    --label-secondary: oklch(0.205 0.012 286 / 60%);
     --label-tertiary: oklch(0 0 0 / 25%);
     --stroke-faint: oklch(0.931 0 0);
     --stroke-strong: oklch(0.919 0.007 269);
@@ -578,8 +590,11 @@
     /* ── Independent tokens ── */
     --primary: oklch(0.205 0 0);
     --primary-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --ring: oklch(0.708 0 0);
+    /* 4.60:1 as button text on its own 10% tint (was 3.76:1). */
+    --destructive: oklch(0.506 0.245 27.325);
+    /* 0.577: clears 3:1 against the page, cards AND inside a filled primary button
+       (min 4.08:1). 0.708 measured 2.44:1 on the page. */
+    --ring: oklch(0.577 0 0);
     --radius: 0.625rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.336 0.005 107);
@@ -1155,7 +1170,9 @@
     @apply border-stroke-faint outline-ring/50;
     }
   body {
-    @apply bg-surface text-label;
+    /* antialiased: macOS renders text heavier than designed without it. Once, here —
+       never per component. */
+    @apply bg-surface text-label antialiased;
     font-family: var(--font-body);
     font-size: var(--type-step-0);
     line-height: var(--type-lh-body);
@@ -1239,4 +1256,21 @@
 @keyframes digit-fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
+}
+
+/* Reduced motion — the CSS half. <MotionConfig reducedMotion="user"> in main.tsx
+   covers declarative motion; this covers CSS keyframes (skeleton pulse, the
+   digit-* glyphs above, tw-animate, dialkit) and transitions.
+   0.01ms rather than `animation: none` on purpose: animated-number removes its exit
+   glyph on `animationend`, and `none` never fires the event, so digits would stick.
+   Infinite loops run once and stop — autoplay ends, which is the point. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -784,6 +784,55 @@ class DialStoreClass {
     this.notify(panelId);
   }
 
+  /**
+   * "Surprise me": give every simple control a random value within its range —
+   * sliders (snapped to step), toggles, selects, colors and vector pads. Richer
+   * controls (springs, gradients, text, fonts, curves, images…) keep their
+   * value, since a random one is rarely useful. One undo step, so ⌘Z takes it
+   * back.
+   */
+  randomizeValues(panelId: string): void {
+    const panel = this.panels.get(panelId);
+    if (!panel) return;
+    const rand = (min: number, max: number) => min + Math.random() * (max - min);
+    const updates: Record<string, DialValue> = {};
+
+    for (const [path, control] of this.mapControlsByPath(panel.controls)) {
+      switch (control.type) {
+        case 'slider': {
+          if (control.min === undefined || control.max === undefined) break;
+          const step = control.step && control.step > 0 ? control.step : (control.max - control.min) / 100;
+          const raw = rand(control.min, control.max);
+          const snapped = control.min + Math.round((raw - control.min) / step) * step;
+          // Trim float noise from the step math (0.30000000000000004).
+          updates[path] = Number(Math.min(control.max, Math.max(control.min, snapped)).toPrecision(12));
+          break;
+        }
+        case 'toggle':
+          updates[path] = Math.random() < 0.5;
+          break;
+        case 'select': {
+          const options = control.options ?? [];
+          if (!options.length) break;
+          const pick = options[Math.floor(Math.random() * options.length)];
+          updates[path] = typeof pick === 'string' ? pick : pick.value;
+          break;
+        }
+        case 'color':
+          updates[path] = `#${Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, '0')}`;
+          break;
+        case 'vector':
+          updates[path] = { x: Number(rand(-1, 1).toFixed(3)), y: Number(rand(-1, 1).toFixed(3)) };
+          break;
+      }
+    }
+
+    if (!Object.keys(updates).length) return;
+    this.coalesce = null; // each roll is its own undo step
+    this.updateValues(panelId, updates);
+    this.coalesce = null;
+  }
+
   /** The configured default for a single control path (undefined if none). */
   getDefaultValue(panelId: string, path: string): DialValue | undefined {
     return this.defaultValues.get(panelId)?.[path];

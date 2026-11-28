@@ -1,8 +1,15 @@
 import path from "node:path"
-import { defineConfig, loadEnv } from "vite"
+import { defineConfig, loadEnv, mergeConfig, type UserConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import { colorTokensPlugin } from "./vite-plugins/color-tokens"
+// Resolves the `.wgsl` import graph at build time (import/export between shader
+// modules, incl. `@vgpu/wgsl-std/*`) and hands effect()/draw() one finished
+// shader. It does NOT validate WGSL — that gate is `pnpm check:shaders`.
+import { wgslVitePlugin } from "@vgpu/wgsl/loader-vite"
+// Base-owned (updated by `pnpm sync-base`). A sketch's own plugins and settings
+// live in vite.sketch.ts and are merged in below.
+import { sketchConfig, sketchPlugins } from "./vite.sketch"
 
 export default defineConfig(({ mode }) => {
   // Load .env / .env.local (no VITE_ filter) for SERVER-side use only. The
@@ -10,8 +17,8 @@ export default defineConfig(({ mode }) => {
   // requests below — it never reaches the client bundle.
   const env = loadEnv(mode, process.cwd(), "")
 
-  return {
-    plugins: [react(), tailwindcss(), colorTokensPlugin()],
+  const base: UserConfig = {
+    plugins: [react(), tailwindcss(), colorTokensPlugin(), wgslVitePlugin(), ...sketchPlugins],
     server: {
       host: true,
       port: process.env.PORT ? Number(process.env.PORT) : 5173,
@@ -42,4 +49,5 @@ export default defineConfig(({ mode }) => {
       },
     },
   }
+  return mergeConfig(base, sketchConfig)
 })
