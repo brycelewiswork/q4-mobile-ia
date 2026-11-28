@@ -1,0 +1,8 @@
+/* Sketch-owned. Loads after the base stylesheet, so these win over base tokens. */
+@import "./ios-dark.css";
+@import "./android.css";
+
+/* System font stack, so the phone frames read as iOS. */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro', 'SF Pro Text', system-ui, 'DM Sans Variable', sans-serif;
+}
