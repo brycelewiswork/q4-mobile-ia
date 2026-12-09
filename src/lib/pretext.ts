@@ -19,7 +19,7 @@ import {
 // double render.
 //
 // Heads-up on font strings: Pretext wants a real CSS font shorthand
-// (e.g. `500 16px "DM Sans Variable"`). `system-ui` is unsafe on macOS per
+// (e.g. `500 16px "Inter Variable"`). `system-ui` is unsafe on macOS per
 // upstream docs — pass an explicit family. `cssFontFromElement(el)` derives
 // a safe string from any DOM node's computed styles.
 // ---------------------------------------------------------------------------
@@ -32,13 +32,13 @@ export type PretextFontOptions = {
 
 /**
  * Build a Pretext-compatible CSS `font` shorthand from a DOM element's
- * computed styles. Pretext takes one string (`'500 16px "DM Sans"'`) — this
+ * computed styles. Pretext takes one string (`'500 16px "Inter Variable"'`) — this
  * normalizes the parts the engine actually consumes (weight, size, family).
  */
 export function cssFontFromElement(el: HTMLElement | null): string {
-  if (!el) return '400 16px "DM Sans Variable", sans-serif'
+  if (!el) return '400 16px "Inter Variable", sans-serif'
   const cs = getComputedStyle(el)
-  const family = cs.fontFamily || '"DM Sans Variable", sans-serif'
+  const family = cs.fontFamily || '"Inter Variable", sans-serif'
   const weight = cs.fontWeight || "400"
   const size = cs.fontSize || "16px"
   const style = cs.fontStyle && cs.fontStyle !== "normal" ? `${cs.fontStyle} ` : ""
@@ -60,7 +60,7 @@ export function pretextStyleFromElement(el: HTMLElement | null): {
 } {
   if (!el) {
     return {
-      font: '400 16px "DM Sans Variable", sans-serif',
+      font: '400 16px "Inter Variable", sans-serif',
       lineHeight: 24,
       letterSpacing: 0,
       fontSize: 16,

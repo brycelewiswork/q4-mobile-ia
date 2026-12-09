@@ -8,7 +8,9 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
-import { IconDeviceFloppy, IconRefresh, IconCopy, IconCheck, IconArrowBackUp } from "@tabler/icons-react"
+import { IconDeviceFloppy, IconRefresh, IconArrowBackUp } from "@tabler/icons-react"
+import { MorphIcon } from "@/components/ui/morph-icon"
+import { ICON_NODES } from "@/lib/icon-nodes"
 import { Button } from "@/components/ui/button"
 import { Slider as SliderInput } from "@/components/ui/slider"
 import { cn } from "@/lib/utils"
@@ -142,7 +144,7 @@ export function CopyButton({ getText, label = "Copy CSS" }: { getText: () => str
         }
       }}
     >
-      {copied ? <IconCheck size={14} stroke={2} /> : <IconCopy size={14} stroke={2} />} {label}
+      <MorphIcon icon={copied ? ICON_NODES.check : ICON_NODES.copy} size={14} /> {label}
     </Button>
   )
 }

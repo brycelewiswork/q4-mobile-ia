@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, mergeConfig, type UserConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import { colorTokensPlugin } from "./vite-plugins/color-tokens"
+import { shadowTokensPlugin } from "./vite-plugins/shadow-tokens"
 // Resolves the `.wgsl` import graph at build time (import/export between shader
 // modules, incl. `@vgpu/wgsl-std/*`) and hands effect()/draw() one finished
 // shader. It does NOT validate WGSL — that gate is `pnpm check:shaders`.
@@ -18,7 +19,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "")
 
   const base: UserConfig = {
-    plugins: [react(), tailwindcss(), colorTokensPlugin(), wgslVitePlugin(), ...sketchPlugins],
+    plugins: [react(), tailwindcss(), colorTokensPlugin(), shadowTokensPlugin(), wgslVitePlugin(), ...sketchPlugins],
     server: {
       host: true,
       port: process.env.PORT ? Number(process.env.PORT) : 5173,

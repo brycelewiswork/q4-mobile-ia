@@ -7,7 +7,7 @@ import {
 } from 'motion/react';
 import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { Squircle, SQUIRCLE_RADIUS } from '@/components/squircle';
+import { Squircle, SQUIRCLE_RADIUS, type GradientBorderProp } from '@/components/squircle';
 import { useId } from 'react';
 import { createPortal } from 'react-dom';
 import { IconX } from '@tabler/icons-react';
@@ -214,9 +214,11 @@ export type DialogContentProps = {
   children: React.ReactNode;
   className?: string;
   container?: HTMLElement;
+  /** Gradient border: `true` for the plugin's default, or plugin classes. */
+  gradientBorder?: GradientBorderProp;
 };
 
-function DialogContent({ children, className, container }: DialogContentProps) {
+function DialogContent({ children, className, container, gradientBorder }: DialogContentProps) {
   const context = useContext(DialogContext);
   if (!context) throw new Error('DialogContent must be used within Dialog');
   const {
@@ -237,6 +239,7 @@ function DialogContent({ children, className, container }: DialogContentProps) {
           cornerRadius={SQUIRCLE_RADIUS.lg}
           shadow="md"
           shadowClassName="contents"
+          gradientBorder={gradientBorder}
           key={ids.dialog}
           ref={dialogRef as React.RefObject<HTMLDialogElement>}
           id={ids.dialog}

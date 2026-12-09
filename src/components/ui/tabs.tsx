@@ -3,7 +3,7 @@ import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
-import { useSquircle, SQUIRCLE_RADIUS } from "@/components/squircle"
+import { useSquircle, SQUIRCLE_RADIUS, withGradientBorder, type GradientBorderProp } from "@/components/squircle"
 
 function Tabs({
   className,
@@ -41,8 +41,13 @@ const tabsListVariants = cva(
 function TabsList({
   className,
   variant = "default",
+  gradientBorder,
   ...props
-}: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
+}: TabsPrimitive.List.Props &
+  VariantProps<typeof tabsListVariants> & {
+    /** Gradient border: `true` for the plugin's default, or plugin classes. */
+    gradientBorder?: GradientBorderProp
+  }) {
   const ref = React.useRef<HTMLDivElement>(null)
   // Squircle the segmented track (global convention: shadcn surfaces render
   // through a squircle). The `line` variant's active indicator is an `after:`
@@ -56,7 +61,7 @@ function TabsList({
       render={variant === "line" ? undefined : <div ref={ref} />}
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={withGradientBorder(cn(tabsListVariants({ variant }), className), gradientBorder)}
       {...props}
     />
   )

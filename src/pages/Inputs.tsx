@@ -13,6 +13,7 @@ import { useDialKit, gradientToCss } from "@/components/dialkit"
 import { fontStyle } from "@/components/dialkit/components/FontPickerControl"
 import { paletteHex } from "@/components/dialkit/components/PaletteControl"
 import { PageShell, PageHeader, Section } from "@/components/PageLayout"
+import { Input } from "@/components/ui/input"
 import { SQUIRCLE_RADIUS } from "@/components/squircle"
 import {
   Select,
@@ -21,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { AngleDial } from "@/components/ui/angle-dial"
 import { Slider } from "@/components/ui/slider"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Toggle } from "@/components/ui/toggle"
@@ -79,6 +81,7 @@ export function Inputs() {
                 ["Switching between panes of content", "Tabs", "The options label content, not a value."],
                 ["Search across many actions", "Command", "Filterable; pairs with a ⌘K dialog."],
                 ["A number in a range", "Slider", "Documented in full on /components/slider."],
+                ["Text the user types", "Input", "One line; pass icon for a search glyph."],
               ].map(([want, reach, why]) => (
                 <tr key={want} className="border-b border-stroke-faint/60 last:border-0">
                   <td className="py-2 pr-inset-s align-top">{want}</td>
@@ -97,7 +100,9 @@ export function Inputs() {
       <ToggleDemo />
       <TabsDemo />
       <CommandDemo />
+      <InputDemo />
       <SliderDemo />
+      <AngleDialDemo />
 
       {/* ── Tuning controls ──────────────────────────────────────────────── */}
 
@@ -275,6 +280,30 @@ function CommandDemo() {
   )
 }
 
+function InputDemo() {
+  const [q, setQ] = useState("")
+  return (
+    <Section
+      title="Input"
+      description="One line of text. The squircle clip is on the wrapper, so focus shows as an inset ring there. 44px tall and 16px text on phones, so iOS doesn't zoom on focus."
+    >
+      <Row>
+        <Input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search"
+          aria-label="Search"
+          icon={<IconSearch />}
+          className="w-64"
+        />
+        <Readout>value: {q || "–"}</Readout>
+      </Row>
+      <Snippet>{`<Input type="search" value={q} onChange={(e) => setQ(e.target.value)} icon={<IconSearch />} />`}</Snippet>
+    </Section>
+  )
+}
+
 function SliderDemo() {
   const [v, setV] = useState([40])
 
@@ -291,6 +320,21 @@ function SliderDemo() {
         <Code>value</Code> and <Code>onValueChange</Code> are arrays — a range slider is the same
         component with two entries.
       </Note>
+    </Section>
+  )
+}
+
+function AngleDialDemo() {
+  const [deg, setDeg] = useState(315)
+  return (
+    <Section
+      title="AngleDial"
+      description="A direction, picked on a round dial: drag or click to point it, arrow keys to step (Shift for 15°). Continuous by default; pass step={45} to snap to the eight compass directions."
+    >
+      <Row>
+        <AngleDial value={deg} onValueChange={setDeg} aria-label="Angle" />
+        <Readout>{deg}°</Readout>
+      </Row>
     </Section>
   )
 }
@@ -364,7 +408,7 @@ function DialkitCatalog() {
       token: { type: "palette", default: { family: 3, shade: 5 }, help: "Family (hue) + shade" },
       heading: {
         type: "fontPicker",
-        default: { fontId: "dm-sans", fontWeight: 500, fontSize: 22, textCase: "none", color: "#00E0FF", opacity: 70 },
+        default: { fontId: "inter", fontWeight: 500, fontSize: 22, textCase: "none", color: "#00E0FF", opacity: 70 },
         help: "Whole text style; 70% opacity → split chip",
       },
       grade: {

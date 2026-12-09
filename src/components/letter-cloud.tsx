@@ -41,7 +41,7 @@ type Props = {
 
 export function LetterCloud({
   text,
-  rasterFont = "800 140px 'DM Sans Variable', system-ui, sans-serif",
+  rasterFont = "800 140px 'Inter Variable', sans-serif",
   particleSize = 8,
   sampleStep = 7,
   radius = 180,

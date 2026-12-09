@@ -23,6 +23,7 @@ This template ships a complete design system with interactive documentation page
 | **Foundations** | `/foundations` | The fluid system's root: viewport min/max, font-size min/max, type-scale ratios, and the detail ratio for the compressed small end. Type and space both derive from here |
 | **Type** | `/typography` | Full type studio — live specimen preview, table/graph views, any Google font for body and heading, per-step weights, line-height, tracking. Save persists; Copy CSS emits a self-contained block |
 | **Motion** | `/motion` | Spring presets, easing curves, duration tokens — each with an animated curve graph and replay |
+| **Shadows** | `/shadows` | Seven elevation tiers in Shadow Lab's layer model (offset, blur, spread, opacity, color), its presets, a live preview on a real Card, Copy CSS for `index.css` |
 | **Space** | `/spacing` | Fluid Utopia-style space scale with editable per-step multipliers, one-up and custom pairs, role tokens (inset/stack/inline/gutter), live layout |
 | **Layout** | `/breakpoints` | Responsive breakpoints, live viewport indicator, reflow demo, container widths |
 | **Grid** | `/grid` | Fluid, wrap-aware grid (auto-fit + fixed N-col) with gutters bound to the space scale; generated CSS |
@@ -30,6 +31,7 @@ This template ships a complete design system with interactive documentation page
 | **Inputs** | `/inputs` | Inputs & Controls — the shipping interface inputs (Select, Toggle, ToggleGroup, Tabs, Command, Slider) with live examples, alongside the dialkit tuning-control catalog. Leads with *which* to reach for |
 | **Icons** | `/icons` | Searchable Tabler icon browser |
 | **Demos** | `/demos` | Every installed library demonstrated — if it's not on this page, it doesn't belong in the template |
+| **References** | `/references` | Sites and articles to study and rebuild from, not install: a searchable, sortable table with tag chips, kind, date added, what was built from each, and a note where a licence limits copying. The list lives in `src/lib/references.ts` |
 
 ### The Ramp Studio (`/colors`)
 

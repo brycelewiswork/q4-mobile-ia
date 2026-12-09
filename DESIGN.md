@@ -11,7 +11,7 @@ template starts here. Override per-sketch only when the experiment demands it.
 
 ## What this design feels like
 
-Apple-system. Optical-grade typography on DM Sans with subtle weight contrast.
+Apple-system. Typography on Inter with subtle weight contrast.
 Continuous-curve corners — squircles, never plain circles. Subtle springs over
 bouncy ones; the motion is always purposeful, never decorative. Generous
 whitespace; never crowded. No element earns its place by being pretty — only
@@ -65,11 +65,12 @@ Rules that live above the token layer.
 
 ## Typography rationale
 
-- **DM Sans Variable (100–900)** is the body face because it reads like a
-  system UI font without being one — neutral, sturdy, optical-sized. It does
-  not impose a personality, which is exactly what a sketch baseline needs.
-- **DM Mono** is the mono face for visual continuity (same designer, same
-  proportions) — mono blocks don't fight the body.
+- **Inter Variable (100–900, optical sizes)** is the body face. Its digits
+  read well and its tabular figures work, so numbers that change in place
+  don't shift the layout. It replaced DM Sans, whose digits stayed proportional
+  even with `tabular-nums`. Satoshi was tried in between and dropped: its
+  figures read as monospaced. Bundled from `@fontsource-variable/inter` (OFL).
+- **DM Mono** is the mono face; mono blocks don't fight the body.
 - **Display vs. body weights:** `font-medium` (500) is the *default* for
   labels and headings; `font-semibold` (600) for hierarchy emphasis;
   `font-bold` (700+) is rare and reserved for display moments.

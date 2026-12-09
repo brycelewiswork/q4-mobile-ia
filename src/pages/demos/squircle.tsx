@@ -6,9 +6,9 @@ import {
   Squircle,
   SQUIRCLE_RADIUS,
   buildShadow,
-  SQUIRCLE_SHADOW,
   type CurveType,
 } from "@/components/squircle"
+import { SHADOW_TIERS } from "@/lib/shadows"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -269,13 +269,14 @@ function ShadowPresets() {
       title="Shadow presets"
       description={
         <>
-          Seven elevations matching Tailwind's <code>shadow-2xs</code> to <code>shadow-2xl</code>.
-          The shadow follows the squircle outline.
+          The seven elevation tiers, the same ones as Tailwind's <code>shadow-2xs</code> to{" "}
+          <code>shadow-2xl</code>. Tune them on <code>/shadows</code>. The shadow follows the
+          squircle outline, spread included.
         </>
       }
     >
       <div className="grid grid-cols-2 gap-gutter-s sm:grid-cols-4">
-        {(Object.keys(SQUIRCLE_SHADOW) as Array<keyof typeof SQUIRCLE_SHADOW>).map((key) => (
+        {SHADOW_TIERS.map((key) => (
           <ShadowTile key={key} shadow={key} label={key} />
         ))}
       </div>

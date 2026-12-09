@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { DEFAULT_FONT } from "@/lib/fluid"
 
 /**
  * The full Google Fonts catalogue for the /typography font pickers.
@@ -20,8 +21,8 @@ const POPULAR = [
   "IBM Plex Serif", "JetBrains Mono", "Space Mono", "Roboto Mono", "Fira Code",
 ]
 
-/** DM Sans (bundled default) is always first, then popular families. */
-export const GOOGLE_FONTS_FALLBACK = ["DM Sans", ...POPULAR]
+/** Inter (the bundled default) is always first, then popular Google families. */
+export const GOOGLE_FONTS_FALLBACK = [DEFAULT_FONT, ...POPULAR]
 
 let cache: string[] | null = null
 let inflight: Promise<string[]> | null = null
@@ -35,9 +36,9 @@ async function fetchGoogleFonts(): Promise<string[]> {
       const families = list.filter((f) => f.type === "google").map((f) => f.family)
       const set = new Set(families)
       const popularPresent = POPULAR.filter((f) => set.has(f))
-      const seen = new Set(["DM Sans", ...popularPresent])
+      const seen = new Set([DEFAULT_FONT, ...popularPresent])
       const rest = families.filter((f) => !seen.has(f)).sort((a, b) => a.localeCompare(b))
-      cache = ["DM Sans", ...popularPresent, ...rest]
+      cache = [DEFAULT_FONT, ...popularPresent, ...rest]
       return cache
     })
     .catch(() => {

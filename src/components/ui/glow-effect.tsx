@@ -1,7 +1,9 @@
 import { cn } from '@/lib/utils';
+import { useRef } from 'react';
 import {
   motion,
   type Transition,
+  useInView,
   useReducedMotion,
 } from 'motion/react';
 import { EASE } from '@/lib/motion';
@@ -31,6 +33,8 @@ export type GlowEffectProps = {
   duration?: number;
 };
 
+const CENTER = 'translate(-50%, -50%)';
+
 export function GlowEffect({
   className,
   style,
@@ -44,6 +48,9 @@ export function GlowEffect({
   // Several modes loop opacity/background, which the root <MotionConfig reducedMotion>
   // doesn't stop. Under reduced motion fall back to the component's own `static` mode.
   const reduceMotion = useReducedMotion();
+  // Loops only run while the glow is on screen (IntersectionObserver).
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { margin: '100px' });
   const BASE_TRANSITION = {
     repeat: Infinity,
     duration: duration,
@@ -51,15 +58,6 @@ export function GlowEffect({
   };
 
   const animations = {
-    rotate: {
-      background: [
-        `conic-gradient(from 0deg at 50% 50%, ${colors.join(', ')})`,
-        `conic-gradient(from 360deg at 50% 50%, ${colors.join(', ')})`,
-      ],
-      transition: {
-        ...(transition ?? BASE_TRANSITION),
-      },
-    },
     pulse: {
       background: colors.map(
         (color) =>
@@ -118,39 +116,77 @@ export function GlowEffect({
     },
   };
 
-  const getBlurClass = (blur: GlowEffectProps['blur']) => {
-    if (typeof blur === 'number') {
-      return `blur-[${blur}px]`;
-    }
-
-    const presets = {
-      softest: 'blur-xs',
-      soft: 'blur-sm',
-      medium: 'blur-md',
-      strong: 'blur-lg',
-      stronger: 'blur-xl',
-      strongest: 'blur-xl',
-      none: 'blur-none',
-    };
-
-    return presets[blur as keyof typeof presets];
+  // Numbers go inline: a class built at runtime (`blur-[${n}px]`) is never generated.
+  const blurPresets = {
+    softest: 'blur-xs',
+    soft: 'blur-sm',
+    medium: 'blur-md',
+    strong: 'blur-lg',
+    stronger: 'blur-xl',
+    strongest: 'blur-xl',
+    none: 'blur-none',
   };
+  const blurClass = typeof blur === 'number' ? undefined : blurPresets[blur];
+  const blurStyle = typeof blur === 'number' ? { filter: `blur(${blur}px)` } : undefined;
 
+  // Rotate: the gradient is drawn once on a square big enough to cover the box
+  // at any angle, and the square spins with `rotate`, a compositor-only
+  // transform. (Animating the conic-gradient's angle repaints it every frame.)
+  // The outer box clips it to its own shape before the blur, as before.
+  if (mode === 'rotate' && !reduceMotion) {
+    return (
+      <div
+        ref={ref}
+        style={{ ...style, containerType: 'size', ...blurStyle, transform: `scale(${scale})` }}
+        className={cn(
+          'pointer-events-none absolute inset-0 h-full w-full overflow-hidden rounded-[inherit]',
+          blurClass,
+          className
+        )}
+      >
+        <motion.div
+          style={{
+            transform: CENTER,
+            width: 'calc(100cqw + 100cqh)',
+            background: `conic-gradient(from 0deg at 50% 50%, ${colors.join(', ')})`,
+          }}
+          // The whole `transform` string, not x/y/rotate: Motion hands a full
+          // transform to the browser's compositor, but composes independent
+          // transforms itself on the main thread.
+          animate={
+            inView
+              ? { transform: [`${CENTER} rotate(0deg)`, `${CENTER} rotate(360deg)`] }
+              : { transform: CENTER, transition: { duration: 0 } }
+          }
+          transition={transition ?? BASE_TRANSITION}
+          className='absolute top-1/2 left-1/2 aspect-square'
+        />
+      </div>
+    );
+  }
+
+  // Reduced motion shows `static`. Off screen it rests on `static` too: an
+  // explicit target stops the loop, where `undefined` would leave it running.
+  const animate = reduceMotion
+    ? animations.static
+    : inView
+      ? animations[mode as Exclude<typeof mode, 'rotate'>]
+      : { ...animations.static, transition: { duration: 0 } };
   return (
     <motion.div
+      ref={ref}
       style={
         {
           ...style,
+          ...blurStyle,
           '--scale': scale,
-          willChange: 'transform',
-          backfaceVisibility: 'hidden',
         } as React.CSSProperties
       }
-      animate={reduceMotion ? animations.static : animations[mode]}
+      animate={animate}
       className={cn(
         'pointer-events-none absolute inset-0 h-full w-full',
-        'scale-[var(--scale)] transform-gpu',
-        getBlurClass(blur),
+        'scale-[var(--scale)]',
+        blurClass,
         className
       )}
     />

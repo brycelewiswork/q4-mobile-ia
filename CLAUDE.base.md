@@ -32,6 +32,28 @@ files above. If that's impossible, the fix belongs in Project-Base, so say so.
 
 ## Working rules
 
+### Use the system; don't fork it
+
+- **Build with the core components.** Before writing any control or surface,
+  check `src/components/ui/` (and `/inputs`). If the closest component can't do
+  what's needed, extend that component with an opt-in prop that leaves existing
+  uses unchanged, then use it. Never hand-build a parallel slider, toggle,
+  picker or card: each one-off drifts from the system and misses its fixes.
+  That includes previews and examples: show the real Button, not a pill styled
+  to look like one.
+- **When nothing in the core set fits, add a core component**
+  (`src/components/ui/`, shown on `/inputs`), not a one-off in a page. Don't
+  swap the interaction a reference uses for a different one just because the
+  system has something nearby; if you think another control is better, say so
+  and ask.
+- **Don't invent design choices.** Presets, palettes, names and defaults come
+  from the design system's tokens or the library's own defaults. If a choice
+  isn't covered, ask, or label it a placeholder; don't present a guess as the
+  system's.
+- **Mirroring a reference means its behavior, checked.** Find out what the
+  reference actually does before copying it (a demo can show an effect its
+  copied code doesn't produce), and say where ours differs.
+
 ### Build only what was asked
 
 - Build the thing requested and nothing around it: no extra views, dashboards,
@@ -63,11 +85,19 @@ files above. If that's impossible, the fix belongs in Project-Base, so say so.
 
 ### When something goes wrong
 
-When a mistake gets fixed, write the lesson down in one line so it doesn't
-happen again. A lesson about this sketch goes in the sketch's `CLAUDE.md` under
-**Lessons**. A lesson about the shared system goes in Project-Base's
-`_template/CLAUDE.base.md`, so every sketch gets it on the next sync. Say which
-you did.
+A lesson is a mistake that would happen again: a rule about how to build that
+the user had to correct. Design direction for this sketch ("make it bigger",
+"try blue", "cut that line") is iteration, not a lesson; just do it.
+
+- Write a lesson in one line in the sketch's `CLAUDE.md` under **Lessons**, in
+  the same turn, without asking. Mention it in a few words; don't make a
+  moment of it.
+- A lesson about the shared system (a token, a component, a convention) gets a
+  `(shared)` tag on that line and stays in the sketch. Don't edit Project-Base,
+  or ask to, in the middle of sketch work.
+- When the user asks to send lessons back, move every `(shared)` line into
+  Project-Base's `_template/CLAUDE.base.md` in one go, then drop the tag from
+  the sketch's copy (or the line, once it's in the base).
 
 ### Building from a reference
 
@@ -76,6 +106,18 @@ frames. Before coding, write a short study in your plan: the key frames (start,
 peak, end), what moves and what stays anchored, the timing feel, and which
 `SPRING.*`/`EASE.*` token each behavior maps to. For a Figma URL, read the file
 through the Figma MCP, never off a screenshot.
+
+**transitions.dev** is a reference, not a library to import: its licence bars
+redistributing the transitions, and this template is public. Watch the demo,
+write the study, and rebuild it with our components and motion tokens. Never
+paste its CSS or timing values in. NumberPop (`@/components/ui/number-pop`) is
+the first one rebuilt this way.
+
+**Study a reference property by property.** Sample opacity, movement and blur
+separately over time; a reference rarely runs them on one curve. In a swap the
+outgoing element usually holds its opacity while it moves and fades only at the
+end, as the incoming one fades in. Fading both on a shared curve leaves two
+half-transparent elements stacked mid-swap.
 
 ## Dev server
 
@@ -110,7 +152,9 @@ Size the check by blast radius, not line count. When unsure, go one tier up.
 | 3 | Renderer, canvas, shader, animation loop, heavy motion | Tier 2 + exercise the heaviest control while watching the Perf HUD's `worst` frame |
 | 4 | Base files, dependencies, broad refactors, finishing a sketch | `pnpm check:vendored && pnpm typecheck && pnpm lint && pnpm build`, browser pass of the signature view, refresh `_preview.png` |
 
-Never claim a visual or interaction change works from the code alone.
+Never claim a visual or interaction change works from the code alone. To
+confirm a control works, read the value it drives on the same element before
+and after moving it; a change in how something looks can come from elsewhere.
 
 ## Syncing with the base
 
@@ -128,6 +172,14 @@ preview.
   sync again.
 - A sketch from before the sync existed adopts it once:
   `node ../Project-Base/_template/scripts/sync-base.mjs --adopt`.
+- **At session start** a hook runs `pnpm sync-base --check` and says when
+  Project-Base has updates. Offer to sync before substantial work.
+- **A fix to a base file made in a sketch** (say, extending a core component)
+  goes back with `pnpm sync-base --promote <file>`, which copies it into
+  Project-Base for the user to commit and push. Every sketch then gets it on
+  its next sync.
+- A sketch's `CLAUDE.base.md` can't be edited (a hook refuses): shared lessons go
+  in Project-Base's copy.
 
 ## Stack and conventions
 
@@ -161,15 +213,46 @@ installed, check [the reach-for table](#not-installed-reach-for-these-first).
 - **`cn()` must know every custom type utility.** tailwind-merge treats an
   unknown `text-*` as a color and drops it beside a real color. Register any new
   type utility in `src/lib/utils.ts`.
+- **Write Tailwind classes out in full.** Tailwind only generates classes it
+  finds literally in the source, so a class assembled at runtime
+  (`` `bg-${color}` ``) silently does nothing. Theme colors are also inlined
+  rather than emitted as variables, so `var(--color-…)` can be undefined at
+  runtime. Map each option to its full class string instead.
+- **`tabular-nums` only works if the font has tabular figures.** Inter does;
+  DM Sans, an earlier default, didn't, and the setting silently did nothing.
+  Before switching fonts, measure the digits with `tabular-nums` on, and show
+  the user the numerals themselves: working figures can still look wrong (Satoshi's
+  read as monospaced, so it was dropped). Where
+  digits change in place, still give each a fixed width (`w-[1ch]
+  text-center`, as NumberPop does), so a font swapped in on /typography can't
+  bring the layout shift back.
 - The scale is tuned per sketch on `/foundations` (shared base values),
-  `/typography` and `/spacing`, then baked with **Copy CSS**. Fonts: DM Sans
-  and DM Mono by default (`font-mono`, never a hardcoded mono stack); any
-  Google font can be swapped in on `/typography`.
+  `/typography` and `/spacing`, then baked with **Copy CSS**. Fonts: Inter
+  Variable (bundled, OFL) and DM Mono by default (`font-mono`, never a
+  hardcoded mono stack); any Google font can be swapped in on `/typography`.
+  Check a font's licence before bundling it: this repo is public, and many free
+  fonts (Fontshare's closed-source ones, for example) forbid committing their files.
 
 ### Motion
 
 Use the tokens in `src/lib/motion.ts` (`SPRING.*`, `SPRING_FAST.*`, `EASE.*`,
 `GSAP_EASE.*`, `DURATION.*`), never inline `{ stiffness, damping }`.
+
+#### Performance
+
+- **Compositor first.** Loop and move with `transform` and `opacity`. To
+  spin or slide a gradient, draw it once and move the layer; animating
+  `background`, `background-position` or `color` repaints every frame.
+- **Motion hands a full `transform` to the compositor** but runs independent
+  `x`/`y`/`rotate` on the main thread. For a long or heavy loop, animate the
+  whole `transform` string; `el.getAnimations()` shows whether it's on the
+  compositor.
+- **Decorative loops run only on screen:** gate them on `useInView`. To stop a
+  Motion loop, animate to an explicit rest value with `{ duration: 0 }`;
+  setting `animate` to `undefined` leaves it running.
+- **Never measure layout in a MutationObserver on `style`.** Motion writes
+  `style` every frame, so it becomes a forced layout per frame. Compare a
+  cheap string, or let a ResizeObserver report size.
 
 #### Reduced motion: know what the root misses
 
@@ -202,11 +285,27 @@ outside it:
   An outset ring or outline disappears entirely. When the clip is on a parent,
   use `has-focus-visible:inset-ring-2` on the parent. Where an inset ring can't
   reach 3:1, put an offset `outline` on a non-clipped element instead.
-- **Shadows** can't sit on the clipped element. Pass `shadow` (`true`, a preset
-  `2xs`…`2xl`, or a `buildShadow({ elevation, direction, color })` string) to
-  `<Squircle>`/`<Card>`, which puts a `drop-shadow` filter on a wrapper. Use
+- **Shadows** can't sit on the clipped element. Pass `shadow` to
+  `<Squircle>`/`<Card>`: `true` (= `md`), a tier `2xs`…`2xl`, or your own
+  `ShadowLayer[]`. A plate behind the element paints real box-shadow layers,
+  spread included, traced to the squircle (`@/components/shadow-plate`). Use
   `<SquircleShadow>` when you can't pass the prop. A new component that needs
-  elevation exposes a `shadow` prop the same way.
+  elevation exposes a `shadow` prop the same way. A `buildShadow()` string
+  still works but is a `drop-shadow` filter with no spread.
+- **Shadow tiers** live in the `--shadow-*` lines of `index.css`, the one
+  source for the `shadow` prop, `<LiquidGlass>` and Tailwind's `shadow-*`
+  utilities. Tune them on `/shadows` (Shadow Lab's layer model and presets);
+  Save keeps the tuning for the sketch, Copy CSS bakes it into `index.css`.
+  Tailwind's `shadow-*` utilities only change once it's baked: Tailwind writes
+  the values into each utility rather than reading a variable.
+- **Gradient borders:** pass `gradientBorder` to any component: `true` for
+  `gradient-border-plugin`'s own default, or the plugin's classes
+  (`gradient-border-to-tl gradient-border-from-white-100 …`; the adjuster on
+  `/demos` builds the string). `withGradientBorder(className, value)` does the
+  same for your own element. The ring is a masked `::before` inside the box, so
+  it survives the clip but needs the matching `rounded-*`, takes the element's
+  `::before`, and replaces the `inset-ring` outline. A new component exposes the
+  prop the same way.
 - Don't animate `border-radius` on a squircled element.
 - `backdrop-filter` can't see through a clipped or filtered parent: keep
   progressive blurs outside squircled elements.
@@ -234,7 +333,9 @@ expected and doesn't count as editing a base file.
   control panels**. Adding a control type = a store seam, a `case` in
   `components/Panel.tsx`, and a component built from `controlStyles.ts`. It's a
   floating panel at ≥768px and a bottom sheet below. Tune live, then bake values
-  into motion tokens or `index.css`.
+  into motion tokens or `index.css`. A choice among a fixed set of colors is shown
+  as swatches, never as a text dropdown of color names: give the `select`'s options
+  a `color`.
 - **Pretext** (`@chenglou/pretext`, hooks in `src/lib/pretext.ts`): measures text
   without reflow. Use it for text-driven heights (masonry, virtual lists),
   hugging bubbles (`<TightText>`), and springing to a predicted height
@@ -248,6 +349,35 @@ expected and doesn't count as editing a base file.
   `gpu.dispose()`, or strict mode leaks a device per remount. **`pnpm build`
   does not validate WGSL**: a broken shader builds clean and renders black.
   Run `pnpm check:shaders` after touching any `.wgsl`.
+- **Liquid glass** (`<LiquidGlass>`): `backdrop-filter` refracts nothing while
+  any ancestor has `opacity < 1` (or `filter`, `clip-path`, `mask`), then snaps
+  in when the fade ends. Animate glass with `transform` only; to fade it, fade
+  its children, not the glass; to hand off, cross-fade the other element and
+  flip the glass with `visibility`. `material` only takes effect alongside `mode`;
+  without `mode` it's silently ignored and the glass falls back to raw defaults.
+- **`<Glass>`** (`@samasante/liquid-glass`) is the second glass. Use it over
+  video or canvas (`src`/`draw`), for lenses that follow the cursor, or when
+  refraction must work in Safari and Firefox. It bends only what it wraps or is
+  handed via `refract`, never the live page behind it, so glass over live UI
+  stays `<LiquidGlass>`. `size` alone just sizes a Chromium-only
+  `backdrop-filter` box; the cross-browser in-place lens needs `size` and
+  `center` together.
+- **Icons that change on state morph.** When an icon swaps (copy → check,
+  play ↔ pause, menu ↔ x, eye ↔ eye-off), render `<MorphIcon>` from
+  `@/components/ui/morph-icon` with data from `ICON_NODES` (`@/lib/icon-nodes`);
+  add a missing icon there, wrapping Tabler's `*Filled` icons in `filled()` (their
+  data has no fill, so they'd morph as outlines). morphicons reads icon
+  geometry, not React components. The wrapper already honors reduced motion and uses our spring.
+  Static icons stay plain Tabler components.
+- **kugiri** (text split for reveals): use `useSplitText(ref, options, onSplit)`
+  from `@/lib/split-text`, never `splitText` on a React element directly. It
+  rewrites the DOM React rendered, so the target's text must be static and the
+  element keyed on anything that changes it. The hook splits after fonts load,
+  re-splits on width changes and reverts on unmount; `onSplit` runs once, for the
+  reveal. Animating units with `el.animate()` is imperative: gate it on
+  `useReducedMotion()`.
+- **Numbers that change:** NumberFlow when a value counts or rolls; NumberPop
+  when a stat jumps to a new value and only the changed digits should pop.
 - **slot-text** has no reduced-motion handling: gate it on `useReducedMotion()`.
   NumberFlow and Torph (`respectReducedMotion`) handle it themselves.
 - **agentation** (dev-only, `Ctrl+Shift+F`): the user drops annotations on
@@ -315,11 +445,25 @@ row when you recommend one that isn't here. Installing one means adding its
 | Resizable split panels | [`react-resizable-panels`](https://github.com/bvaughn/react-resizable-panels) |
 | Automated perf budgets / e2e in CI | [`@playwright/test`](https://playwright.dev/) (not for throwaway sketches; the Perf HUD covers everyday tuning) |
 
+## References: study, don't import
+
+Sites and articles to learn from, not to install or copy from, live in
+`src/lib/references.ts` and show on `/references`. Read one when it matches the
+task, rebuild what it shows with our components and tokens, and say which one
+you used. Respect each entry's note (transitions.dev's licence bars copying).
+When the user shares a link like this, add an entry there without being asked.
+Open the link and read it first, every time, so the description, kind and tags
+come from what's on the page, not from its name; note any licence or paid tier
+you find. Tag it yourself (reuse existing tags before inventing one; short, Capital
+Case), pick its kind, set `added` to today, and fill `usedIn` once something is
+built from it.
+
 ## System pages
 
 `/colors` (tokens + Ramp Studio), `/foundations` (fluid base values), `/typography`,
-`/spacing`, `/motion`, `/breakpoints`, `/grid`, `/clamp`, `/inputs` (shipping
-inputs vs dialkit controls, with every control type wired), `/icons`, `/demos`.
+`/spacing`, `/shadows` (elevation tiers), `/motion`, `/breakpoints`, `/grid`, `/clamp`, `/inputs` (shipping
+inputs vs dialkit controls, with every control type wired), `/icons`, `/demos`,
+`/references` (links to study, not install), `/changelog` (how Project-Base got here).
 They always show the nav; a sketch's own pages show it only when
 `SHOW_SKETCH_NAV` is `true` in `src/sketch-routes.tsx` (spawns set it `false`).
 Dialkit stays hidden until a sketch calls `useDialKit`.

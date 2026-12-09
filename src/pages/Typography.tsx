@@ -7,7 +7,6 @@ import {
   IconMinus,
   IconArrowBackUp,
   IconSelector,
-  IconEyeOff,
 } from "@tabler/icons-react"
 import { PageShell, PageHeader, Section, SectionCard } from "@/components/PageLayout"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
@@ -34,6 +33,8 @@ import {
   type FluidConfig,
 } from "@/lib/fluid"
 import { cn } from "@/lib/utils"
+import { MorphIcon } from "@/components/ui/morph-icon"
+import { ICON_NODES } from "@/lib/icon-nodes"
 
 const MAX_POSITIVE = 9
 const MAX_NEGATIVE = 6
@@ -86,7 +87,7 @@ function FontOption({
 }
 
 /** Searchable Google-font combobox with each option rendered in its own face,
- *  plus an individual reset back to the bundled DM Sans default. */
+ *  plus an individual reset back to the bundled default (Inter). */
 function FontCombobox({
   label,
   value,
@@ -586,7 +587,7 @@ function ScaleVisualiser({
                   disabled ? "text-label-secondary hover:text-label" : "text-label-tertiary/50 hover:text-label"
                 )}
               >
-                {disabled ? <IconEyeOff size={15} stroke={2} /> : <IconEye size={15} stroke={2} />}
+                <MorphIcon icon={disabled ? ICON_NODES.eyeOff : ICON_NODES.eye} size={15} />
               </button>
               <div className={cn("w-20 shrink-0 font-mono text-caption tabular-nums", disabled ? "text-label-tertiary line-through" : "text-label")}>
                 {formatUnit(resolveClamp(s, width), unit)}

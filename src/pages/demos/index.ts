@@ -25,11 +25,16 @@ import agentation from "./agentation"
 import perfHud from "./perf-hud"
 import canvasToolbar from "./canvas-toolbar"
 import numberFlow from "./number-flow"
+import numberPop from "./number-pop"
 import torph from "./torph"
 import slotText from "./slot-text"
 import atropos from "./atropos"
 import blossomCarousel from "./blossom-carousel"
 import dndKit from "./dnd-kit"
+import gradientBorder from "./gradient-border"
+import morphicons from "./morphicons"
+import liquidGlass from "./liquid-glass"
+import kugiri from "./kugiri"
 
 export type DemoGroup = {
   /** Anchor id, used in the URL hash (`/demos#motion`). */
@@ -47,12 +52,12 @@ export type DemoGroup = {
  * demo list both render from this. Order = render order.
  */
 export const DEMO_GROUPS: DemoGroup[] = [
-  { id: "surface", label: "Shape and surface", demos: [squircle, progressiveBlur] },
+  { id: "surface", label: "Shape and surface", demos: [squircle, gradientBorder, progressiveBlur, liquidGlass] },
   { id: "color", label: "Color", demos: [colorThief, colorEditor] },
   {
     id: "motion",
     label: "Motion",
-    demos: [motion, gsap, motionPrimitives, numberFlow, torph, slotText, atropos],
+    demos: [motion, gsap, motionPrimitives, morphicons, atropos],
   },
   {
     id: "inputs",
@@ -65,7 +70,7 @@ export const DEMO_GROUPS: DemoGroup[] = [
     ],
   },
   { id: "charts", label: "Data and charts", demos: [recharts, visx] },
-  { id: "text", label: "Text", demos: [pretext, skeleton] },
+  { id: "text", label: "Text", demos: [kugiri, slotText, torph, numberFlow, numberPop, pretext, skeleton] },
   {
     id: "rendering",
     label: "Rendering",

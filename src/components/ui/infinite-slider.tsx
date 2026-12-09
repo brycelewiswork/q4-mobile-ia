@@ -1,11 +1,12 @@
 import { cn } from '@/lib/utils';
 import {
   useMotionValue,
+  useInView,
   useReducedMotion,
   animate,
   motion,
 } from 'motion/react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import useMeasure from 'react-use-measure';
 import { EASE } from '@/lib/motion'
 
@@ -36,12 +37,17 @@ export function InfiniteSlider({
   // animate() below is imperative, so the root <MotionConfig reducedMotion> never
   // reaches it — check the preference here and leave the strip still.
   const reduceMotion = useReducedMotion();
+  // Runs only while the strip is on screen. It restarts 100px before it
+  // scrolls back in, so the restart is never seen.
+  const viewRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(viewRef, { margin: '100px' });
 
   useEffect(() => {
     if (reduceMotion) {
       translation.set(0);
       return;
     }
+    if (!inView) return;
     let controls;
     const size = direction === 'horizontal' ? width : height;
     const contentSize = size + gap;
@@ -88,6 +94,7 @@ export function InfiniteSlider({
     direction,
     reverse,
     reduceMotion,
+    inView,
   ]);
 
   const hoverProps = speedOnHover
@@ -104,7 +111,7 @@ export function InfiniteSlider({
     : {};
 
   return (
-    <div className={cn('overflow-hidden', className)}>
+    <div ref={viewRef} className={cn('overflow-hidden', className)}>
       <motion.div
         className='flex w-max'
         style={{

@@ -1,10 +1,11 @@
 import { cn } from '@/lib/utils';
 import {
   motion,
+  useInView,
   type Transition,
   type Variants,
 } from 'motion/react';
-import React, { type CSSProperties } from 'react';
+import React, { useRef, type CSSProperties } from 'react';
 import { EASE } from '@/lib/motion'
 
 export type SpinningTextProps = {
@@ -47,6 +48,9 @@ export function SpinningText({
   transition,
   variants,
 }: SpinningTextProps) {
+  // Spins only while on screen.
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { margin: '100px' });
   const letters = children.split('');
   const totalLetters = letters.length;
 
@@ -72,8 +76,9 @@ export function SpinningText({
       style={{
         ...style,
       }}
+      ref={ref}
       initial='hidden'
-      animate='visible'
+      animate={inView ? 'visible' : { rotate: 0, transition: { duration: 0 } }}
       variants={containerVariants}
       transition={finalTransition}
     >

@@ -1,4 +1,4 @@
-import { Squircle, SQUIRCLE_RADIUS } from '@/components/squircle';
+import { Squircle, SQUIRCLE_RADIUS, type GradientBorderProp } from '@/components/squircle';
 import {
   useState,
   useId,
@@ -164,6 +164,8 @@ function MorphingPopoverTrigger({
 export type MorphingPopoverContentProps = {
   children: React.ReactNode;
   className?: string;
+  /** Gradient border: `true` for the plugin's default, or plugin classes. */
+  gradientBorder?: GradientBorderProp;
 } & React.ComponentProps<typeof motion.div>;
 
 function MorphingPopoverContent({

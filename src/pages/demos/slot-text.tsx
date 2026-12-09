@@ -22,7 +22,7 @@ function SlotTextDemo() {
   const label = copied ? "Copied" : "Copy"
 
   return (
-    <DemoSection title="slot-text" lib="slot-text" docsUrl="https://github.com/search?q=slot-text&type=repositories">
+    <DemoSection title="slot-text" lib="slot-text" docsUrl="https://textmotion.dev/">
       <p className="text-body text-label-secondary">
         Tiny slot-machine text roll for button labels — the classic Copy → Copied → Copy.
         Zero dependencies. It has no reduced-motion handling of its own, so this demo renders

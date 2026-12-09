@@ -39,6 +39,9 @@
  * Uncommitted work in the sketch is left alone: files with open edits count as
  * changed, and the commit includes only the files the sync touched.
  *
+ *   pnpm sync-base --check               is this sketch behind? (the SessionStart hook)
+ *   pnpm sync-base --promote <file>      copy a fix made here up to Project-Base
+ *
  * Other flags: --no-verify (skip lint/build), --no-commit, --allow-dirty,
  * --repo owner/name. `--init --from <dir>` writes a fresh lock; new-project
  * calls it at spawn time.
@@ -669,12 +672,103 @@ function report(plan, pkgPlan) {
   section("Kept: dependencies this sketch changed", pkgPlan.kept, yellow)
 }
 
+/**
+ * --check (the SessionStart hook): is this sketch behind Project-Base? One
+ * GitHub request with a short timeout; silent when up to date or offline, so
+ * it never slows or clutters a session. Output follows the hook contract.
+ */
+async function check(sketchDir, lock) {
+  const hook = (userMessage, context) =>
+    process.stdout.write(
+      JSON.stringify({
+        systemMessage: userMessage,
+        hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context },
+      }),
+    )
+  if (!lock) {
+    hook(
+      "This sketch isn't connected to Project-Base yet, so it can't receive upgrades.",
+      "This sketch has no .base-lock.json, so Project-Base upgrades can't reach it. Offer to adopt it once the user's open work is committed: `node ../Project-Base/_template/scripts/sync-base.mjs --adopt --dry-run`, then without --dry-run.",
+    )
+    return
+  }
+  const repo = lock.source?.repo ?? DEFAULT_REPO
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN
+  const headers = { "User-Agent": "sync-base", ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+  const get = (url, accept = "application/vnd.github+json") =>
+    fetch(url, { headers: { ...headers, Accept: accept }, signal: AbortSignal.timeout(3000) })
+  let latest
+  try {
+    const res = await get(`https://api.github.com/repos/${repo}/commits/main`, "application/vnd.github.sha")
+    if (!res.ok) return
+    latest = (await res.text()).trim()
+  } catch {
+    return // offline or slow: say nothing
+  }
+  const current = lock.source?.commit
+  if (!latest || latest === current) return
+
+  let count = null
+  let titles = []
+  if (current) {
+    try {
+      const res = await get(`https://api.github.com/repos/${repo}/compare/${current}...${latest}`)
+      if (res.ok) {
+        const data = await res.json()
+        count = data.ahead_by
+        titles = (data.commits ?? []).slice(-8).map((c) => `- ${c.commit.message.split("\n")[0]}`)
+      }
+    } catch {
+      // keep the generic message
+    }
+  }
+  const n = count ? `${count} update${count === 1 ? "" : "s"}` : "updates"
+  hook(
+    `Project-Base has ${n} since this sketch last synced. Run \`pnpm sync-base\` to bring them in.`,
+    [
+      `This sketch is behind Project-Base (${n}; last synced ${current?.slice(0, 7) ?? "unknown"}, latest ${latest.slice(0, 7)}).`,
+      ...(titles.length ? ["Recent changes:", ...titles] : []),
+      "Before substantial work, offer to run `pnpm sync-base --dry-run` and then `pnpm sync-base`. It only updates files this sketch hasn't changed, leaves open work alone, and commits its own changes.",
+    ].join("\n"),
+  )
+}
+
+/**
+ * --promote <path>: carry a fix made in this sketch up to Project-Base, by
+ * copying the file into Project-Base's template working tree. The user then
+ * commits and pushes Project-Base, and every sketch gets it on its next sync.
+ */
+function promote(sketchDir, path) {
+  if (!path) die("--promote needs a file path, e.g. --promote src/components/ui/slider.tsx")
+  const rel = toPosix(relative(sketchDir, resolve(sketchDir, path)))
+  if (SKETCH_OWNED.has(rel) || isExcluded(rel)) die(`${rel} belongs to this sketch, not the base; there's nothing to promote.`)
+  const src = join(sketchDir, rel)
+  if (!existsSync(src)) die(`no file at ${rel}`)
+  const fromDir = option("from") ?? resolve(sketchDir, "..", "Project-Base")
+  const template = resolveLocalTemplate(fromDir)
+  const dest = join(template, rel)
+  const repoRoot = tryGit(template, ["rev-parse", "--show-toplevel"])
+  if (repoRoot && existsSync(dest) && tryGit(template, ["status", "--porcelain", "--", rel]) && !flag("force")) {
+    die(`Project-Base already has uncommitted changes to ${rel}. Commit or review those first (or pass --force to overwrite).`)
+  }
+  mkdirSync(dirname(dest), { recursive: true })
+  writeFileSync(dest, readFileSync(src))
+  console.log(green(`\n  Promoted ${rel} to ${dest}`))
+  console.log(dim("  Next: review and commit it in Project-Base, push, then run `pnpm sync-base` here and in other sketches."))
+}
+
 async function main() {
   const sketchDir = process.cwd()
-  if (!existsSync(join(sketchDir, "package.json"))) die("run this from a sketch's folder (no package.json here)")
-  if (basename(sketchDir) === TEMPLATE_SUBDIR && existsSync(join(dirname(sketchDir), "new-project.sh"))) {
-    die("this is Project-Base's own template. Run sync-base inside a spawned sketch.")
+  const isTemplate = basename(sketchDir) === TEMPLATE_SUBDIR && existsSync(join(dirname(sketchDir), "new-project.sh"))
+  if (flag("check")) {
+    // Never fail a session start: anything unexpected stays silent.
+    if (isTemplate || !existsSync(join(sketchDir, "package.json"))) return
+    const lockPath = join(sketchDir, LOCK_FILE)
+    return check(sketchDir, existsSync(lockPath) ? readJson(lockPath) : null).catch(() => {})
   }
+  if (!existsSync(join(sketchDir, "package.json"))) die("run this from a sketch's folder (no package.json here)")
+  if (isTemplate) die("this is Project-Base's own template. Run sync-base inside a spawned sketch.")
+  if (flag("promote")) return promote(sketchDir, option("promote"))
 
   const from = option("from")
   const lockPath = join(sketchDir, LOCK_FILE)

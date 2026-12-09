@@ -15,7 +15,7 @@ import { valuesEqual } from './valuesEqual';
  */
 
 const FONTS = [
-  { id: 'dm-sans', label: 'DM Sans', family: '"DM Sans Variable", system-ui, sans-serif' },
+  { id: 'inter', label: 'Inter', family: '"Inter Variable", system-ui, sans-serif' },
   { id: 'geist', label: 'Geist', family: '"Geist Variable", system-ui, sans-serif' },
   { id: 'dm-mono', label: 'DM Mono', family: '"DM Mono", ui-monospace, monospace' },
 ];

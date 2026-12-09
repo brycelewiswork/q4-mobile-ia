@@ -1,6 +1,7 @@
-import { type JSX } from 'react';
+import { useMemo, useRef, type JSX } from 'react';
 import {
   motion,
+  useInView,
   useReducedMotion,
   type Transition,
 } from 'motion/react';
@@ -37,12 +38,22 @@ export function TextShimmerWave({
   // The loop animates `color` as well as transforms; the root <MotionConfig
   // reducedMotion> only strips the transforms, so the color wave would keep cycling.
   const reduceMotion = useReducedMotion();
-  const MotionComponent = motion.create(
-    Component as keyof JSX.IntrinsicElements
+  // Created once per element type: motion.create() in render makes a new
+  // component every render, which remounts the text.
+  const MotionComponent = useMemo(
+    // Typed as a span: the union of every tag's props is too wide for TS, and the
+    // ref only feeds IntersectionObserver.
+    () => motion.create(Component as keyof JSX.IntrinsicElements) as unknown as typeof motion.span,
+    [Component]
   );
+  // Every character repaints its color each frame: run only while on screen.
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { margin: '100px' });
+  const looping = !reduceMotion && inView;
 
   return (
     <MotionComponent
+      ref={ref}
       className={cn(
         'relative inline-block [perspective:500px]',
         '[--base-color:#a1a1aa] [--base-gradient-color:#000]',
@@ -69,7 +80,17 @@ export function TextShimmerWave({
               rotateY: 0,
               color: 'var(--base-color)',
             }}
-            animate={reduceMotion ? undefined : {
+            // Off screen, an explicit rest target stops the loop (`undefined` would
+            // leave it running).
+            animate={!looping ? {
+              translateZ: 0,
+              translateX: 0,
+              translateY: 0,
+              scale: 1,
+              rotateY: 0,
+              color: 'var(--base-color)',
+              transition: { duration: 0 },
+            } : {
               translateZ: [0, zDistance, 0],
               translateX: [0, xDistance, 0],
               translateY: [0, yDistance, 0],

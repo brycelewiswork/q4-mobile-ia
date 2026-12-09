@@ -2,7 +2,7 @@ import * as React from "react"
 import { motion, AnimatePresence, type Transition } from "motion/react"
 import useMeasure from "react-use-measure"
 import { cn } from "@/lib/utils"
-import { Squircle, SQUIRCLE_RADIUS } from "@/components/squircle"
+import { Squircle, SQUIRCLE_RADIUS, type GradientBorderProp } from "@/components/squircle"
 import { SPRING, EASE, DURATION } from "@/lib/motion"
 import { prepare, layout } from "@chenglou/pretext"
 import { pretextStyleFromElement } from "@/lib/pretext"
@@ -29,6 +29,8 @@ export type AccordionItem = {
 
 type AccordionProps = {
   items: AccordionItem[]
+  /** Gradient border on each card (`cards` variant): `true` for the plugin's default, or plugin classes. */
+  gradientBorder?: GradientBorderProp
   /**
    * Width the body text will render at. Defaults to the container's
    * measured inner width (via ResizeObserver), so the accordion is
@@ -58,6 +60,7 @@ export function Accordion({
   bodyWidth,
   bodyPadding = 32,
   variant = "cards",
+  gradientBorder,
   transition,
   className,
   defaultExpanded = null,
@@ -185,6 +188,7 @@ export function Accordion({
             key={String(it.value)}
             as="div"
             cornerRadius={SQUIRCLE_RADIUS.lg}
+            gradientBorder={gradientBorder}
             className="overflow-hidden rounded-lg bg-surface-secondary inset-ring-1 inset-ring-stroke-faint/60 has-focus-visible:inset-ring-2 has-focus-visible:inset-ring-ring"
           >
             {trigger}

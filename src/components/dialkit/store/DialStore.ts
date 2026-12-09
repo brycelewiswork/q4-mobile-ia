@@ -130,7 +130,7 @@ export type FontPickerConfig = {
 };
 
 export const DEFAULT_FONT_PICKER: FontPickerValue = {
-  fontId: 'dm-sans',
+  fontId: 'inter',
   fontWeight: 400,
   fontSize: 16,
   textCase: 'none',

@@ -1,6 +1,7 @@
-import React, { useMemo, type JSX } from 'react';
+import React, { useMemo, useRef, type JSX } from 'react';
 import {
   motion,
+  useInView,
   useReducedMotion,
 } from 'motion/react';
 import { cn } from '@/lib/utils';
@@ -21,9 +22,17 @@ function TextShimmerComponent({
   duration = 2,
   spread = 2,
 }: TextShimmerProps) {
-  const MotionComponent = motion.create(
-    Component as keyof JSX.IntrinsicElements
+  // Created once per element type: motion.create() in render makes a new
+  // component every render, which remounts the text.
+  const MotionComponent = useMemo(
+    // Typed as a span: the union of every tag's props is too wide for TS, and the
+    // ref only feeds IntersectionObserver.
+    () => motion.create(Component as keyof JSX.IntrinsicElements) as unknown as typeof motion.span,
+    [Component]
   );
+  // The shimmer repaints a gradient every frame: run it only while on screen.
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { margin: '100px' });
 
   // backgroundPosition isn't a transform, so the root <MotionConfig reducedMotion>
   // leaves this loop running. Under reduced motion the text renders static.
@@ -42,7 +51,15 @@ function TextShimmerComponent({
         className
       )}
       initial={reduceMotion ? false : { backgroundPosition: '100% center' }}
-      animate={{ backgroundPosition: reduceMotion ? '100% center' : '0% center' }}
+      ref={ref}
+      animate={
+        reduceMotion
+          ? { backgroundPosition: '100% center' }
+          : inView
+            ? { backgroundPosition: '0% center' }
+            : // An explicit rest target stops the loop; `undefined` would leave it running.
+              { backgroundPosition: '100% center', transition: { duration: 0 } }
+      }
       transition={
         reduceMotion
           ? { duration: 0 }

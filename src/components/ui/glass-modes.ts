@@ -1,3 +1,5 @@
+import { BAKED_SHADOWS, SHADOW_TIERS, toBoxShadow, type ShadowTier } from "@/lib/shadows"
+
 // Apple-style Liquid Glass modes. Four materials — small, medium, large, clear —
 // each defined for light and dark backdrops. These are the GLOBAL source of
 // truth: tune them in the Liquid Glass playground (/components/liquid-glass),
@@ -35,24 +37,13 @@ export const GLASS_SHADOWS: GlassShadow[] = [
 ]
 
 /**
- * The system elevation scale, as concrete box-shadow strings.
- *
- * These MIRROR the `--shadow-*` tokens defined in `src/index.css` (the source of
- * truth). We keep a typed copy here because Tailwind v4 inlines those tokens into
- * the `shadow-*` utilities and does NOT expose them as runtime `var(--shadow-*)`,
- * so an inline style (like the glass drop shadow, which must also carry the rim
- * light) can't reference them directly. If the scale changes in index.css, update
- * it here too.
+ * The system elevation scale as box-shadow strings, from the `--shadow-*` tiers
+ * in index.css (via `@/lib/shadows`). `<LiquidGlass>` reads the live tiers from
+ * the shadow store instead, so tuning on /shadows reaches it too.
  */
 export const SYSTEM_SHADOWS: Record<GlassShadow, string> = {
   none: "",
-  "2xs": "0 1px 2px oklch(0 0 0 / 3%)",
-  xs: "0 1px 3px oklch(0 0 0 / 4%), 0 1px 2px oklch(0 0 0 / 3%)",
-  sm: "0 2px 4px oklch(0 0 0 / 5%), 0 1px 2px oklch(0 0 0 / 3%)",
-  md: "0 4px 8px oklch(0 0 0 / 6%), 0 2px 4px oklch(0 0 0 / 4%)",
-  lg: "0 8px 16px oklch(0 0 0 / 8%), 0 4px 8px oklch(0 0 0 / 4%)",
-  xl: "0 16px 32px oklch(0 0 0 / 10%), 0 8px 16px oklch(0 0 0 / 5%)",
-  "2xl": "0 24px 48px oklch(0 0 0 / 14%), 0 12px 24px oklch(0 0 0 / 6%)",
+  ...(Object.fromEntries(SHADOW_TIERS.map((t) => [t, toBoxShadow(BAKED_SHADOWS[t])])) as Record<ShadowTier, string>),
 }
 
 /**

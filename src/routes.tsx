@@ -1,4 +1,6 @@
 import {
+  IconBookmarks,
+  IconShadow,
   IconBounceRight,
   IconTypography,
   IconPalette,
@@ -17,6 +19,7 @@ import {
   IconGridDots,
   IconRulerMeasure,
   IconStack2,
+  IconHistory,
 } from "@tabler/icons-react"
 import { lazy } from "react"
 import { SKETCH_ROUTES } from "@/sketch-routes"
@@ -46,6 +49,9 @@ const Foundations = lazyPage(() => import("@/pages/Foundations"), "Foundations")
 const Grid = lazyPage(() => import("@/pages/Grid"), "Grid")
 const Clamp = lazyPage(() => import("@/pages/Clamp"), "Clamp")
 const Icons = lazyPage(() => import("@/pages/Icons"), "Icons")
+const Changelog = lazyPage(() => import("@/pages/Changelog"), "Changelog")
+const References = lazyPage(() => import("@/pages/References"), "References")
+const Shadows = lazyPage(() => import("@/pages/Shadows"), "Shadows")
 const SliderPage = lazyPage(() => import("@/pages/components/SliderPage"), "SliderPage")
 const ButtonPage = lazyPage(() => import("@/pages/components/ButtonPage"), "ButtonPage")
 const BadgePage = lazyPage(() => import("@/pages/components/BadgePage"), "BadgePage")
@@ -82,11 +88,14 @@ const SYSTEM_ROUTES: RouteEntry[] = [
   { path: "/typography",  label: "Type",    icon: IconTypography,      system: true, Component: Typography },
   { path: "/motion",      label: "Motion",  icon: IconBounceRight,     system: true, Component: Motion },
   { path: "/spacing",     label: "Space",   icon: IconSpacingVertical, system: true, Component: Spacing },
+  { path: "/shadows",     label: "Shadows", icon: IconShadow,          system: true, Component: Shadows },
   { path: "/breakpoints", label: "Layout",  icon: IconLayoutGrid,      system: true, Component: Breakpoints },
   { path: "/grid",        label: "Grid",    icon: IconGridDots,        system: true, Component: Grid },
   { path: "/clamp",       label: "Clamp",   icon: IconRulerMeasure,    system: true, Component: Clamp },
   { path: "/inputs",      label: "Inputs",  icon: IconAdjustments,     system: true, Component: Inputs },
   { path: "/icons",       label: "Icons",   icon: IconIcons,           system: true, Component: Icons },
+  { path: "/references",  label: "References", icon: IconBookmarks,   system: true, Component: References },
+  { path: "/changelog",   label: "Changelog", icon: IconHistory,       system: true, Component: Changelog },
 
   { path: "/components/badge",     label: "Badge",     icon: IconTag,                     group: "components", system: true, Component: BadgePage },
   { path: "/components/button",    label: "Button",    icon: IconClick,                   group: "components", system: true, Component: ButtonPage },

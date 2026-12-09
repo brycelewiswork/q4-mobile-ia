@@ -1,5 +1,6 @@
 import { useCallback, useContext, useState, useSyncExternalStore } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
+import { MorphIcon } from '@/components/ui/morph-icon';
 import { DialStore, type ControlMeta, type PanelConfig, type SpringConfig, type TransitionConfig, type VectorValue, type GradientValue, type RangeInputValue, type ColorCollectionValue, type PaletteValue, type FontPickerValue, type CurvesValue, type ImagePickerValue } from '../store/DialStore';
 import { ShortcutContext } from './ShortcutListener';
 import { ICON_CLIPBOARD, ICON_CHECK, ICON_ADD_PRESET, ICON_RESET, ICON_SHUFFLE } from '../icons';
@@ -41,6 +42,16 @@ function collectLeafPaths(controls: ControlMeta[]): string[] {
   }
   return paths;
 }
+
+// The copy button's two icons as morphicons data, built from dialkit's own
+// geometry. The clipboard's sparkle is filled, so the pair morphs as filled
+// shapes (morphicons handles that).
+const COPY_ICON = [
+  ['path', { d: ICON_CLIPBOARD.board }],
+  ['path', { d: ICON_CLIPBOARD.sparkle, fill: 'currentColor' }],
+  ['path', { d: ICON_CLIPBOARD.body }],
+] as const;
+const COPY_DONE_ICON = ICON_CHECK;
 
 const RANDOMIZABLE = new Set<ControlMeta['type']>(['slider', 'toggle', 'select', 'color', 'vector']);
 
@@ -393,43 +404,11 @@ Apply these values as the new defaults in the useDialKit call.`;
         whileTap={{ scale: 0.9 }}
         transition={{ type: 'spring', visualDuration: 0.15, bounce: 0.3 }}
       >
-        <span style={{ position: 'relative', width: 16, height: 16 }}>
-          <AnimatePresence initial={false} mode="wait">
-            {copied ? (
-              <motion.svg
-                key="check"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={{ position: 'absolute', inset: 0, width: 16, height: 16, color: 'var(--dial-text-label)' }}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.8, opacity: 0 }}
-                transition={{ duration: 0.08 }}
-              >
-                <path d={ICON_CHECK} />
-              </motion.svg>
-            ) : (
-              <motion.svg
-                key="clipboard"
-                viewBox="0 0 24 24"
-                fill="none"
-                style={{ position: 'absolute', inset: 0, width: 16, height: 16, color: 'var(--dial-text-label)' }}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.8, opacity: 0 }}
-                transition={{ duration: 0.08 }}
-              >
-                <path d={ICON_CLIPBOARD.board} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
-                <path d={ICON_CLIPBOARD.sparkle} fill="currentColor"/>
-                <path d={ICON_CLIPBOARD.body} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </motion.svg>
-            )}
-          </AnimatePresence>
-        </span>
+        <MorphIcon
+          icon={copied ? COPY_DONE_ICON : COPY_ICON}
+          size={16}
+          style={{ color: 'var(--dial-text-label)' }}
+        />
       </motion.button>
 
     </>

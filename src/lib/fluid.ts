@@ -56,7 +56,7 @@ export type FluidConfig = {
     lhBody: number
     lsHeading: number
     lsBody: number
-    /** Font family for headings / body. `DEFAULT_FONT` = the bundled DM Sans;
+    /** Font family for headings / body. `DEFAULT_FONT` = Inter (bundled);
      *  any other value is loaded on demand from Google Fonts. */
     fontHeading: string
     fontBody: string
@@ -107,9 +107,12 @@ export function activeSpaceKeys(space: FluidConfig["space"]): SpaceStepKey[] {
   return [...down.reverse(), "s", ...up]
 }
 
-/** The bundled default family (DM Sans). Any other value in `fontHeading` /
+/** The bundled default family (Inter). Any other value in `fontHeading` /
  *  `fontBody` is treated as a Google Fonts family name and loaded on demand. */
-export const DEFAULT_FONT = "DM Sans"
+export const DEFAULT_FONT = "Inter"
+
+/** Earlier defaults. Saved settings that name one meant "the default". */
+const LEGACY_DEFAULT_FONTS = ["DM Sans", "Satoshi"]
 
 /** Comfortable default: 16px→18px base across 360→1240, minor-third → major-third. */
 export const FLUID_DEFAULTS: FluidConfig = {
@@ -362,7 +365,7 @@ export function loadGoogleFont(family: string): void {
 }
 
 /** Point a `--font-*` var at the chosen family (loading it first if it's a
- *  non-default Google font), or back at the bundled DM Sans stack. */
+ *  non-default Google font), or back at the bundled Inter stack. */
 function applyFontFamily(root: HTMLElement, varName: string, family: string): void {
   const fam = family?.trim()
   if (!fam || fam === DEFAULT_FONT) {
@@ -458,7 +461,12 @@ export function saveFluid(cfg: FluidConfig): void {
 export function loadFluid(): FluidConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return mergeConfig(JSON.parse(raw) as Partial<FluidConfig>)
+    if (raw) {
+      const cfg = mergeConfig(JSON.parse(raw) as Partial<FluidConfig>)
+      if (LEGACY_DEFAULT_FONTS.includes(cfg.type.fontHeading)) cfg.type.fontHeading = DEFAULT_FONT
+      if (LEGACY_DEFAULT_FONTS.includes(cfg.type.fontBody)) cfg.type.fontBody = DEFAULT_FONT
+      return cfg
+    }
   } catch {
     // Ignore corrupt or unavailable localStorage; fall back to defaults.
   }

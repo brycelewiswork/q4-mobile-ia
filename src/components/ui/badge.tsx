@@ -4,7 +4,7 @@ import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
-import { useSquircle } from "@/components/squircle"
+import { useSquircle, withGradientBorder, type GradientBorderProp } from "@/components/squircle"
 
 const badgeVariants = cva(
   // Outset `border`/`ring-*` are clipped away by the squircle clip-path,
@@ -37,8 +37,13 @@ function Badge({
   className,
   variant = "default",
   render,
+  gradientBorder,
   ...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+}: useRender.ComponentProps<"span"> &
+  VariantProps<typeof badgeVariants> & {
+    /** Gradient border: `true` for the plugin's default, or plugin classes. */
+    gradientBorder?: GradientBorderProp
+  }) {
   const ref = React.useRef<HTMLSpanElement>(null)
   useSquircle(ref, { cornerRadius: 999 })
 
@@ -46,7 +51,7 @@ function Badge({
     defaultTagName: "span",
     props: mergeProps<"span">(
       {
-        className: cn(badgeVariants({ variant }), className),
+        className: withGradientBorder(cn(badgeVariants({ variant }), className), gradientBorder),
         ref,
       },
       props

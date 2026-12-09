@@ -5,6 +5,7 @@ import {
   Squircle,
   SQUIRCLE_RADIUS,
   type SquircleShadowKey,
+  type GradientBorderProp,
 } from "@/components/squircle"
 
 function Card({
@@ -15,6 +16,8 @@ function Card({
 }: React.ComponentProps<"div"> & {
   size?: "default" | "sm"
   shadow?: boolean | SquircleShadowKey | string
+  /** Gradient border: `true` for the plugin's default, or plugin classes. */
+  gradientBorder?: GradientBorderProp
 }) {
   return (
     <Squircle

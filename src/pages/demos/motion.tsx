@@ -1,4 +1,5 @@
-import { motion } from "motion/react"
+import { useRef } from "react"
+import { motion, useInView } from "motion/react"
 import { IconSparkles } from "@tabler/icons-react"
 import { DemoSection } from "@/components/DemoSection"
 import { SQUIRCLE_RADIUS } from "@/components/squircle"
@@ -6,6 +7,9 @@ import { EASE } from "@/lib/motion"
 import type { DemoEntry } from "./types"
 
 function MotionDemo() {
+  // The loop runs only while it's on screen.
+  const loopRef = useRef<HTMLDivElement>(null)
+  const loopInView = useInView(loopRef, { margin: "100px" })
   return (
     <DemoSection title="Motion (framer-motion)" lib="motion" docsUrl="https://motion.dev/docs">
       <p className="text-body text-label-secondary">
@@ -13,9 +17,10 @@ function MotionDemo() {
       </p>
       <div className="flex items-center gap-inline-s">
         <motion.div
+          ref={loopRef}
           className="flex h-16 w-16 items-center justify-center bg-label text-surface"
           style={{ borderRadius: SQUIRCLE_RADIUS.xl }}
-          animate={{ rotate: [0, 90, 0], scale: [1, 1.1, 1] }}
+          animate={loopInView ? { rotate: [0, 90, 0], scale: [1, 1.1, 1] } : { rotate: 0, scale: 1, transition: { duration: 0 } }}
           transition={{ duration: 2.4, repeat: Infinity, ease: EASE.easeInOut }}
         >
           <IconSparkles className="size-5" />

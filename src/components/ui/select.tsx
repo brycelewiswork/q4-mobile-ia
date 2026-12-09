@@ -2,7 +2,7 @@ import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 
 import { cn } from "@/lib/utils"
-import { useSquircle, SQUIRCLE_RADIUS } from "@/components/squircle"
+import { useSquircle, SQUIRCLE_RADIUS, withGradientBorder, type GradientBorderProp } from "@/components/squircle"
 import { IconSelector, IconCheck, IconChevronUp, IconChevronDown } from "@tabler/icons-react"
 
 const Select = SelectPrimitive.Root
@@ -30,10 +30,13 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
 function SelectTrigger({
   className,
   size = "default",
+  gradientBorder,
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default"
+  /** Gradient border: `true` for the plugin's default, or plugin classes. */
+  gradientBorder?: GradientBorderProp
 }) {
   const ref = React.useRef<HTMLButtonElement>(null)
   // Squircle the trigger (the input-like surface). Border → inset-ring so it
@@ -47,10 +50,10 @@ function SelectTrigger({
       render={<button type="button" ref={ref} />}
       data-slot="select-trigger"
       data-size={size}
-      className={cn(
+      className={withGradientBorder(cn(
         "flex w-fit items-center justify-between gap-1.5 rounded-md bg-surface py-2 pr-2 pl-2.5 text-control text-label whitespace-nowrap inset-ring-1 inset-ring-stroke-strong transition-colors outline-none select-none hover:bg-surface-tertiary focus-visible:inset-ring-2 focus-visible:inset-ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-label-secondary data-[size=default]:h-8 data-[size=sm]:h-7 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
-      )}
+      ), gradientBorder)}
       {...props}
     >
       {children}

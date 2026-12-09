@@ -4,7 +4,7 @@ import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group
 import { type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
-import { useSquircle, SQUIRCLE_RADIUS } from "@/components/squircle"
+import { useSquircle, SQUIRCLE_RADIUS, withGradientBorder, type GradientBorderProp } from "@/components/squircle"
 import { toggleVariants } from "@/components/ui/toggle"
 
 const ToggleGroupContext = React.createContext<
@@ -25,12 +25,15 @@ function ToggleGroup({
   size,
   spacing = 2,
   orientation = "horizontal",
+  gradientBorder,
   children,
   ...props
 }: ToggleGroupPrimitive.Props &
   VariantProps<typeof toggleVariants> & {
     spacing?: number
     orientation?: "horizontal" | "vertical"
+    /** Gradient border: `true` for the plugin's default, or plugin classes. */
+    gradientBorder?: GradientBorderProp
   }) {
   const ref = React.useRef<HTMLDivElement>(null)
   // Squircle the group track (convention). Base UI forwards refs via `render`.
@@ -44,10 +47,10 @@ function ToggleGroup({
       data-spacing={spacing}
       data-orientation={orientation}
       style={{ "--gap": spacing } as React.CSSProperties}
-      className={cn(
+      className={withGradientBorder(cn(
         "group/toggle-group flex w-fit max-w-full flex-row items-center overflow-x-auto [scrollbar-width:none] gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch",
         className
-      )}
+      ), gradientBorder)}
       {...props}
     >
       <ToggleGroupContext.Provider

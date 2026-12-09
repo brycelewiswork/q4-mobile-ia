@@ -7,7 +7,7 @@ import {
   type SpringOptions,
   AnimatePresence,
 } from 'motion/react';
-import { Squircle, SQUIRCLE_RADIUS } from '@/components/squircle';
+import { Squircle, SQUIRCLE_RADIUS, type GradientBorderProp } from '@/components/squircle';
 import { DURATION, SPRING } from '@/lib/motion';
 import {
   Children,
@@ -29,6 +29,8 @@ const DEFAULT_PANEL_HEIGHT = 64;
 export type DockProps = {
   children: React.ReactNode;
   className?: string;
+  /** Gradient border: `true` for the plugin's default, or plugin classes. */
+  gradientBorder?: GradientBorderProp;
   distance?: number;
   panelHeight?: number;
   magnification?: number;
@@ -80,6 +82,7 @@ function useDock() {
 function Dock({
   children,
   className,
+  gradientBorder,
   spring = SPRING.smooth,
   magnification = DEFAULT_MAGNIFICATION,
   distance = DEFAULT_DISTANCE,
@@ -106,6 +109,7 @@ function Dock({
       <Squircle
         as={motion.div}
         cornerRadius={SQUIRCLE_RADIUS['2xl']}
+        gradientBorder={gradientBorder}
         onMouseMove={({ pageX }: { pageX: number }) => {
           isHovered.set(1);
           mouseX.set(pageX);
