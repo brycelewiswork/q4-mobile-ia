@@ -1,0 +1,303 @@
+import { HomeSectionTitle } from "@/components/ios/list"
+import { useResetState } from "@/store/useResetStore"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { AnimatePresence, motion } from "motion/react"
+import { IconCalendarWeekFilled, IconClockExclamation, IconUserFilled, IconX } from "@tabler/icons-react"
+import { MessageLate } from "@/components/ios/ShiftsCard"
+import { clock } from "@/components/ios/formKit"
+import { rightNow } from "@/data/rightNow"
+import { useNowHours } from "@/lib/useNowHours"
+import { Squircle } from "@/components/squircle"
+import { IosGlass } from "@/components/ios/IosGlass"
+import { Bar } from "@/components/wire/Wire"
+import { updateNote, type InboxTarget } from "@/data/inbox"
+import { shortLocationName } from "@/data/locations"
+import type { Location, ScheduledShift, UpdateKind } from "@/data/locations"
+import { DURATION, EASE, SPRING_FAST } from "@/lib/motion"
+import type { ShadowLayer } from "@/lib/shadows"
+import { useStructure } from "@/store/useViewStore"
+
+/*
+ * Apple's notification stack, as on the Lock Screen and in Notification Center:
+ * - Collapsed, the newest card sits on top at full size. Up to two cards peek out under it, each one narrower and a few
+ *   points lower than the one above, with their content hidden. Anything past the second sits hidden behind them.
+ * - A tap on the stack fans it out: every card springs down to its own row and widens to full width while its content
+ *   fades in, and the section grows with it so the page below moves rather than jumps. "Clear" then dismisses them all
+ *   and the section folds away, the page below rising into its place.
+ * - The stack gives a little under a finger, like a notification does.
+ * - Each update is a copy of an Inbox note: once fanned out (or when it's the only one), a tap opens that note's
+ *   conversation. Fanned out, each closes from its top right corner; the rest close up behind it, and the section goes with the last.
+ * Figma 405:39946 fixes the first peek: 6pt in from each side and 8pt below (a 358pt plate under a 370pt card).
+ */
+const CARD_H = 64
+const GAP = 8
+const PEEK = 8
+const INSET = 6
+const MAX_PEEKS = 2
+const SPRING = { type: "spring", ...SPRING_FAST.smooth } as const
+const SHADOW: ShadowLayer[] = [{ x: 0, y: 4, blur: 12, spread: -7, color: "#000000", opacity: 25 }]
+
+type TileKind = UpdateKind | "late"
+const TILE: Record<TileKind, { from: string; to: string }> = {
+  late: { from: "var(--ios-tile-red-from)", to: "var(--ios-tile-red-to)" },
+  payroll: { from: "var(--ios-tile-cyan-from)", to: "var(--ios-tile-cyan-to)" },
+  schedule: { from: "var(--ios-tile-purple-from)", to: "var(--ios-tile-purple-to)" },
+  hiring: { from: "var(--ios-tile-green-from)", to: "var(--ios-tile-green-to)" },
+}
+
+function UpdateTile({ kind }: { kind: TileKind }) {
+  const t = TILE[kind]
+  return (
+    <Squircle
+      cornerRadius={10}
+      className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-white"
+      style={{ backgroundImage: `linear-gradient(163.82deg, ${t.from} 7.94%, ${t.to} 91.98%)` }}
+    >
+      {kind === "payroll" ? (
+        // Figma's Money glyph carries its own drop shadow, so the file is bigger than the 27pt glyph it draws.
+        <span className="relative size-[27.17px] shrink-0">
+          <span className="absolute inset-[-33.68%_-36.46%_-39.24%_-36.46%]">
+            <img src="/phone/update-money.svg" alt="" className="block size-full max-w-none" />
+          </span>
+        </span>
+      ) : kind === "late" ? (
+        <IconClockExclamation size={22} />
+      ) : kind === "schedule" ? (
+        <IconCalendarWeekFilled size={22} />
+      ) : (
+        <IconUserFilled size={22} />
+      )}
+    </Squircle>
+  )
+}
+
+type StackItem = { kind: TileKind; title: string; detail: string; update?: Location["updates"][number]; late?: ScheduledShift }
+
+export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
+  loc: Location
+  /** Opens an update's Inbox note. */
+  onOpen?: (t: InboxTarget) => void
+  /** The Inbox button under the fanned-out stack. */
+  onOpenInbox?: () => void
+  /** Opens a conversation with whoever is late. With it, the stack leads with them: the one update that can't wait. */
+  onMessage?: (p: ScheduledShift) => void
+}) {
+  const wire = useStructure()
+  const [gone, setGone] = useResetState<string[]>(() => [])
+  // The same late person the Schedule card counts, on top so they're seen and messaged without opening anything.
+  const now = useNowHours()
+  const late = onMessage ? rightNow(loc.schedule, now).late[0] : undefined
+  const all: StackItem[] = [
+    ...(late ? [{ kind: "late" as const, title: `${late.who} is late`, detail: `Shift started at ${clock(late.start)}`, late }] : []),
+    ...loc.updates.map((u) => ({ kind: u.kind, title: u.title, detail: u.detail, update: u })),
+  ]
+  const updates = all.filter((u) => !gone.includes(u.title))
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(358)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  // A new location starts folded, with all its updates back.
+  const [shownFor, setShownFor] = useState(loc.id)
+  if (shownFor !== loc.id) {
+    setShownFor(loc.id)
+    setOpen(false)
+    setGone([])
+  }
+  const n = updates.length
+  const peeks = Math.max(0, Math.min(n - 1, MAX_PEEKS))
+  const height = open ? n * CARD_H + Math.max(0, n - 1) * GAP : CARD_H + peeks * PEEK
+  // Folded with more than one, a tap anywhere on the stack fans it out; otherwise a tap opens the update.
+  const folded = !open && n > 1
+
+  // Where card i sits: its own row when open, otherwise its place in the stack.
+  const place = (i: number) => {
+    if (open) return { y: i * (CARD_H + GAP), scaleX: 1, opacity: 1 }
+    const depth = Math.min(i, peeks)
+    return { y: depth * PEEK, scaleX: (width - 2 * INSET * depth) / width, opacity: i > peeks ? 0 : 1 }
+  }
+  // Fanned out, a tap anywhere outside the section folds it back up, like tapping away from a notification stack. A
+  // click, not a pointerdown, so starting to scroll the page doesn't fold it.
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: MouseEvent) => {
+      if (!section.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener("click", away, true)
+    return () => document.removeEventListener("click", away, true)
+  }, [open])
+
+  const clearAll = () => setGone(all.map((u) => u.title))
+  const dismiss = (title: string) => {
+    setGone((g) => [...g, title])
+    if (n <= 2) setOpen(false)
+  }
+
+  return (
+    // The last one closed: the section folds to nothing. Its wrapper on Home takes -16 margin, so the page gap after it
+    // lives here as 16 padding and folds away with it.
+    <motion.section
+      ref={section}
+      initial={false}
+      animate={n ? { height: "auto", opacity: 1, paddingBottom: 16 } : { height: 0, opacity: 0, paddingBottom: 0 }}
+      transition={{ height: SPRING, paddingBottom: SPRING, opacity: { duration: DURATION.fast, ease: EASE.standard } }}
+      inert={!n}
+      className="flex flex-col"
+    >
+          {/* pr-0: Clear lines up with the cards' right edge, not 16pt in from it. */}
+          <HomeSectionTitle
+            className="pr-0"
+            trailing={
+              <AnimatePresence initial={false}>
+                {open && (
+                  <motion.div
+                    key="less"
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    transition={SPRING}
+                  >
+                    <IosGlass size="small" radius={999}>
+                      {/* Clears every update; the section folds away and the page below rises into its place. */}
+                      <button onClick={clearAll} className="flex h-8 items-center px-3 type-title-small text-(--ios-label) active:opacity-60">
+                        Clear
+                      </button>
+                    </IosGlass>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            }
+          >
+            Inbox
+          </HomeSectionTitle>
+
+          <motion.div
+            ref={box}
+            initial={false}
+            animate={{ height }}
+            transition={SPRING}
+            whileTap={folded ? { scale: 0.98 } : undefined}
+            className="relative"
+          >
+            <AnimatePresence initial={false}>
+              {updates.map((u, i) => {
+                const shown = open || i === 0
+                // Close buttons only once the stack is fanned out (a lone update counts: there's nothing to fan). The late card
+                // has its message button there instead; Clear still clears it.
+                const closable = (open || n === 1) && !u.late
+                return (
+                  <motion.div
+                    key={`${loc.id}-${u.title}`}
+                    initial={false}
+                    animate={place(i)}
+                    exit={{ opacity: 0, scale: 0.96, transition: { duration: DURATION.fast, ease: EASE.standard } }}
+                    transition={{ ...SPRING, opacity: { duration: DURATION.fast, ease: EASE.standard } }}
+                    className="absolute inset-x-0 top-0 h-16 origin-top"
+                    style={{ zIndex: n - i }}
+                  >
+                    <Squircle cornerRadius={16} shadow={SHADOW} shadowClassName="block w-full" className="relative h-16 overflow-hidden rounded-[16px] bg-(--ios-card)">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (folded) setOpen(true)
+                          else if (u.late) onMessage?.(u.late)
+                          else if (u.update) onOpen?.({ kind: "note", id: updateNote(loc, u.update).id, note: updateNote(loc, u.update), location: shortLocationName(loc) })
+                        }}
+                        aria-label={folded ? `${n} updates. ${updates[0].title}. Show all` : undefined}
+                        aria-expanded={folded ? false : undefined}
+                        tabIndex={folded && i > 0 ? -1 : undefined}
+                        className={`flex size-full items-center px-3 text-left active:bg-(--db-fill-tertiary) ${u.late ? "pr-14" : "pr-10"}`}
+                      >
+                        {/* Under the top card the content is hidden; it fades in as the stack opens and out first as it closes. */}
+                        <motion.span
+                          initial={false}
+                          animate={{ opacity: shown ? 1 : 0 }}
+                          transition={{ duration: open ? DURATION.normal : DURATION.fast, delay: open && i > 0 ? 0.06 : 0, ease: EASE.standard }}
+                          className="flex min-w-0 flex-1 items-center gap-2"
+                        >
+                          {wire ? (
+                            <>
+                              <Bar w={40} h={40} />
+                              <span className="flex flex-1 flex-col gap-2">
+                                <Bar w="70%" h={10} />
+                                <Bar w="45%" h={8} />
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <UpdateTile kind={u.kind} />
+                              <span className="flex min-w-0 flex-1 flex-col tracking-[-0.43px]">
+                                <span className="truncate type-body-large-emphasized text-(--ios-content-primary)">{u.title}</span>
+                                <span className="truncate type-body-medium text-(--db-label-secondary)">{u.detail}</span>
+                              </span>
+                            </>
+                          )}
+                        </motion.span>
+                      </button>
+                      {/* Close: a 24pt circle in the top right, its hit area padded to 44pt. It fades in as the stack fans out, just
+                          after the content, and out first as it folds. */}
+                      <motion.button
+                        type="button"
+                        initial={false}
+                        animate={{ opacity: closable ? 1 : 0 }}
+                        transition={{ duration: closable ? DURATION.normal : DURATION.fast, delay: closable && open ? 0.12 : 0, ease: EASE.standard }}
+                        onClick={() => dismiss(u.title)}
+                        aria-label={`Dismiss ${u.title}`}
+                        tabIndex={closable ? undefined : -1}
+                        aria-hidden={closable ? undefined : true}
+                        className={`group absolute right-0 top-0 flex size-11 items-center justify-center ${closable ? "" : "pointer-events-none"}`}
+                      >
+                        <span className="flex size-6 items-center justify-center rounded-full bg-(--ios-fill) text-(--db-label-secondary) transition-transform duration-150 ease-out group-active:scale-90">
+                          <IconX size={14} stroke={2.5} />
+                        </span>
+                      </motion.button>
+                      {/* The late card's action, live even while the stack is folded: messaging them is one tap from Home. */}
+                      {u.late && onMessage && (
+                        <motion.span
+                          initial={false}
+                          animate={{ opacity: shown ? 1 : 0 }}
+                          transition={{ duration: DURATION.fast, ease: EASE.standard }}
+                          className={`absolute inset-y-0 right-3 flex items-center ${shown ? "" : "pointer-events-none"}`}
+                        >
+                          <MessageLate person={u.late} onMessage={onMessage} />
+                        </motion.span>
+                      )}
+                    </Squircle>
+                  </motion.div>
+                )
+              })}
+            </AnimatePresence>
+          </motion.div>
+
+          {/* Fanned out, the stack ends with a way to the whole Inbox, centered under it. It opens and closes its height
+              with the stack, so the page below moves rather than jumps. */}
+          <AnimatePresence initial={false}>
+            {open && (
+              <motion.div
+                key="inbox"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ height: SPRING, opacity: { duration: DURATION.fast, ease: EASE.standard } }}
+                className="flex justify-center"
+              >
+                {/* A 32pt pill, the size of Clear, in a 44pt hit area. */}
+                <div className="pt-2.5">
+                  <button onClick={onOpenInbox} className="flex h-11 items-center active:opacity-60">
+                    <IosGlass size="small" radius={999}>
+                      <span className="flex h-8 items-center px-3 type-title-small text-(--ios-label)">Inbox</span>
+                    </IosGlass>
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+    </motion.section>
+  )
+}

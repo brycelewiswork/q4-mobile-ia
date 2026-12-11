@@ -47,7 +47,7 @@ export const sheetHeightFor = (status: ClockStatus) => (status === "out" ? LAYOU
  */
 function FillCard({ className, style, children }: { className?: string; style?: CSSProperties; children: ReactNode }) {
   return (
-    <div className={`overflow-hidden bg-black/[0.07] ${className ?? ""}`} style={{ borderRadius: 26, ...style }}>
+    <div className={`overflow-hidden bg-(--db-fill-tertiary) ${className ?? ""}`} style={{ borderRadius: 26, ...style }}>
       {children}
     </div>
   )
@@ -55,7 +55,7 @@ function FillCard({ className, style, children }: { className?: string; style?: 
 
 /** Time as Figma's pill: ios/fills/tertiary, 11×6 padding, full radius, 17/22. */
 const TimePill = ({ children }: { children: ReactNode }) => (
-  <span className="inline-flex items-center rounded-full bg-[rgba(118,118,128,0.12)] px-[11px] py-[6px] text-[17px] font-normal leading-[22px] tracking-[-0.43px] text-[#2c2935]">
+  <span className="inline-flex items-center rounded-full bg-(--db-fill-tertiary) px-[11px] py-[6px] type-body-large text-(--db-label-vibrant-primary)">
     {children}
   </span>
 )
@@ -81,11 +81,11 @@ function ShiftProgress({ shift, top }: { shift: string; top: number }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(pct * 100)}
-        className="h-[6px] overflow-hidden rounded-[3px] bg-[rgba(120,120,120,0.2)]"
+        className="h-[6px] overflow-hidden rounded-[3px] bg-(--db-fill-primary)"
       >
-        <div className="h-full rounded-[3px] bg-[#8f55e5]" style={{ width: `${pct * 100}%` }} />
+        <div className="h-full rounded-[3px] bg-(--db-action-brand)" style={{ width: `${pct * 100}%` }} />
       </div>
-      <div className="mt-[6px] flex justify-between text-[15px] font-[510] leading-5 tracking-[-0.24px] text-[#5a5666]">
+      <div className="mt-[6px] flex justify-between type-body-medium text-(--db-label-secondary)">
         {wire ? (
           <>
             <Bar w={52} h={10} className="mt-[5px]" />
@@ -103,11 +103,11 @@ function ShiftProgress({ shift, top }: { shift: string; top: number }) {
 }
 
 /** Brand-purple tinted actions: soft fill, deeper purple icon + label (readable at 13pt). */
-const ACTION_FILL = "rgba(143,85,229,0.14)"
-const ACTION_INK = "#7440d1"
+const ACTION_FILL = "var(--db-action-secondary)"
+const ACTION_INK = "var(--db-content-secondary)"
 /** Clock out is the risky action, so it's gray and sits on the left, farthest from the thumb. */
-const MUTED_FILL = "rgba(120,120,128,0.16)"
-const MUTED_INK = "#6b6b73"
+const MUTED_FILL = "var(--db-fill-tertiary)"
+const MUTED_INK = "var(--db-label-secondary)"
 
 /** A glyph recolored via its alpha (the Figma SVGs are single-color). */
 const Glyph = ({ src, color = ACTION_INK }: { src: string; color?: string }) => (
@@ -130,7 +130,7 @@ const Glyph = ({ src, color = ACTION_INK }: { src: string; color?: string }) => 
 
 type Tile = { icon: string; label: string; onClick: () => void; muted?: boolean; /** Two taps: the first arms it (it grows and turns primary), the second confirms. */ confirm?: string }
 
-const PRIMARY = "#8f55e5"
+const PRIMARY = "var(--db-action-primary)"
 const TILE_SPRING = { type: "spring" as const, stiffness: 420, damping: 38 }
 
 /**
@@ -156,7 +156,7 @@ function ActionTiles({ top, tiles }: { top: number; tiles: Tile[] }) {
       {tiles.map((t, i) => {
         const on = armed === t.label
         const folded = armed !== null && !on
-        const ink = on ? "#ffffff" : t.muted ? MUTED_INK : ACTION_INK
+        const ink = on ? "var(--db-content-on-primary)" : t.muted ? MUTED_INK : ACTION_INK
         return (
           <motion.button
             key={t.label}
@@ -175,7 +175,7 @@ function ActionTiles({ top, tiles }: { top: number; tiles: Tile[] }) {
             className="relative flex h-[68px] flex-col items-center gap-[2px] overflow-hidden rounded-[16px] py-3 active:opacity-60"
           >
             <Glyph src={t.icon} color={ink} />
-            <span className="relative whitespace-nowrap text-[13px] font-[590] leading-[18px] tracking-[-0.43px]" style={{ color: ink }}>
+            <span className="relative whitespace-nowrap type-body-small-emphasized" style={{ color: ink }}>
               {on && t.confirm ? t.confirm : t.label}
             </span>
           </motion.button>
@@ -194,7 +194,7 @@ function RoleTag({ role, onClick }: { role: string; onClick: (e: MouseEvent<HTML
       onClick={onClick}
       aria-haspopup="menu"
       aria-label={`Role: ${role}`}
-      className="inline-flex items-center gap-[7px] rounded-full bg-[rgba(118,118,128,0.12)] py-[3px] pl-[10px] pr-3 text-[17px] font-normal leading-[22px] tracking-[-0.43px] text-[#2c2935] active:opacity-60"
+      className="inline-flex items-center gap-[7px] rounded-full bg-(--db-fill-tertiary) py-[3px] pl-[10px] pr-3 type-body-large text-(--db-label-vibrant-primary) active:opacity-60"
     >
       <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: dot }} />
       {role}
@@ -263,7 +263,7 @@ export function TimeClockContent({ loc, close, onChangeLocation }: { loc: Locati
     <>
       {/* Map: real Apple Maps render (MapKit snapshot, 780×400), cropped to fill. */}
       <motion.div
-        className={cn("absolute inset-x-0 top-0 overflow-hidden", wire ? "bg-[#e9e8ec]" : "bg-[#e9e6df]")}
+        className={cn("absolute inset-x-0 top-0 overflow-hidden", wire ? "bg-(--db-fill-tertiary)" : "bg-[#e9e6df]")}
         animate={{ height: L.map }}
         transition={{ type: "spring", stiffness: 420, damping: 40 }}
       >
@@ -277,13 +277,13 @@ export function TimeClockContent({ loc, close, onChangeLocation }: { loc: Locati
           style={{ bottom: L.map - L.dot + 14, transformOrigin: "bottom center" }}
         >
           <Popover arrow="down">
-            <span className="block whitespace-nowrap text-[15px] font-[590] leading-5 tracking-[-0.43px] text-[#1a1a1a]">
+            <span className="block whitespace-nowrap type-title-small text-(--db-label-vibrant-primary)">
               {locName(loc)}
             </span>
           </Popover>
         </motion.div>
         <span
-          className="absolute left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#8f55e5] shadow-[0_1px_6px_rgba(0,0,0,0.3)]"
+          className="absolute left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-(--db-action-brand) shadow-[0_1px_6px_rgba(0,0,0,0.3)]"
           style={{ top: L.dot }}
         />
       </motion.div>
@@ -291,9 +291,9 @@ export function TimeClockContent({ loc, close, onChangeLocation }: { loc: Locati
       {/* Heading (+ read-only details once clocked in). */}
       <Fade key={`head-${st.status}`}>
         <div className="absolute inset-x-4" style={{ top: L.heading }}>
-          <h3 className="text-[22px] font-[590] leading-7 tracking-[-0.26px] text-[#1a1a1a]">{heading}</h3>
+          <h3 className="type-headline-small text-(--db-label-vibrant-primary)">{heading}</h3>
           {live && (
-            <div className="mt-[2px] text-[15px] leading-5 tracking-[-0.24px] text-[#5a5666]">
+            <div className="mt-[2px] type-body-medium text-(--db-label-secondary)">
               {subtitles.map((line) => (
                 <p key={line}>{line}</p>
               ))}
@@ -310,18 +310,18 @@ export function TimeClockContent({ loc, close, onChangeLocation }: { loc: Locati
       ) : (
         <Fade key="out">
           <FillCard className="absolute inset-x-4" style={{ top: LAYOUT.out.card }}>
-            <ListRow compact first divider="border-black/[0.09]" chevron={onChangeLocation ? "updown" : undefined} onClick={onChangeLocation} title="Location" trailing={<span className="text-[#2c2935]">{locName(loc)}</span>} />
-            <ListRow compact divider="border-black/[0.09]" title={today ? "Shift" : "Next shift"} trailing={wire ? <Bar w={90} h={12} /> : <TimePill>{today ? shift : `${nextShiftDay(loc)} ${shift}`}</TimePill>} />
-            <ListRow compact divider="border-black/[0.09]" title="Role" trailing={<RoleTag role={role} onClick={open("role")} />} />
+            <ListRow compact first divider="border-(--db-divider-non-opaque)" chevron={onChangeLocation ? "updown" : undefined} onClick={onChangeLocation} title="Location" trailing={<span className="text-(--db-label-vibrant-primary)">{locName(loc)}</span>} />
+            <ListRow compact divider="border-(--db-divider-non-opaque)" title={today ? "Shift" : "Next shift"} trailing={wire ? <Bar w={90} h={12} /> : <TimePill>{today ? shift : `${nextShiftDay(loc)} ${shift}`}</TimePill>} />
+            <ListRow compact divider="border-(--db-divider-non-opaque)" title="Role" trailing={<RoleTag role={role} onClick={open("role")} />} />
             {/* The location PIN lives here, where someone needs it to clock in, not on a card in Settings. */}
-            <ListRow compact divider="border-black/[0.09]" title="PIN" trailing={wire ? <Bar w={56} h={12} /> : <TimePill>{loc.profile.pin}</TimePill>} />
+            <ListRow compact divider="border-(--db-divider-non-opaque)" title="PIN" trailing={wire ? <Bar w={56} h={12} /> : <TimePill>{loc.profile.pin}</TimePill>} />
           </FillCard>
 
           <button
             onClick={() => clock.clockIn(loc.id, role)}
             disabled={!today}
             style={{ top: LAYOUT.out.button, height: LAYOUT.out.buttonH }}
-            className="absolute inset-x-4 rounded-full bg-[#8f55e5] text-[17px] font-[590] tracking-[-0.43px] text-white active:opacity-80 disabled:bg-[rgba(120,120,128,0.2)] disabled:text-[#8e8e93] disabled:active:opacity-100"
+            className="absolute inset-x-4 rounded-full bg-(--db-action-primary) type-body-large-emphasized text-(--db-content-on-primary) active:opacity-80 disabled:bg-(--db-fill-primary) disabled:text-(--db-label-vibrant-quaternary) disabled:active:opacity-100"
           >
             {today ? "Confirm Clock in" : "No shift to clock in to"}
           </button>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { LiquidGlass } from "@/components/ui/liquid-glass"
+import { IosGlass } from "@/components/ios/IosGlass"
 import { cn } from "@/lib/utils"
 
 /**
@@ -22,19 +22,19 @@ export function GlassChip({
   ariaLabel?: string
 }) {
   return (
-    <LiquidGlass mode="small" accent={active ? "#8f55e5" : undefined} radius={999} className="inline-flex h-8 shrink-0">
+    <IosGlass size="small" accent={active ? "#8f55e5" : undefined} radius={999} className="inline-flex h-8 shrink-0">
       <button
         onClick={onClick}
         aria-pressed={active}
         aria-label={ariaLabel}
         className={cn(
-          "flex h-full items-center justify-center rounded-full px-[10px] text-[15px] font-normal leading-4 tracking-[-0.43px] whitespace-nowrap transition-colors duration-200 active:opacity-70",
-          active ? "text-white" : "text-[#141414]",
+          "flex h-full items-center justify-center rounded-full px-[10px] type-body-medium whitespace-nowrap transition-colors duration-200 active:opacity-70",
+          active ? "text-white" : "text-(--db-label-vibrant-primary)",
           className,
         )}
       >
         {children}
       </button>
-    </LiquidGlass>
+    </IosGlass>
   )
 }

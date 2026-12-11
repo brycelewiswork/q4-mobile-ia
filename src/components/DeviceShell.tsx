@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { StageBackdrop } from "@/components/StageBackdrop"
+import { Drift, StageDriftProvider } from "@/components/StageDrift"
 import { FOOTER_H, HEADER_H, useFit, type Size } from "@/lib/device"
 
 export type ScreenRect = { x: number; y: number; w: number; h: number; radius: number }
@@ -19,6 +21,7 @@ export function DeviceShell({
   chrome,
   overlay,
   controls,
+  side,
   header,
   footer,
   children,
@@ -33,6 +36,8 @@ export function DeviceShell({
   overlay?: ReactNode
   /** Page controls just above the device (which device, how it's held). */
   controls?: ReactNode
+  /** A control beside the device, centred on its right edge (prototype-only toggles, like adding example cards). */
+  side?: ReactNode
   header?: ReactNode
   footer?: ReactNode
   children: ReactNode
@@ -56,25 +61,31 @@ export function DeviceShell({
     ro.observe(el)
     return () => ro.disconnect()
   }, [controls])
+  const deviceRef = useRef<HTMLDivElement>(null)
   const scale = useFit(box, screen.w, (header ? headerH : 0) + (footer ? FOOTER_H : 0) + controlsH)
   return (
     <div
-      className="relative flex h-svh w-full items-center justify-center overflow-hidden bg-[#e4e3e8] dark:bg-neutral-900"
+      className="relative flex h-svh w-full items-center justify-center overflow-hidden"
       style={{ paddingTop: header ? headerH : 0, paddingBottom: footer ? FOOTER_H : 0 }}
     >
+      <StageBackdrop />
+      {/* Everything on the stage leans toward the mouse, the device least and the controls around it more, so they read
+          as layers. The cursor inside the device holds it all still (see StageDrift). */}
+      <StageDriftProvider hold={deviceRef}>
       {footer && (
         <div className="absolute inset-x-0 bottom-0 z-[60] flex items-center justify-center" style={{ height: FOOTER_H }}>
-          {footer}
+          <Drift depth={7}>{footer}</Drift>
         </div>
       )}
       {header && (
         <div ref={headerRef} className="absolute inset-x-0 top-0 z-[60] flex items-center justify-center py-2" style={{ minHeight: HEADER_H }}>
-          {header}
+          <Drift depth={7}>{header}</Drift>
         </div>
       )}
       <div className="flex shrink-0 flex-col items-center">
-      {controls && <div ref={controlsRef} className="relative z-[60] flex shrink-0 justify-center pb-3">{controls}</div>}
-      <div className="relative shrink-0" style={{ width: box.w * scale, height: box.h * scale }}>
+      {controls && <div ref={controlsRef} className="relative z-[60] flex shrink-0 justify-center pb-3"><Drift depth={6}>{controls}</Drift></div>}
+      <Drift depth={3} className="relative shrink-0">
+      <div ref={deviceRef} className="relative shrink-0" style={{ width: box.w * scale, height: box.h * scale }}>
         <div className="relative origin-top-left" style={{ width: box.w, height: box.h, transform: `scale(${scale})` }}>
           {art}
           <div
@@ -86,8 +97,12 @@ export function DeviceShell({
           </div>
           {overlay}
         </div>
+        {/* Rides on the device's drift, plus a little of its own. */}
+        {side && <div className="absolute left-full top-1/2 z-[60] ml-6 -translate-y-1/2"><Drift depth={4}>{side}</Drift></div>}
       </div>
+      </Drift>
       </div>
+      </StageDriftProvider>
     </div>
   )
 }

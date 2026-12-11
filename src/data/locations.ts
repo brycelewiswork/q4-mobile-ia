@@ -1,4 +1,5 @@
 import { ASSISTANT_CHATS, MESSAGE_CHATS, type AssistantTurn, type ThreadMsg } from "@/data/chats"
+import { DEMO_TODAY } from "@/lib/dates"
 // Dummy data, one record per location. Every widget on every screen reads from
 // the selected location, so switching the title menu changes real content.
 //
@@ -6,6 +7,8 @@ import { ASSISTANT_CHATS, MESSAGE_CHATS, type AssistantTurn, type ThreadMsg } fr
 
 export type SegmentId = "people" | "sales" | "traffic"
 export type RequestScope = "team" | "mine" | "business"
+/** Something on the calendar at a location: `day` is a weekday ("Mon"…"Sun") in the coming week; hours are decimal. */
+export type LocationEvent = { title: string; day: string; start: number; end: number }
 export type RequestItem = {
   id: string
   scope: RequestScope
@@ -44,11 +47,53 @@ export type ShiftKind = "worked" | "today" | "open"
 /** Mon…Sun availability on the Account page. */
 export type Availability = { kind: "all-day" } | { kind: "available" } | { kind: "blocked"; range: string }
 
+/** A shift on today's schedule. Hours are decimal (11.5 = 11:30a). Breaks are as planned; only started ones show. */
+export type ScheduledShift = { who: string; role: string; start: number; end: number; breaks: { start: number; end: number }[] }
+
+/** The day's 11 shifts, from the first opener to the last closer. */
+const SLOTS: Omit<ScheduledShift, "who" | "role">[] = [
+  { start: 6, end: 14, breaks: [{ start: 10, end: 10.5 }] }, // opens
+  { start: 7, end: 15, breaks: [{ start: 11, end: 11.5 }] },
+  { start: 10, end: 18, breaks: [{ start: 12, end: 12 + 10 / 60 }] },
+  { start: 11, end: 19, breaks: [{ start: 14, end: 14.5 }] },
+  { start: 11.5, end: 19.5, breaks: [{ start: 14.5, end: 15 }] },
+  { start: 12, end: 20, breaks: [{ start: 15, end: 15.5 }] },
+  { start: 14, end: 22, breaks: [{ start: 17.5, end: 18 }] },
+  { start: 15, end: 23, breaks: [{ start: 18.5, end: 19 }] },
+  { start: 16, end: 22, breaks: [{ start: 19, end: 19.25 }] },
+  { start: 16.5, end: 22.5, breaks: [{ start: 19.5, end: 20 }] },
+  { start: 17, end: 22, breaks: [{ start: 19.5, end: 19.75 }] }, // closes
+]
+/** Puts a location's people, in order, into the day's slots. */
+const scheduleOf = (people: [who: string, role: string][]): ScheduledShift[] => SLOTS.map((slot, i) => ({ who: people[i][0], role: people[i][1], ...slot }))
+
+/** Home's heading over the gradient: a title, and a line under it with one part set in the primary color. */
+export type HomeHeader = { title: string; subtitle: string; /** The part of the subtitle in the primary color. */ strong?: string; /** The strong part is a link that opens the Inbox. */ inbox?: boolean }
+
+/** The heading on the all-locations Home (Multi-location). */
+export const MULTI_HEADER: HomeHeader = {
+  title: "Smooth sailing this Wednesday",
+  subtitle: "Labor is on target at 2 of 4 locations. 7 things need your review.",
+  strong: "7 things need your review",
+  inbox: true,
+}
+
+/** What an update is about: picks its icon tile. */
+export type UpdateKind = "payroll" | "schedule" | "hiring"
+
 export type Location = {
   id: string
   name: string
+  /** Street address: the location page's subtitle. */
+  address: string
   /** The business this location belongs to; the location menu groups under it. */
   company: string
+  /** Opening hours, decimal (6.5 = 6:30a). The Shifts timeline hatches the time outside them. */
+  storeHours: { open: number; close: number }
+  /** Today's schedule for the Schedule timeline and Home's Shifts card: the same 11 time slots everywhere, staffed by this location's people. */
+  schedule: ScheduledShift[]
+  /** Home's heading, by who is looking. */
+  header: { manager: HomeHeader; employee: HomeHeader }
   /** Unread notifications — drives the bell badge. */
   unread: number
 
@@ -73,9 +118,11 @@ export type Location = {
   }
 
   // Shared
-  events: { title: string; when: string }[]
+  events: LocationEvent[]
 
   // Manager dashboard
+  /** No POS connected, so no sales: its summary leads with who's here instead (the sales fields are ignored). */
+  noPos?: boolean
   sales: number
   /** Today's labor as a share of sales, percent. The all-locations widget badges it green under 15%, red over. */
   laborPct: number
@@ -84,10 +131,21 @@ export type Location = {
   weekLabor: number[]
   /** Projected sales for the days still to come (0 for days that have happened). Labor is projected from laborPct. */
   weekForecast: number[]
+  /** The sales plan set at the start of the week, Mon…Sun. Pace is the week so far against the plan's same days. */
+  weekPlan: number[]
+  /** Today's sales against the same day last week, percent. The Locations carousel badges it green up, red down. */
+  salesChange: number
+  /** Hours worked Mon…Sun last week (the Locations page chart). */
+  lastWeekHours: number[]
+  /** This location's color in the all-locations charts and their legend dots. */
+  chartColor: string
   managerMessage: string
   /** Hourly columns: Now, 1PM … 7PM. `actual` is bold, `planned` is gray beneath it. */
   status: Record<SegmentId, { actual: number[]; planned: number[] }>
   review: { title: string; detail: string }[]
+  /** The OAM home's Updates stack (Figma 405:39946), newest first: the first one is the card on top. */
+  /** The OAM home's Updates: copies of Inbox notes. `note` names the Inbox note it opens (its title), when it has one. */
+  updates: { kind: UpdateKind; title: string; detail: string; note?: string }[]
   myWeek: { day: string; time: string; role: string }[]
 
   // Requests (bell). Team + business ones need a decision; "mine" are the user's own.
@@ -102,8 +160,9 @@ export type Location = {
   /** Past assistant conversations (Conversations page). */
   conversations: { id: string; title: string; time: string; pinned?: boolean; thread?: AssistantTurn[] }[]
   timesheets: Timesheet[]
-  tasks: { id: string; title: string; due: string; done: boolean }[]
-  managerLog: { when: string; author: string; note: string }[]
+  /** `doneBy`: who ticked a task off, and when. */
+  tasks: { id: string; title: string; due: string; done: boolean; doneBy?: { who: string; at: string } }[]
+  managerLog: LogEntry[]
   payroll: {
     nextPayday: string
     period: string
@@ -114,7 +173,6 @@ export type Location = {
 
   // Employee home
   employee: {
-    greeting: string
     /** Mon…Sun shifts the person works AT THIS LOCATION. Hours are decimal (13.5 = 1:30p). `null` = none here (they may work elsewhere that day). */
     week: ({ kind: ShiftKind; start: number; end: number } | null)[]
     todayIndex: number
@@ -125,6 +183,10 @@ export type Location = {
     timeClock: { shift: string; role: string; roles: string[] }
     /** What this person is paid at this location. */
     rate: string
+    /** The home Earnings card: this pay period so far, and where the payout stands (`progress` 0–1). */
+    earnings: { amount: number; status: string; progress: number; payday: string }
+    /** Days of the demo month (October 2026) with a shift here, for the home Shifts card. This week's match USER_SCHEDULE. */
+    monthShifts: number[]
   }
 }
 
@@ -173,10 +235,29 @@ export const LOCATIONS: Location[] = [
     id: "montgomery",
     company: "Crunch Fitness",
     name: "Crunch Fitness - Montgomery",
+    address: "1420 Montgomery St, San Francisco, CA",
+    storeHours: { open: 5, close: 23 },
+    schedule: scheduleOf([
+      ["Kelli Moore", "Front desk"],
+      ["Rosie Atkins", "Trainer"],
+      ["Jason Reyes", "Floor lead"],
+      ["Devon Park", "Maintenance"],
+      ["Maya Torres", "Trainer"],
+      ["Imani Brooks", "Front desk"],
+      ["Owen Bell", "Floor lead"],
+      ["Hana Price", "Trainer"],
+      ["Sam Okafor", "Front desk"],
+      ["Theo Ruiz", "Maintenance"],
+      ["Lena Walsh", "Front desk"],
+    ]),
+    header: {
+      manager: { title: "Smooth sailing this Wednesday", subtitle: "Your labor is trending close to target. 3 tasks and you’re clear.", strong: "3 tasks" },
+      employee: { title: "Good morning, Bryce", subtitle: "You’re on the clock with a break and lunch left. Off at 2pm.", strong: "Off at 2pm" },
+    },
     unread: 3,
     requests: [
-      { id: "m-r1", scope: "team", initials: "JS", who: "Jan Sundar", title: "Unpaid Time Off, 32 hrs", detail: "Thu, Oct 8 - Sun, Oct 11", time: "5:12 PM" },
-      { id: "m-r2", scope: "team", initials: "JM", who: "Justin Mason", title: "Availability Request", detail: "Starting Oct 6th", time: "Yesterday" },
+      { id: "m-r1", scope: "team", initials: "NB", who: "Nora Bishop", title: "Unpaid Time Off, 32 hrs", detail: "Thu, Oct 8 - Sun, Oct 11", time: "5:12 PM" },
+      { id: "m-r2", scope: "team", initials: "WA", who: "Wes Adler", title: "Availability Request", detail: "Starting Oct 6th", time: "Yesterday" },
       { id: "m-r4", scope: "mine", initials: "BL", who: "Bryce Lewis", title: "Paid Time Off, 8 hrs", detail: "Mon, Oct 19", time: "Pending" },
     ],
     profile: {
@@ -208,12 +289,21 @@ export const LOCATIONS: Location[] = [
     weekSales: [124800, 112300, 131410, 0, 0, 0, 0],
     weekLabor: [15100, 13800, 15901, 0, 0, 0, 0],
     weekForecast: [0, 0, 0, 122500, 148900, 163200, 139700],
+    weekPlan: [128000, 117500, 138400, 122500, 148900, 163200, 139700],
+    salesChange: -2.5,
+    lastWeekHours: [30, 57, 22, 38, 34, 66, 52],
+    chartColor: "var(--viz-location-montgomery)",
     managerMessage: "Good morning! Still waiting on Jason to clock in. Overall sales and labor are on track.",
     status: {
       people: { actual: [6, 7, 7, 8, 8, 9, 9, 7], planned: [7, 7, 7, 8, 8, 9, 9, 7] },
       sales: { actual: [1200, 1480, 1630, 1710, 1950, 2240, 2310, 1800], planned: [1100, 1400, 1600, 1750, 1900, 2200, 2400, 1900] },
       traffic: { actual: [38, 44, 51, 47, 63, 82, 90, 61], planned: [40, 46, 50, 50, 60, 80, 88, 65] },
     },
+    updates: [
+      { kind: "payroll", title: "Payroll is ready for your approval", detail: "No outstanding timecards", note: "Payroll ready" },
+      { kind: "schedule", title: "Next week's schedule is published", detail: "18 shifts, 2 still open" },
+      { kind: "hiring", title: "3 new applicants for Front Desk", detail: "Applied in the last day" },
+    ],
     review: [],
     myWeek: [
       { day: "Mon", time: "8:30a – 2p", role: "Front desk" },
@@ -221,8 +311,8 @@ export const LOCATIONS: Location[] = [
       { day: "Fri", time: "2p – 8p", role: "Floor lead" },
     ],
     events: [
-      { title: "Member appreciation day", when: "Fri · 5p" },
-      { title: "Equipment service visit", when: "Sat · 9a" },
+      { title: "Member appreciation day", day: "Fri", start: 17, end: 20 },
+      { title: "Equipment service visit", day: "Sat", start: 9, end: 11 },
     ],
     team: [
       { name: "Jason Reyes", role: "Floor lead", status: "scheduled", detail: "Starts 9:00a", seen: "2d", phone: true },
@@ -271,15 +361,22 @@ export const LOCATIONS: Location[] = [
       { id: "c7", title: "Drafting the quarterly meeting agenda", time: "Oct 5" },
     ],
     tasks: [
-      { id: "m1", title: "Count the till", due: "Today · 10a", done: true },
+      { id: "m1", title: "Count the till", due: "Today · 10a", done: true, doneBy: { who: "Kelli Moore", at: "9:48a" } },
       { id: "m2", title: "Wipe down cardio floor", due: "Today · 1p", done: false },
       { id: "m3", title: "Restock towel racks", due: "Today · 3p", done: false },
       { id: "m4", title: "Approve Friday swap", due: "Thu", done: false },
     ],
     managerLog: [
-      { when: "Today · 7:40a", author: "Jason R.", note: "Treadmill 4 is out of service. Ticket filed with the vendor." },
-      { when: "Yesterday", author: "Kelli M.", note: "Busy evening. Three new memberships and a lost keycard." },
-      { when: "Mon", author: "Rosie A.", note: "Spin class sold out. Consider adding a second session." },
+      { when: "Today · 7:40a", author: "Jason R.", kind: "Facilities", note: "Treadmill 4 is out of service. Ticket filed with the vendor." },
+      { when: "Today · 6:15a", author: "Kelli M.", kind: "Team", note: "Opened solo until 6:45. Imani's ride fell through, she made it in by 7." },
+      { when: "Yesterday · 9:05p", author: "Kelli M.", kind: "Members", note: "Busy evening. Three new memberships and a lost keycard." },
+      { when: "Yesterday · 1:20p", author: "Devon P.", kind: "Facilities", note: "Women's locker room sauna back up after the thermostat swap." },
+      { when: "Mon · 7:30p", author: "Rosie A.", kind: "Members", note: "Spin class sold out. Consider adding a second session." },
+      { when: "Mon · 10:10a", author: "Jason R.", kind: "Inventory", note: "Down to one case of towels. Reorder placed, arrives Thursday." },
+      { when: "Sun · 4:45p", author: "Imani B.", kind: "Members", note: "Member complaint about music volume in the free weights area. Turned it down." },
+      { when: "Sat · 11:00a", author: "Rosie A.", kind: "Team", note: "Covered Maya's 9a class. She's out sick through Monday." },
+      { when: "Fri · 8:40p", author: "Kelli M.", kind: "Inventory", note: "Protein bars sold out at the front desk. Restocked from the back." },
+      { when: "Thu · 6:30a", author: "Devon P.", kind: "Facilities", note: "Water leak by the rowers. Mopped and put a cone down, plumber coming Friday." },
     ],
     payroll: {
       nextPayday: "Fri, Oct 18",
@@ -293,19 +390,39 @@ export const LOCATIONS: Location[] = [
       ],
     },
     employee: {
-      greeting: "Good morning! You’re on the clock with a break and lunch left. Off at 2pm.",
       week: weekAt("montgomery"),
       todayIndex: 2,
       shiftmates: { photos: [0, 1, 2, 3], extra: 4 },
       accessory: { title: "On the clock", subtitle: "Off at 2pm" },
       timeClock: { shift: "8:30 AM – 2:00 PM", role: "Front desk", roles: ["Front desk", "Floor lead", "Trainer"] },
       rate: "$18.50 / hr",
+      earnings: { amount: 466.64, status: "Processing", progress: 0.64, payday: "Next payday in 6 days" },
+      monthShifts: [2, 7, 14, 16, 21, 28],
     },
   },
   {
     id: "harbor",
     company: "Crunch Fitness",
     name: "Crunch Fitness - Harbor Point",
+    address: "2 Harbor Point Rd, Stamford, CT",
+    storeHours: { open: 5, close: 22 },
+    schedule: scheduleOf([
+      ["Sam Wu", "Front desk"],
+      ["Jordan Pierce", "Trainer"],
+      ["Alex Rivera", "General manager"],
+      ["Nia Cole", "Floor lead"],
+      ["Dario Kent", "Trainer"],
+      ["Mina Sato", "Front desk"],
+      ["Theo Grant", "Maintenance"],
+      ["Eli Moss", "Floor lead"],
+      ["Ana Silva", "Front desk"],
+      ["Ben Ortiz", "Trainer"],
+      ["Zoe Walker", "Front desk"],
+    ]),
+    header: {
+      manager: { title: "A light Wednesday", subtitle: "Labor is running under target. 3 timesheets need your review.", strong: "3 timesheets need your review", inbox: true },
+      employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at Harbor Point today. Your next shift is Saturday at 8am.", strong: "Saturday at 8am" },
+    },
     unread: 12,
     requests: [
       { id: "h-r1", scope: "team", initials: "AR", who: "Alex Rivera", title: "Unpaid Time Off, 16 hrs", detail: "Mon, Oct 12 - Tue, Oct 13", time: "9:30 AM" },
@@ -341,12 +458,21 @@ export const LOCATIONS: Location[] = [
     weekSales: [56800, 49200, 58730, 0, 0, 0, 0],
     weekLabor: [5440, 4780, 5638, 0, 0, 0, 0],
     weekForecast: [0, 0, 0, 53800, 66900, 74100, 61200],
+    weekPlan: [54200, 46900, 55800, 53800, 66900, 74100, 61200],
+    salesChange: 4.4,
+    lastWeekHours: [8, 8, 8, 8, 8, 12, 8],
+    chartColor: "var(--viz-location-harbor)",
     managerMessage: "Good morning! Two people are late and the lobby is busy. Labor is running 11% over plan.",
     status: {
       people: { actual: [3, 4, 4, 4, 5, 5, 5, 3], planned: [5, 5, 5, 5, 5, 5, 5, 4] },
       sales: { actual: [610, 720, 790, 840, 930, 1100, 1180, 860], planned: [600, 700, 800, 850, 900, 1000, 1100, 800] },
       traffic: { actual: [58, 71, 86, 79, 92, 118, 127, 84], planned: [50, 60, 70, 70, 80, 95, 100, 70] },
     },
+    updates: [
+      { kind: "payroll", title: "Payroll is ready for your approval", detail: "2 timecards need review", note: "Payroll ready" },
+      { kind: "schedule", title: "Saturday is short one person", detail: "Floor lead shift still open" },
+      { kind: "hiring", title: "Interview today at 3:00 PM", detail: "Maya Ortiz for Trainer" },
+    ],
     review: [
       { title: "Late clock-in", detail: "Alex R. · 22 min" },
       { title: "Late clock-in", detail: "Sam W. · 9 min" },
@@ -358,9 +484,9 @@ export const LOCATIONS: Location[] = [
       { day: "Thu", time: "10a – 6p", role: "General manager" },
     ],
     events: [
-      { title: "New member orientation", when: "Mon · 6p" },
-      { title: "Staff meeting", when: "Wed · 9a" },
-      { title: "Spin class launch", when: "Sat · 8a" },
+      { title: "New member orientation", day: "Mon", start: 18, end: 19 },
+      { title: "Staff meeting", day: "Wed", start: 9, end: 10 },
+      { title: "Spin class launch", day: "Sat", start: 8, end: 9.5 },
     ],
     team: [
       { name: "Alex Rivera", role: "General manager", status: "on", detail: "Since 8:00a", seen: "5h", phone: true },
@@ -414,12 +540,17 @@ export const LOCATIONS: Location[] = [
       { id: "h2", title: "Run orientation", due: "Mon · 6p", done: false },
       { id: "h3", title: "Cover Thursday opening", due: "Wed", done: false },
       { id: "h4", title: "Submit weekly labor report", due: "Fri", done: false },
-      { id: "h5", title: "Lock up pool chemicals", due: "Yesterday", done: true },
+      { id: "h5", title: "Lock up pool chemicals", due: "Yesterday", done: true, doneBy: { who: "Alex Rivera", at: "Yesterday" } },
     ],
     managerLog: [
-      { when: "Today · 8:20a", author: "Alex R.", note: "Two late clock-ins. Spoke with both and logged a warning." },
-      { when: "Yesterday", author: "Theo G.", note: "Pool pump replaced. Back in service by close." },
-      { when: "Mon", author: "Alex R.", note: "Spin class launch moved to Saturday. Flyers go up Thursday." },
+      { when: "Today · 8:20a", author: "Alex R.", kind: "Team", note: "Two late clock-ins. Spoke with both and logged a warning." },
+      { when: "Yesterday · 8:50p", author: "Theo G.", kind: "Facilities", note: "Pool pump replaced. Back in service by close." },
+      { when: "Yesterday · 12:30p", author: "Sam W.", kind: "Members", note: "Two members asked about family plans. Sent them the new pricing sheet." },
+      { when: "Mon · 5:15p", author: "Alex R.", kind: "Members", note: "Spin class launch moved to Saturday. Flyers go up Thursday." },
+      { when: "Mon · 9:00a", author: "Theo G.", kind: "Inventory", note: "Chlorine is low. Ordered two drums for Wednesday delivery." },
+      { when: "Sun · 6:20p", author: "Sam W.", kind: "Facilities", note: "Lobby AC making a rattling noise. Logged it for Theo." },
+      { when: "Sat · 10:40a", author: "Alex R.", kind: "Team", note: "New front desk hire starts Tuesday. Shadowing Sam for the first week." },
+      { when: "Thu · 7:10p", author: "Theo G.", kind: "Members", note: "Lost-and-found bin is full. Donating anything older than 30 days." },
     ],
     payroll: {
       nextPayday: "Mon, Oct 21",
@@ -433,18 +564,38 @@ export const LOCATIONS: Location[] = [
       ],
     },
     employee: {
-      greeting: "Good morning! You’re not scheduled at Harbor Point today. Your next shift is Saturday at 8am.",
       week: weekAt("harbor"),
       todayIndex: 2,
       shiftmates: { photos: [2, 3, 0], extra: 7 },
       accessory: { title: "On the clock", subtitle: "Lunch at 12:30pm" },
       timeClock: { shift: "8:00 AM – 4:00 PM", role: "Floor lead", roles: ["Floor lead", "Front desk", "Trainer"] },
       rate: "$19.00 / hr",
+      earnings: { amount: 312.18, status: "Earning this period", progress: 0.4, payday: "Next payday in 9 days" },
+      monthShifts: [3, 17, 24],
     },  },
   {
     id: "east44",
     company: "Downtown Bakery",
     name: "Downtown Bakery - East 44th St.",
+    address: "215 E 44th St, New York, NY",
+    storeHours: { open: 6, close: 21 },
+    schedule: scheduleOf([
+      ["Priya Nair", "Baker"],
+      ["Luis Ortega", "Barista"],
+      ["Dana Kim", "Shift lead"],
+      ["Marcus Tran", "Counter"],
+      ["Jess Lin", "Barista"],
+      ["Carlos Mendez", "Baker"],
+      ["Tom Reyes", "Shift lead"],
+      ["Leo Chen", "Counter"],
+      ["Mina Ortiz", "Barista"],
+      ["Jonah Pike", "Counter"],
+      ["Ava Brooks", "Barista"],
+    ]),
+    header: {
+      manager: { title: "A busy Wednesday at the counter", subtitle: "Labor is running a little over target. 2 things need your review.", strong: "2 things need your review", inbox: true },
+      employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at East 44th St. today. Your next shift is Tuesday at 12pm.", strong: "Tuesday at 12pm" },
+    },
     unread: 0,
     requests: [
       { id: "e-r1", scope: "team", initials: "PN", who: "Priya Nair", title: "Timesheet Edit", detail: "Tue, Oct 6 · clock-out 2:10p", time: "8:04 AM" },
@@ -479,12 +630,21 @@ export const LOCATIONS: Location[] = [
     weekSales: [88400, 76900, 86250, 0, 0, 0, 0],
     weekLabor: [14350, 12480, 14231, 0, 0, 0, 0],
     weekForecast: [0, 0, 0, 81200, 99800, 112400, 90100],
+    weekPlan: [94000, 84500, 92100, 81200, 99800, 112400, 90100],
+    salesChange: 1.3,
+    lastWeekHours: [18, 18, 18, 19, 47, 27, 14],
+    chartColor: "var(--viz-location-east44)",
     managerMessage: "Good morning! Everyone is clocked in. Sales are running 6% behind forecast, so lunch coverage is worth a look.",
     status: {
       people: { actual: [4, 4, 5, 5, 5, 6, 6, 4], planned: [4, 5, 5, 5, 6, 6, 6, 4] },
       sales: { actual: [820, 940, 1010, 1150, 1260, 1480, 1520, 1100], planned: [900, 1050, 1100, 1200, 1350, 1560, 1600, 1200] },
       traffic: { actual: [22, 27, 31, 29, 36, 48, 52, 33], planned: [25, 30, 33, 32, 40, 50, 55, 38] },
     },
+    updates: [
+      { kind: "schedule", title: "Schedule draft is ready", detail: "Built from last week's hours", note: "Schedule draft" },
+      { kind: "payroll", title: "Payday is Friday", detail: "Direct deposits are on track" },
+      { kind: "hiring", title: "Offer accepted", detail: "Leo Park starts Monday", note: "Offer accepted" },
+    ],
     review: [
       { title: "Timesheet edit", detail: "Priya N. · Tue" },
       { title: "Shift swap request", detail: "Marcus T. ↔ Dana K." },
@@ -493,7 +653,7 @@ export const LOCATIONS: Location[] = [
       { day: "Tue", time: "7a – 3p", role: "Opening manager" },
       { day: "Thu", time: "7a – 3p", role: "Opening manager" },
     ],
-    events: [{ title: "Fire inspection", when: "Wed · 10a" }],
+    events: [{ title: "Fire inspection", day: "Wed", start: 10, end: 11 }],
     team: [
       { name: "Priya Nair", role: "Baker", status: "on", detail: "Since 5:00a", seen: "1w", phone: true },
       { name: "Marcus Tran", role: "Counter", status: "on", detail: "Since 6:30a", seen: "4h", phone: true },
@@ -545,8 +705,14 @@ export const LOCATIONS: Location[] = [
       { id: "e3", title: "Fire inspection prep", due: "Wed", done: false },
     ],
     managerLog: [
-      { when: "Today · 6:10a", author: "Priya N.", note: "Oven 2 running 15° hot. Adjusted bake times." },
-      { when: "Yesterday", author: "Marcus T.", note: "Sold out of croissants by 9a. Bumping the morning batch." },
+      { when: "Today · 6:10a", author: "Priya N.", kind: "Facilities", note: "Oven 2 running 15° hot. Adjusted bake times." },
+      { when: "Yesterday · 2:30p", author: "Marcus T.", kind: "Inventory", note: "Sold out of croissants by 9a. Bumping the morning batch." },
+      { when: "Yesterday · 7:05a", author: "Priya N.", kind: "Team", note: "Lena trained on the register. She can open on her own from next week." },
+      { when: "Mon · 3:40p", author: "Marcus T.", kind: "Customers", note: "Catering order for 60 on Friday confirmed. Deposit paid." },
+      { when: "Mon · 6:00a", author: "Priya N.", kind: "Inventory", note: "Flour delivery short two bags. Supplier is crediting the invoice." },
+      { when: "Sun · 1:15p", author: "Marcus T.", kind: "Customers", note: "Customer allergic reaction scare. Turned out fine, but we're relabeling the nut-free shelf." },
+      { when: "Sat · 9:30a", author: "Priya N.", kind: "Facilities", note: "Walk-in cooler door not sealing. Repair booked for Tuesday." },
+      { when: "Fri · 4:50p", author: "Marcus T.", kind: "Team", note: "Swapped Saturday close with Jo so she can make her exam." },
     ],
     payroll: {
       nextPayday: "Wed, Oct 16",
@@ -559,19 +725,39 @@ export const LOCATIONS: Location[] = [
       ],
     },
     employee: {
-      greeting: "Good morning! You’re not scheduled at East 44th St. today. Your next shift is Tuesday at 12pm.",
       week: weekAt("east44"),
       todayIndex: 2,
       shiftmates: { photos: [1, 3], extra: 0 },
       accessory: { title: "Not clocked in", subtitle: "Shift starts at 12pm" },
       timeClock: { shift: "12:00 PM – 8:00 PM", role: "Counter", roles: ["Counter", "Baker", "Barista"] },
       rate: "$17.25 / hr",
+      earnings: { amount: 188.75, status: "Pay period open", progress: 0.3, payday: "Next payday in 11 days" },
+      monthShifts: [6, 13, 27],
     },
   },
   {
     id: "elm",
     company: "Downtown Bakery",
     name: "Downtown Bakery - Elm Street",
+    address: "48 Elm St, New York, NY",
+    storeHours: { open: 6.5, close: 22 },
+    schedule: scheduleOf([
+      ["Marcus Tran", "Counter"],
+      ["Priya Nair", "Baker"],
+      ["Luis Ortega", "Barista"],
+      ["Dana Kim", "Shift lead"],
+      ["Rosa Diaz", "Baker"],
+      ["Kai Moreno", "Counter"],
+      ["Ivy Chen", "Barista"],
+      ["Omar Haddad", "Shift lead"],
+      ["Nora Fitz", "Counter"],
+      ["Felix Grant", "Barista"],
+      ["June Park", "Counter"],
+    ]),
+    header: {
+      manager: { title: "A steady Wednesday on Elm", subtitle: "Labor is running a little over target. 3 tasks and you’re clear.", strong: "3 tasks" },
+      employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at Elm Street today. Your next shift is Thursday at 7am.", strong: "Thursday at 7am" },
+    },
     unread: 2,
     requests: [
       { id: "m-r3", scope: "mine", initials: "BL", who: "Bryce Lewis", title: "Availability Request", detail: "Starting Oct 12th", time: "Pending" },
@@ -605,12 +791,22 @@ export const LOCATIONS: Location[] = [
     weekSales: [88400, 76900, 86250, 0, 0, 0, 0],
     weekLabor: [14350, 12480, 14231, 0, 0, 0, 0],
     weekForecast: [0, 0, 0, 81200, 99800, 112400, 90100],
+    weekPlan: [86900, 77800, 85300, 81200, 99800, 112400, 90100],
+    salesChange: 0.8,
+    lastWeekHours: [10, 9, 14, 10, 7, 4, 3],
+    chartColor: "var(--viz-location-elm)",
+    noPos: true,
     managerMessage: "Good morning! Everyone is clocked in. Sales are running 6% behind forecast, so lunch coverage is worth a look.",
     status: {
       people: { actual: [4, 4, 5, 5, 5, 6, 6, 4], planned: [4, 5, 5, 5, 6, 6, 6, 4] },
       sales: { actual: [820, 940, 1010, 1150, 1260, 1480, 1520, 1100], planned: [900, 1050, 1100, 1200, 1350, 1560, 1600, 1200] },
       traffic: { actual: [22, 27, 31, 29, 36, 48, 52, 33], planned: [25, 30, 33, 32, 40, 50, 55, 38] },
     },
+    updates: [
+      { kind: "payroll", title: "Payroll is ready for your approval", detail: "1 missed clock-out to fix", note: "Payroll ready" },
+      { kind: "schedule", title: "2 time off requests this week", detail: "Thursday and Saturday" },
+      { kind: "schedule", title: "Shift swap completed", detail: "Imani and Owen traded Saturday" },
+    ],
     review: [
       { title: "Timesheet edit", detail: "Priya N. · Tue" },
       { title: "Shift swap request", detail: "Marcus T. ↔ Dana K." },
@@ -619,7 +815,7 @@ export const LOCATIONS: Location[] = [
       { day: "Tue", time: "7a – 3p", role: "Opening manager" },
       { day: "Thu", time: "7a – 3p", role: "Opening manager" },
     ],
-    events: [{ title: "Fire inspection", when: "Wed · 10a" }],
+    events: [{ title: "Fire inspection", day: "Wed", start: 10, end: 11 }],
     team: [
       { name: "Priya Nair", role: "Baker", status: "on", detail: "Since 5:00a", seen: "1w", phone: true },
       { name: "Marcus Tran", role: "Counter", status: "on", detail: "Since 6:30a", seen: "4h", phone: true },
@@ -671,8 +867,14 @@ export const LOCATIONS: Location[] = [
       { id: "e3", title: "Fire inspection prep", due: "Wed", done: false },
     ],
     managerLog: [
-      { when: "Today · 6:10a", author: "Priya N.", note: "Oven 2 running 15° hot. Adjusted bake times." },
-      { when: "Yesterday", author: "Marcus T.", note: "Sold out of croissants by 9a. Bumping the morning batch." },
+      { when: "Today · 6:10a", author: "Priya N.", kind: "Facilities", note: "Oven 2 running 15° hot. Adjusted bake times." },
+      { when: "Yesterday · 2:30p", author: "Marcus T.", kind: "Inventory", note: "Sold out of croissants by 9a. Bumping the morning batch." },
+      { when: "Yesterday · 7:05a", author: "Priya N.", kind: "Team", note: "Lena trained on the register. She can open on her own from next week." },
+      { when: "Mon · 3:40p", author: "Marcus T.", kind: "Customers", note: "Catering order for 60 on Friday confirmed. Deposit paid." },
+      { when: "Mon · 6:00a", author: "Priya N.", kind: "Inventory", note: "Flour delivery short two bags. Supplier is crediting the invoice." },
+      { when: "Sun · 1:15p", author: "Marcus T.", kind: "Customers", note: "Customer allergic reaction scare. Turned out fine, but we're relabeling the nut-free shelf." },
+      { when: "Sat · 9:30a", author: "Priya N.", kind: "Facilities", note: "Walk-in cooler door not sealing. Repair booked for Tuesday." },
+      { when: "Fri · 4:50p", author: "Marcus T.", kind: "Team", note: "Swapped Saturday close with Jo so she can make her exam." },
     ],
     payroll: {
       nextPayday: "Wed, Oct 16",
@@ -685,13 +887,14 @@ export const LOCATIONS: Location[] = [
       ],
     },
     employee: {
-      greeting: "Good morning! You’re not scheduled at Elm Street today. Your next shift is Thursday at 7am.",
       week: weekAt("elm"),
       todayIndex: 2,
       shiftmates: { photos: [1, 3], extra: 0 },
       accessory: { title: "Not clocked in", subtitle: "Shift starts at 7am" },
       timeClock: { shift: "7:00 AM – 3:00 PM", role: "Counter", roles: ["Counter", "Baker", "Barista"] },
       rate: "$17.25 / hr",
+      earnings: { amount: 241.9, status: "Processing", progress: 0.64, payday: "Next payday in 6 days" },
+      monthShifts: [15, 22, 29],
     },
   },
 ]
@@ -735,6 +938,55 @@ export function nextShiftAt(locId: string): string | null {
 export const unreadAt = (l: Location) => l.messages.filter((m) => m.unread).length
 
 /** The person's next shift at any location: when, and where. */
+const DAY_FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+/**
+ * The home Next Shift card for these locations, from USER_SCHEDULE: the next shift after today (its day and start),
+ * and the shift the bar tracks — today's while it's still running, otherwise that next one. `with` is who else is on
+ * during that next shift at its location, from the location's daily schedule, earliest start first (the Next Shift sheet).
+ */
+export function nextShiftCard(locIds: string[], nowHours: number): { day: string; start: number; bar: { start: number; end: number }; barIsToday: boolean; next: { start: number; end: number; loc: Location }; with: ScheduledShift[] } | null {
+  const at = (i: number) => {
+    const d = USER_SCHEDULE[i % 7]
+    return d && locIds.includes(d.loc) ? d : null
+  }
+  let next: { day: string; start: number; end: number; loc: string } | null = null
+  for (let step = 1; step <= 7 && !next; step++) {
+    const d = at(TODAY_INDEX + step)
+    if (d) next = { day: DAY_FULL[(TODAY_INDEX + step) % 7], start: d.start, end: d.end, loc: d.loc }
+  }
+  const today = at(TODAY_INDEX)
+  if (!next) return null
+  const running = !!today && nowHours < today.end
+  const { start, end } = next
+  const loc = LOCATIONS.find((l) => l.id === next.loc)!
+  const crew = loc.schedule.filter((r) => r.start < end && r.end > start).sort((a, b) => a.start - b.start)
+  return { day: next.day, start, bar: running && today ? today : next, barIsToday: running, next: { start, end, loc }, with: crew }
+}
+
+/** One of the signed-in person's own shifts this month: the day of the month, where, when, and as what. */
+export type MyShift = { date: number; /** Monday = 0. */ weekday: number; loc: Location; start: number; end: number; role?: string }
+
+/**
+ * The signed-in person's shifts this month at these locations, in date order: each location's `monthShifts` days, with
+ * the times that weekday has in USER_SCHEDULE (the two agree), and the role their week lists for that day. The My Shifts
+ * page and its calendar read this.
+ */
+export function myMonthShifts(scope: Location[]): MyShift[] {
+  const year = DEMO_TODAY.getFullYear()
+  const month = DEMO_TODAY.getMonth()
+  return scope
+    .flatMap((loc) =>
+      loc.employee.monthShifts.map((date) => {
+        const weekday = (new Date(year, month, date).getDay() + 6) % 7
+        const slot = USER_SCHEDULE[weekday]?.loc === loc.id ? USER_SCHEDULE[weekday]! : USER_SCHEDULE.find((d) => d?.loc === loc.id)
+        const role = (loc.myWeek.find((w) => w.day === DAY_NAMES[weekday]) ?? loc.myWeek[0])?.role
+        return { date, weekday, loc, start: slot?.start ?? 9, end: slot?.end ?? 17, role }
+      }),
+    )
+    .sort((a, b) => a.date - b.date)
+}
+
 export function nextShiftAnywhere(): { when: string; loc: Location } | null {
   for (let step = 0; step < 7; step++) {
     const i = (TODAY_INDEX + step) % 7
@@ -755,12 +1007,27 @@ function whenRank(when: string) {
   return offset * 24 + hour
 }
 
-/** Events from several locations, soonest first, each tagged with where it is. */
-export function upcomingEvents(scope: Location[], limit = 4) {
-  return scope
+/** Days from today to a weekday in the coming week: today is 0. */
+const daysAhead = (day: string) => (DAY_NAMES.indexOf(day) - TODAY_INDEX + 7) % 7
+
+/**
+ * Events in scope, soonest first and grouped by day ("Today", "Tomorrow", then the weekday). Each keeps where it is,
+ * for a list across several locations; `limit` caps the events, not the days.
+ */
+export function eventsByDay(scope: Location[], limit = Infinity) {
+  const events = scope
     .flatMap((l) => l.events.map((e) => ({ ...e, loc: l })))
-    .sort((a, b) => whenRank(a.when) - whenRank(b.when))
+    .sort((a, b) => daysAhead(a.day) - daysAhead(b.day) || a.start - b.start)
     .slice(0, limit)
+  const days: { label: string; events: typeof events }[] = []
+  for (const e of events) {
+    const ahead = daysAhead(e.day)
+    const label = ahead === 0 ? "Today" : ahead === 1 ? "Tomorrow" : DAY_FULL[DAY_NAMES.indexOf(e.day)]
+    const last = days[days.length - 1]
+    if (last?.label === label) last.events.push(e)
+    else days.push({ label, events: [e] })
+  }
+  return days
 }
 
 /** Tasks from several locations, due soonest first, each tagged with where it is. */
@@ -771,17 +1038,60 @@ export function upcomingTasks(scope: Location[], limit = 4) {
     .slice(0, limit)
 }
 
-/** The newest manager-log notes across locations, each tagged with where it is. Times are "Today · 6:10a", "Yesterday", "Mon". */
-export function recentLog(scope: Location[], limit = 3) {
-  const ago = (when: string) => {
-    const [day, time] = when.split("·").map((x) => x.trim())
-    const m = /(\d+)(?::\d+)?\s*([ap])/.exec(time ?? "")
-    const hour = m ? (Number(m[1]) % 12) + (m[2] === "p" ? 12 : 0) : 12
-    const days = day === "Today" ? 0 : day === "Yesterday" ? 1 : (TODAY_INDEX - DAY_NAMES.indexOf(day) + 7) % 7 || 7
-    return days * 24 - hour
-  }
+/** What a manager-log note is about: the Manager Log page filters by it. */
+export type LogKind = "Facilities" | "Team" | "Members" | "Customers" | "Inventory"
+/** `when` is "Today · 7:40a", "Yesterday · 9:05p" or a weekday ("Mon · 10:10a"), at most a week back. */
+export type LogEntry = { when: string; author: string; kind: LogKind; note: string }
+
+/** How long ago a log note was written, in hours (roughly): sorts newest first. */
+export function logAge(when: string) {
+  const time = when.split("·")[1]?.trim()
+  const m = /(\d+)(?::\d+)?\s*([ap])/.exec(time ?? "")
+  const hour = m ? (Number(m[1]) % 12) + (m[2] === "p" ? 12 : 0) : 12
+  return logDaysAgo(when) * 24 - hour
+}
+
+/** Days back a log note was written: 0 today, 1 yesterday, up to 7. */
+export function logDaysAgo(when: string) {
+  const day = when.split("·")[0].trim()
+  return day === "Today" ? 0 : day === "Yesterday" ? 1 : (TODAY_INDEX - DAY_NAMES.indexOf(day) + 7) % 7 || 7
+}
+
+/** The time group a log note sits under: weeks start on Monday. */
+export function logGroup(when: string) {
+  const d = logDaysAgo(when)
+  return d === 0 ? "Today" : d === 1 ? "Yesterday" : d <= TODAY_INDEX ? "Earlier This Week" : "Last Week"
+}
+
+/** The newest manager-log notes across locations, each tagged with where it is. */
+export function recentLog(scope: Location[], limit = Infinity) {
   return scope
     .flatMap((l) => l.managerLog.map((e) => ({ ...e, loc: l })))
-    .sort((a, b) => ago(a.when) - ago(b.when))
+    .sort((a, b) => logAge(a.when) - logAge(b.when))
     .slice(0, limit)
+}
+
+/** Locations by hours worked last week, most first: the Locations chart's stacking order (bottom up) and its list's. */
+export const byWeekHours = (scope: Location[]) => {
+  const total = (l: Location) => l.lastWeekHours.reduce((a, b) => a + b, 0)
+  return [...scope].sort((a, b) => total(b) - total(a))
+}
+
+const total = (xs: number[]) => xs.reduce((a, v) => a + v, 0)
+/**
+ * A location's week at a glance: sales so far against the plan for the same days (today counts as done), and labor
+ * as a share of those sales. `pace` is a fraction: -0.04 is 4% behind.
+ */
+export function weekPace(l: Location) {
+  const sold = total(l.weekSales)
+  const plan = total(l.weekPlan)
+  const expected = total(l.weekPlan.slice(0, TODAY_INDEX + 1))
+  const labor = total(l.weekLabor)
+  return {
+    sold,
+    plan,
+    expected,
+    pace: expected ? sold / expected - 1 : 0,
+    laborPct: sold ? Math.round((labor / sold) * 1000) / 10 : 0,
+  }
 }

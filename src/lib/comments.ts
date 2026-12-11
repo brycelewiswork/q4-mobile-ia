@@ -6,7 +6,7 @@ export type Anchor = {
   platform?: "ios" | "android"
   device?: "phone" | "tablet"
   orientation?: "portrait" | "landscape"
-  user?: "employee" | "oam" | "oamna" | "multi"
+  user?: "employee" | "oam" | "multi"
   detail?: "full" | "structure"
   nodeId?: string
   tree?: "before" | "after"

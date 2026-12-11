@@ -1,9 +1,13 @@
 import { useId, type ReactNode } from "react"
 import { motion } from "motion/react"
+import { IosGlass } from "@/components/ios/IosGlass"
 import { SPRING_FAST } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
-/** iOS segmented control: a tinted track with a white thumb that slides to the selected segment. */
+/**
+ * The stage's segmented control (the page around the device, not the app): a small liquid-glass track with a bright
+ * thumb that slides to the selected segment.
+ */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -17,29 +21,32 @@ export function SegmentedControl<T extends string>({
 }) {
   const thumb = useId()
   return (
-    <div role="tablist" className={cn("flex h-8 rounded-full bg-[#767680]/[0.12] p-[2px] dark:bg-white/10", className)}>
-      {options.map((o) => {
-        const on = o.id === value
-        return (
-          <button
-            key={o.id}
-            role="tab"
-            aria-selected={on}
-            aria-label={o.ariaLabel}
-            onClick={() => onChange(o.id)}
-            className="relative flex flex-1 items-center justify-center rounded-full text-[15px] tracking-[-0.43px] text-[#2c2935] dark:text-neutral-100"
-          >
-            {on && (
-              <motion.span
-                layoutId={thumb}
-                transition={{ type: "spring", ...SPRING_FAST.snappy }}
-                className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] dark:bg-neutral-600"
-              />
-            )}
-            <span className={cn("relative", on ? "font-[590]" : "font-normal")}>{o.label}</span>
-          </button>
-        )
-      })}
-    </div>
+    <IosGlass size="small" radius={999} className={cn("flex h-9 p-[3px]", className)}>
+      <div role="tablist" className="flex size-full">
+        {options.map((o) => {
+          const on = o.id === value
+          return (
+            <button
+              key={o.id}
+              role="tab"
+              aria-selected={on}
+              aria-label={o.ariaLabel}
+              onClick={() => onChange(o.id)}
+              className="group relative flex flex-1 items-center justify-center rounded-full type-body-medium text-[#2c2935] focus-visible:outline-none dark:text-neutral-100"
+            >
+              {on && (
+                <motion.span
+                  layoutId={thumb}
+                  transition={{ type: "spring", ...SPRING_FAST.snappy }}
+                  className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgba(20,20,40,0.1),0_3px_10px_rgba(20,20,40,0.12)] dark:bg-white/[0.18] dark:shadow-none"
+                />
+              )}
+              <span className="absolute inset-0 rounded-full group-focus-visible:inset-ring-2 group-focus-visible:inset-ring-[#8f55e5]" />
+              <span className={cn("relative transition-transform duration-150 group-active:scale-[0.96]", on ? "font-[590]" : "font-normal")}>{o.label}</span>
+            </button>
+          )
+        })}
+      </div>
+    </IosGlass>
   )
 }

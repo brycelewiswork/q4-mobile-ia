@@ -1,33 +1,12 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { AnimatePresence, motion, useMotionValue, useTransform, type MotionValue } from "motion/react"
-import {
-  IconBell,
-  IconCheck,
-  IconChevronRight,
-  IconX,
-  IconCurrencyDollar,
-  IconCalendarEvent,
-  IconCalendarPlus,
-  IconChecklist,
-  IconPigMoney,
-  IconChevronLeft,
-  IconSettings,
-  IconCoin,
-  IconCalendarClock,
-  IconHeadset,
-  IconStar,
-  IconNotebook,
-  IconReportMoney,
-  IconUserPlus,
-  IconPlus,
-  IconSearch,
-  IconUsers,
-  IconSelector,
-  IconUser,
-  IconWalk,
-} from "@tabler/icons-react"
+import { useElasticScroll } from "@/hooks/useElasticScroll"
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react"
+import { IconBell, IconInbox, IconCheck, IconChevronRight, IconX, IconCurrencyDollar, IconCalendarEvent, IconCalendarPlus, IconDots, IconCalendarWeekFilled, IconCoinFilled, IconChecklist, IconPigMoney, IconChevronLeft, IconSettings, IconCoin, IconCalendarClock, IconHeadset, IconStar, IconNotebook, IconReportMoney, IconUserPlus, IconPlus, IconSearch, IconUsers, IconSelector, IconUser, IconWalk, IconBookFilled, IconCashBanknoteFilled, IconUserSearch } from "@tabler/icons-react"
 import { IosFrame } from "@/components/ios/IosFrame"
 import { HalfSheet, OverlayRoot } from "@/components/ios/HalfSheet"
+import { NextShiftSheet } from "@/components/ios/NextShiftSheet"
+import { MonthCalendar } from "@/components/ios/MonthCalendar"
+import { MyShiftsView, TimeRange } from "@/components/ios/MyShiftsPage"
 import { ClockLocationStep } from "@/components/ios/ClockLocationStep"
 import { PrototypeFooter } from "@/components/ios/PrototypeFooter"
 import { UserTypeToggle } from "@/components/ios/UserTypeToggle"
@@ -36,41 +15,73 @@ import { AddEventSheet } from "@/components/ios/AddEventSheet"
 import { AddShiftSheet } from "@/components/ios/AddShiftSheet"
 import { AssistantSheet } from "@/components/ios/AssistantSheet"
 import { ContextMenu } from "@/components/ios/ContextMenu"
-import { ExpandSurface, boxOf, type Box } from "@/components/ExpandSurface"
+import { TextMorph } from "torph/react"
+import { ExpandSurface, boxOf, rectOf, type Box, type Rect } from "@/components/ExpandSurface"
 import { LocationMenu } from "@/components/ios/LocationMenu"
 import { TimeClockContent, sheetHeightFor } from "@/components/ios/TimeClockContent"
 import { FullPage } from "@/components/ios/FullPage"
 import { TimeCardSheet } from "@/components/ios/TimeCardSheet"
-import { HOME_PAGE_TITLES, HomePage, TaskTick, type HomePageId } from "@/pages/HomePages"
+import { HOME_PAGE_TITLES, HomePage, ManagerLogSearch, TaskTick, doneByLine, type HomePageId } from "@/pages/HomePages"
 import { taskKey, useTasksStore } from "@/store/useTasksStore"
 import { ProfileSheet } from "@/components/ios/ProfileSheet"
 import { CustomizeMenuSheet } from "@/components/ios/CustomizeMenuSheet"
 import { inMenuOrder, useMoreMenuStore } from "@/store/useMoreMenuStore"
-import { RequestsSheet } from "@/components/ios/RequestsSheet"
+import { InboxAskField, InboxPage } from "@/components/ios/InboxPage"
+import { TipPopover } from "@/components/ios/TipPopover"
+import { GetMoreCards } from "@/components/ios/GetMoreCards"
+import { LaborCard } from "@/components/ios/LaborCard"
+import { TeamHealthCard } from "@/components/ios/TeamHealthCard"
+import { AssistantIdeas } from "@/components/ios/AssistantIdeas"
+import { ASSISTANT_IDEAS, MULTI_ASSISTANT_IDEAS } from "@/data/ideas"
+import { InboxViewSheet } from "@/components/ios/InboxViewSheet"
+import { useInboxViewStore } from "@/store/useInboxViewStore"
+import { InboxChat } from "@/components/ios/InboxChat"
+import { InboxTasks } from "@/components/ios/InboxTasks"
+import { inboxConvo } from "@/data/inboxChat"
+import type { InboxTarget } from "@/data/inbox"
 import { PAGES } from "@/components/ios/ProfilePages"
 import { SearchBar } from "@/components/ios/SearchBar"
 import { TABS, TabBar, type TabId } from "@/components/ios/TabBar"
 import { IpadSidebar, SIDEBAR_SPRING, SIDEBAR_W, SidebarLocationBody, SidebarToggle } from "@/components/ios/IpadSidebar"
 import { Squircle } from "@/components/squircle"
+import { UpdatesStack } from "@/components/ios/UpdatesStack"
+import { HomeSectionTitle } from "@/components/ios/list"
 import { EdgeBlur } from "@/components/ios/EdgeBlur"
-import { LiquidGlass } from "@/components/ui/liquid-glass"
-import { SPRING_FAST } from "@/lib/motion"
+import { IosGlass } from "@/components/ios/IosGlass"
+import { DEMO_TODAY, MONTHS } from "@/lib/dates"
+import { useNowHours } from "@/lib/useNowHours"
+import { presence, presenceLabel } from "@/data/presence"
+import { initialsOf } from "@/lib/avatar"
+import { Avatar } from "@/components/ios/Avatar"
+import { MorphIcon } from "@/components/ui/morph-icon"
+import { ICON_NODES } from "@/lib/icon-nodes"
+import { DURATION, EASE, SPRING_FAST } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { NO_FILTERS, TimeFilterSheet, type FilterKind, type TimeFilters } from "@/components/ios/TimeFilterSheet"
 import { DashboardEditContext, DashboardWidget } from "@/components/DashboardEdit"
+import { ShiftsCard } from "@/components/ios/ShiftsCard"
+import { Carousel } from "@/components/ios/Carousel"
+import { SchedulePage } from "@/components/ios/SchedulePage"
+import { HomeGradient, HomeHeader } from "@/components/ios/HomeHeader"
+import { CardCarousel } from "@/components/ios/CardCarousel"
+import { HOME_BANNERS } from "@/data/banners"
+import { GET_MORE_EMPLOYEE, posItem, type GetMoreItem } from "@/data/getMore"
+import { useGetMoreStore } from "@/store/useGetMoreStore"
 import { AddWidgetsSheet } from "@/components/ios/AddWidgetsSheet"
 import { ChatPage, ConversationPage, MessagesSplit, MoneyPage, ShiftsPage, TimePage, type ConvoRow } from "@/pages/TabPages"
-import { HOUR_LABELS, LOCATIONS, USER_EARNINGS, nextShiftAnywhere, shortLocationName, recentLog, upcomingEvents, upcomingTasks, USER_AVAILABILITY, type Location, type SegmentId } from "@/data/locations"
+import { barFill, LABOR_TARGET } from "@/data/labor"
+import { HOUR_LABELS, LOCATIONS, MULTI_HEADER, nextShiftAnywhere, nextShiftCard, myMonthShifts, shortLocationName, eventsByDay, recentLog, upcomingTasks, weekPace, type Location, type ScheduledShift, type SegmentId } from "@/data/locations"
 import { OpenLocationContext, ScopeContext, useLocation, useLocationStore, useScope } from "@/store/useLocationStore"
-import { Initials, ListRow, SELF_TINT } from "@/components/ios/list"
+import { Initials, ListRow, SELF_TINT, UpDownChevron } from "@/components/ios/list"
 import { ANON, useLocName, useLocTitle, useStructure, useViewStore } from "@/store/useViewStore"
-import { AndroidApp } from "@/pages/android/AndroidApp"
-import { Bar, BarLines, WireCard, WireList } from "@/components/wire/Wire"
+import { Bar, WireCard, WireList } from "@/components/wire/Wire"
 import { seedClock, useClock, useTimeClockStore } from "@/store/useTimeClockStore"
+import { useResetState } from "@/store/useResetStore"
+import { useScrollTopStore } from "@/store/useScrollTopStore"
 import { pendingFor, useRequestsStore } from "@/store/useRequestsStore"
-
-const PURPLE_200 = "#c6b3f1"
-const PURPLE_600 = "#8f55e5"
+import { MyShiftScreen } from "@/myshift/MyShiftScreen"
+import { TimeClockAccessory } from "@/myshift/TimeClockAccessory"
+import { useMyShiftStore } from "@/myshift/store"
 
 type View = "employee" | "manager"
 type ScrollHandler = (e: React.UIEvent<HTMLDivElement>) => void
@@ -79,17 +90,9 @@ const money = (n: number) => `$${n.toLocaleString("en-US")}`
 
 function Card({ className, children }: { className?: string; children?: ReactNode }) {
   return (
-    <Squircle as="div" cornerRadius={26} className={cn("bg-white", className)}>
+    <Squircle as="div" cornerRadius={26} className={cn("bg-(--db-bg-grouped-secondary)", className)}>
       {children}
     </Squircle>
-  )
-}
-
-function SectionHeader({ children }: { children: ReactNode }) {
-  return (
-    <h2 className="px-4 pb-1 pt-[14px] text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-[#747182]">
-      {children}
-    </h2>
   )
 }
 
@@ -97,29 +100,36 @@ function SectionHeader({ children }: { children: ReactNode }) {
 function ListCard({
   rows,
   empty,
+  title,
 }: {
   rows: { key: string; title: string; detail: string; /** A small line under the title, e.g. the location it belongs to. */ tag?: string; /** A second line under the title, in gray. */ sub?: string }[]
   empty: ReactNode
+  /** The card's own title, inside it at the top left (as Task Manager and Manager Log carry theirs), for a section that is just this one card. */
+  title?: string
 }) {
+  const head = title && <p className={cn(CARD_TITLE, "min-h-11 px-4 pb-1 pt-3")}>{title}</p>
   if (rows.length === 0) {
-    return <Card className="flex h-[62px] items-center justify-center gap-2 text-[#999]">{empty}</Card>
+    if (head) return <Card className="overflow-hidden">{head}<p className="flex h-[62px] items-center justify-center gap-2 text-(--db-label-secondary)">{empty}</p></Card>
+    return <Card className="flex h-[62px] items-center justify-center gap-2 text-(--db-label-secondary)">{empty}</Card>
   }
   return (
     <Card className="overflow-hidden">
+      {head}
       {rows.map((r, i) => (
         <div
           key={r.key}
           className={cn(
-            "flex min-h-[52px] items-center justify-between gap-3 px-4 py-2 tracking-[-0.43px]",
-            i > 0 && "border-t border-black/[0.07]",
+            "flex min-h-[52px] items-center justify-between gap-3 px-4 py-2",
+            i > 0 && "border-t border-(--db-divider-non-opaque)",
           )}
         >
           <span className="min-w-0">
-            <span className="block text-[17px] leading-[22px] text-black">{r.title}</span>
-            {r.sub && <span className="block truncate text-[15px] leading-5 text-[#7f7f7f]">{r.sub}</span>}
-            {r.tag && <span className="block truncate text-[13px] leading-[18px] text-[#7f7f7f]">{r.tag}</span>}
+            {/* Designbase iOS Body for the line itself, Subheadline for everything under and beside it. */}
+            <span className="type-body-large block text-(--db-label-vibrant-primary)">{r.title}</span>
+            {r.sub && <span className="type-body-medium block truncate text-(--db-label-secondary)">{r.sub}</span>}
+            {r.tag && <span className="type-body-medium block truncate text-(--db-label-secondary)">{r.tag}</span>}
           </span>
-          {r.detail && <span className="shrink-0 text-[15px] text-[#7f7f7f]">{r.detail}</span>}
+          {r.detail && <span className="type-body-medium shrink-0 text-(--db-label-secondary)">{r.detail}</span>}
         </div>
       ))}
     </Card>
@@ -127,7 +137,35 @@ function ListCard({
 }
 
 /** Manager log, moved here from Settings: a full-width widget of the latest notes, newest first. */
-/** The dashboard's Task Manager: the first few tasks, tickable, and a See all that opens the whole list. */
+/** A list card's own title, at its top left: tapping it opens the whole list (in place of a See all). */
+function CardTitleButton({ title, onOpen }: { title: string; onOpen: () => void }) {
+  return (
+    <button onClick={onOpen} className={cn(CARD_TITLE, "min-h-11 w-full px-4 pb-1 pt-3 text-left active:opacity-60")}>
+      {title}
+    </button>
+  )
+}
+
+/** Skeleton rows for a list card in the structure cut, under its real title. */
+function WireRows({ rows, trailing }: { rows: number; trailing?: boolean }) {
+  return (
+    <>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="px-4" aria-hidden>
+          <div className={cn("flex items-center gap-3 py-3", i > 0 && "border-t border-(--db-divider-non-opaque)")}>
+            <span className="flex min-w-0 flex-1 flex-col gap-[7px]">
+              <Bar w="55%" h={12} />
+              <Bar w="35%" h={10} />
+            </span>
+            {trailing && <Bar w={44} h={12} />}
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+/** The dashboard's Task Manager: the first few tasks, tickable, under a title that opens the whole list. */
 function TaskManagerWidget({ scope, onOpen }: { scope: Location[]; onOpen: () => void }) {
   const wire = useStructure()
   const locName = useLocName()
@@ -138,26 +176,19 @@ function TaskManagerWidget({ scope, onOpen }: { scope: Location[]; onOpen: () =>
   const shown = all ? upcomingTasks(scope, 4) : scope[0].tasks.slice(0, 3).map((t) => ({ ...t, loc: scope[0] }))
   return (
     <section>
-      <div className="flex items-end justify-between">
-        <SectionHeader>Task Manager</SectionHeader>
-        <button onClick={onOpen} className="pb-[5px] pr-4 text-[15px] leading-5 tracking-[-0.24px] text-[#8f55e5] active:opacity-60">
-          See all
-        </button>
-      </div>
-      {wire ? (
-        <button onClick={onOpen} aria-label="Open the task manager" className="block w-full text-left active:opacity-80">
-          <WireList rows={3} avatar={false} trailing />
-        </button>
-      ) : (
-        <Card className="overflow-hidden">
-          {shown.map((t, i) => {
+      <Card className="overflow-hidden">
+        <CardTitleButton title="Task Manager" onOpen={onOpen} />
+        {wire ? (
+          <WireRows rows={3} trailing />
+        ) : (
+          shown.map((t, i) => {
             const done = doneMap[taskKey(t.loc, t.id)] ?? t.done
             return (
-              <ListRow key={`${t.loc.id}:${t.id}`} first={i === 0} onClick={() => toggle(taskKey(t.loc, t.id), done)} leading={<TaskTick done={done} />} title={t.title} subtitle={all ? locName(t.loc) : undefined} titleClassName={done ? "text-[#928fa0] line-through" : undefined} trailing={<span className="text-[15px]">{t.due}</span>} />
+              <ListRow key={`${t.loc.id}:${t.id}`} first={i === 0} onClick={() => toggle(taskKey(t.loc, t.id), done)} leading={<TaskTick done={done} />} title={t.title} subtitle={[all ? locName(t.loc) : null, doneByLine(t, done)].filter(Boolean).join(" · ") || undefined} titleClassName={done ? "text-(--db-label-secondary) line-through" : undefined} trailing={<span className="type-body-medium">{t.due}</span>} />
             )
-          })}
-        </Card>
-      )}
+          })
+        )}
+      </Card>
     </section>
   )
 }
@@ -166,38 +197,31 @@ function ManagerLogWidget({ scope, onOpen }: { scope: Location[]; onOpen: () => 
   const wire = useStructure()
   const locName = useLocName()
   const all = scope.length > 1
-  // Several locations: one list of the newest notes, each tagged with its location. One location: its notes.
-  const notes = all ? recentLog(scope, 3) : scope[0].managerLog.map((e) => ({ ...e, loc: scope[0] }))
+  // The three newest notes; with several locations, each is tagged with where it is.
+  const notes = recentLog(scope, 3)
   return (
     <section>
-      <div className="flex items-end justify-between">
-        <SectionHeader>Manager Log</SectionHeader>
-        <button onClick={onOpen} className="pb-[5px] pr-4 text-[15px] leading-5 tracking-[-0.24px] text-[#8f55e5] active:opacity-60">
-          See all
-        </button>
-      </div>
-      {wire ? (
-        <button onClick={onOpen} aria-label="Open the manager log" className="block w-full text-left active:opacity-80">
-          <WireList rows={2} avatar={false} />
-        </button>
-      ) : notes.length === 0 ? (
-        <Card className="flex h-[62px] items-center justify-center text-[17px] text-[#999]">No notes yet</Card>
-      ) : (
-        <button onClick={onOpen} aria-label="Open the manager log" className="block w-full text-left active:opacity-80">
-          <Card className="overflow-hidden">
+      <Card className="overflow-hidden">
+        <CardTitleButton title="Manager Log" onOpen={onOpen} />
+        {wire ? (
+          <WireRows rows={2} />
+        ) : notes.length === 0 ? (
+          <p className="flex h-[62px] items-center justify-center type-body-large text-(--db-label-secondary)">No notes yet</p>
+        ) : (
+          <button onClick={onOpen} aria-label="Open the manager log" className="block w-full text-left active:bg-(--db-fill-tertiary)">
             {notes.map((e, i) => (
-              <div key={`${e.loc.id}:${e.when}${e.author}`} className={cn("px-4 py-3 tracking-[-0.43px]", i > 0 && "border-t border-black/[0.07]")}>
+              <div key={`${e.loc.id}:${e.when}${e.author}`} className={cn("px-4 py-3 tracking-[-0.43px]", i > 0 && "border-t border-(--db-divider-non-opaque)")}>
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-[15px] font-[590] leading-5 text-black">{e.author}</span>
-                  <span className="shrink-0 text-[13px] leading-[18px] text-[#8e8e93]">{e.when}</span>
+                  <span className="truncate type-title-small text-(--db-label-vibrant-primary)">{e.author}</span>
+                  <span className="shrink-0 type-body-small text-(--db-label-secondary)">{e.when}</span>
                 </div>
-                <p className="line-clamp-2 pt-[2px] text-[15px] leading-5 text-[#2c2935]">{e.note}</p>
-                {all && <p className="truncate pt-[2px] text-[13px] leading-[18px] text-[#7f7f7f]">{locName(e.loc)}</p>}
+                <p className="line-clamp-2 pt-[2px] type-body-medium text-(--db-label-vibrant-primary)">{e.note}</p>
+                {all && <p className="truncate pt-[2px] type-body-small text-(--db-label-secondary)">{locName(e.loc)}</p>}
               </div>
             ))}
-          </Card>
-        </button>
-      )}
+          </button>
+        )}
+      </Card>
     </section>
   )
 }
@@ -208,15 +232,41 @@ const EventsSection = ({ scope }: { scope: Location[] }) => {
   const all = scope.length > 1
   return (
   <section>
-    <SectionHeader>Events</SectionHeader>
-    {/* Several locations: just the next few events, each tagged with its location, instead of a list per location. */}
-    {wire ? <WireList rows={3} avatar={false} trailing /> : <ListCard
-      rows={all
-        ? upcomingEvents(scope).map((e) => ({ key: `${e.loc.id}:${e.title}`, title: e.title, detail: e.when, tag: locName(e.loc) }))
-        : scope[0].events.map((e) => ({ key: e.title, title: e.title, detail: e.when }))}
-      empty={<span className="text-[17px] leading-6">No events this week</span>}
-    />}
+    {/* The section is this one card, so its title sits inside it, like Task Manager's and Manager Log's. */}
+    {wire && <HomeSectionTitle>Events</HomeSectionTitle>}
+    {wire ? <WireList rows={3} avatar={false} trailing /> : <EventsCard scope={scope} all={all} locName={locName} />}
   </section>
+  )
+}
+
+/**
+ * The week's events grouped under their day, each with its start over its end on the right, as the Schedule and My
+ * Shifts lists set them. Several locations: just the next four, each tagged with where it is.
+ */
+function EventsCard({ scope, all, locName }: { scope: Location[]; all: boolean; locName: (l: Location) => string }) {
+  const days = eventsByDay(scope, all ? 4 : Infinity)
+  if (days.length === 0) return <ListCard title="Events" rows={[]} empty={<span className="type-body-large">No events this week</span>} />
+  return (
+    <Card className="overflow-hidden pb-1">
+      <p className={cn(CARD_TITLE, "min-h-11 px-4 pb-1 pt-3")}>Events</p>
+      {days.map((d) => (
+        <div key={d.label}>
+          <p className="px-4 pb-1 pt-2 type-body-medium-emphasized text-(--db-label-secondary)">{d.label}</p>
+          {d.events.map((e, i) => (
+            <div
+              key={`${e.loc.id}:${e.title}`}
+              className={cn("ml-4 flex min-h-[52px] items-center justify-between gap-3 py-2 pr-4", i > 0 && "border-t border-(--db-divider-non-opaque)")}
+            >
+              <span className="min-w-0">
+                <span className="block truncate type-body-large text-(--db-label-vibrant-primary)">{e.title}</span>
+                {all && <span className="block truncate type-body-medium text-(--db-label-secondary)">{locName(e.loc)}</span>}
+              </span>
+              <TimeRange start={e.start} end={e.end} />
+            </div>
+          ))}
+        </div>
+      ))}
+    </Card>
   )
 }
 
@@ -224,18 +274,23 @@ const EventsSection = ({ scope }: { scope: Location[] }) => {
 // Toolbar
 // ---------------------------------------------------------------------------
 
-function BellButton({ unread, onClick }: { unread: number; onClick: () => void }) {
+/** The status dot on a toolbar icon (the bell's unread, the clock's clocked-in): the same 8pt dot in the same spot on
+ *  both 24pt icons, centred 4pt from the top and right, so the two line up side by side. */
+const TOOLBAR_DOT = "absolute right-0 top-0 size-2 rounded-full ring-[1.5px] ring-(--db-bg-grouped-secondary)"
+
+function BellButton({ unread, onClick, ref }: { unread: number; onClick: () => void; ref?: (el: HTMLButtonElement | null) => void }) {
   return (
     <button
+      ref={ref}
       onClick={onClick}
       aria-haspopup="dialog"
       className="flex size-9 items-center justify-center rounded-full"
       aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
     >
-      <span className="relative">
-        <IconBell size={24} stroke={1.75} className="text-[#141414]" />
+      <span className="relative size-6">
+        <IconBell size={24} stroke={1.75} className="text-(--db-label-vibrant-primary)" />
         {unread > 0 && (
-          <span className="absolute right-[1px] top-[1px] size-2 rounded-full bg-[#ff3b30] ring-2 ring-white/70" />
+          <span className={cn(TOOLBAR_DOT, "bg-(--db-destructive)")} />
         )}
       </span>
     </button>
@@ -267,13 +322,13 @@ function TitleText({ text, centered = true }: { text: string; centered?: boolean
     return () => ro.disconnect()
   }, [text])
   return (
-    <span ref={ref} className={cn("line-clamp-2 min-w-0 text-[18px] font-[590] leading-[21px]", centered ? "text-center" : "text-left")}>
+    <span ref={ref} className={cn("line-clamp-2 min-w-0 type-title-large", centered ? "text-center" : "text-left")}>
       {text}
     </span>
   )
 }
 
-function Toolbar({ editDone, title: titleOverride, subtitle, loc, unread, actions, hideBell, leading, hideProfile, canSwitch, onClock, clockActive, showClock, onTitle, onProfile, onBell }: { /** Replaces the location title (Home is an overview, so it names its scope instead). */ /** Customize Dashboard is on: the whole right side becomes one check button that finishes it. */ editDone?: () => void; title?: string; /** The location, under the title, for pages scoped to one: tapping it switches. */ subtitle?: string; view?: View; loc: Location; unread: number; /** Per-tab actions, shown at the left of the top-right cluster. */ actions?: ReactNode; /** Drop the bell on tabs that don't want it (Chat). */ hideBell?: boolean; /** Shown before the title (iPad: the sidebar toggle once the sidebar is hidden). */ leading?: ReactNode; /** The avatar lives in the sidebar instead (iPad). */ hideProfile?: boolean; /** Only users with several locations get the location switcher. */ canSwitch?: boolean; /** Show the owner/manager time clock button (Home only). */ showClock?: boolean; /** Owner/manager time clock button: opens the same half sheet the accessory does. */ onClock?: () => void; clockActive?: boolean; onTitle: () => void; onProfile: () => void; onBell: () => void }) {
+function Toolbar({ editDone, title: titleOverride, subtitle, loc, unread, actions, hideBell, leading, hideProfile, canSwitch, onClock, clockActive, showClock, onTitle, onProfile, onBell, bellRef }: { /** The bell, for the popover that points at it. */ bellRef?: (el: HTMLButtonElement | null) => void; /** Replaces the location title (Home is an overview, so it names its scope instead). */ /** Customize Dashboard is on: the whole right side becomes one check button that finishes it. */ editDone?: () => void; title?: string; /** The location, under the title, for pages scoped to one: tapping it switches. */ subtitle?: string; view?: View; loc: Location; unread: number; /** Per-tab actions, shown at the left of the top-right cluster. */ actions?: ReactNode; /** Drop the bell on tabs that don't want it (Chat). */ hideBell?: boolean; /** Shown before the title (iPad: the sidebar toggle once the sidebar is hidden). */ leading?: ReactNode; /** The avatar lives in the sidebar instead (iPad). */ hideProfile?: boolean; /** Only users with several locations get the location switcher. */ canSwitch?: boolean; /** Show the owner/manager time clock button (Home only). */ showClock?: boolean; /** Owner/manager time clock button: opens the same half sheet the accessory does. */ onClock?: () => void; clockActive?: boolean; onTitle: () => void; onProfile: () => void; onBell: () => void }) {
   const wire = useStructure()
   const storeTitle = useLocTitle(loc)
   const title = titleOverride ?? storeTitle
@@ -295,12 +350,12 @@ function Toolbar({ editDone, title: titleOverride, subtitle, loc, unread, action
           aria-haspopup={canSwitch ? "menu" : undefined}
           data-anno="location-title"
           disabled={!canSwitch}
-          className={cn("flex h-11 min-w-0 items-center tracking-[-0.43px] text-[#1a1a1a]", centered ? "justify-center" : "justify-start")}
+          className={cn("flex h-11 min-w-0 items-center tracking-[-0.43px] text-(--db-label-vibrant-primary)", centered ? "justify-center" : "justify-start")}
         >
           {subtitle ? (
             <span className={cn("flex min-w-0 flex-col justify-center", centered ? "items-center" : "items-start")}>
-              <span className="max-w-full truncate text-[18px] font-[590] leading-[21px]">{title}</span>
-              <span className="flex max-w-full items-center text-[13px] leading-4 tracking-[-0.08px] text-[#6d6a7a]">
+              <span className="max-w-full truncate type-title-large">{title}</span>
+              <span className="flex max-w-full items-center type-body-small text-(--db-label-secondary)">
                 <span className="truncate">{subtitle}</span>
                 {canSwitch && <IconSelector size={14} stroke={2.5} className="ml-[2px] shrink-0" />}
               </span>
@@ -308,40 +363,40 @@ function Toolbar({ editDone, title: titleOverride, subtitle, loc, unread, action
           ) : (
             <>
               <TitleText text={title} centered={centered} />
-              {canSwitch && <IconSelector size={17} stroke={2.5} className="ml-[3px] shrink-0 text-[#4e4e4e]" />}
+              {canSwitch && <IconSelector size={17} stroke={2.5} className="ml-[3px] shrink-0 text-(--db-label-secondary)" />}
             </>
           )}
         </button>
       </div>
       <div className="flex shrink-0 items-center justify-end gap-[10px]">
         {editDone ? (
-          <button onClick={editDone} aria-label="Done customizing" className="flex size-11 items-center justify-center rounded-full bg-[#8f55e5] text-white shadow-[0_6px_16px_rgba(143,85,229,0.4),0_2px_4px_rgba(0,0,0,0.12)] active:opacity-85">
+          <button onClick={editDone} aria-label="Done customizing" className="flex size-11 items-center justify-center rounded-full bg-(--db-action-primary) text-(--db-content-on-primary) shadow-[0_6px_16px_rgba(143,85,229,0.4),0_2px_4px_rgba(0,0,0,0.12)] active:opacity-85">
             <IconCheck size={24} stroke={2.5} />
           </button>
         ) : (<>
         {/* Like iOS: every action beside the bell shares ONE glass container. Buttons are 36pt on an 8pt gap, so icons sit 44pt apart (the Figma 18pt gap read wide for a group). */}
         {(actions || showClock || !hideBell) && (
-        <LiquidGlass mode="small" radius={999} className="flex h-11 items-center justify-center gap-2 px-1">
+        <IosGlass size="small" radius={999} className="flex h-11 items-center justify-center gap-2 px-1">
           {actions}
           {/* The time clock up here (owners and managers on a phone, everyone on a tablet): the clock icon, with the green dot while clocked in. */}
           {showClock && (
             <button onClick={onClock} aria-haspopup="dialog" className="flex size-9 items-center justify-center rounded-full active:opacity-60" aria-label="Time clock">
               <span className="relative size-6">
                 <img src="/phone/clock-stroke.svg" alt="" className="size-6" />
-                {clockActive && <span aria-hidden className="absolute -right-[3px] -top-[3px] size-[9px] rounded-full bg-[#34c759] ring-[1.5px] ring-white" />}
+                {clockActive && <span aria-hidden className={cn(TOOLBAR_DOT, "bg-(--db-green-500)")} />}
               </span>
             </button>
           )}
-          {!hideBell && <BellButton unread={unread} onClick={onBell} />}
-        </LiquidGlass>
+          {!hideBell && <BellButton ref={bellRef} unread={unread} onClick={onBell} />}
+        </IosGlass>
         )}
         </>)}
         {!editDone && !hideProfile && (
-          <LiquidGlass mode="small" radius={999} className="flex size-11 items-center justify-center">
+          <IosGlass size="small" radius={999} className="flex size-11 items-center justify-center">
             <button onClick={onProfile} aria-label="Profile and settings" aria-haspopup="dialog" data-anno="profile" className="size-[42px] rounded-full">
               {wire ? <Initials name={ANON.name} size={42} tint={SELF_TINT} /> : <img src="/phone/avatar.jpg" alt="" className="size-full rounded-full object-cover" />}
             </button>
-          </LiquidGlass>
+          </IosGlass>
         )}
       </div>
     </div>
@@ -359,8 +414,17 @@ function ScreenScroll({
   top,
   className,
   fade = true,
+  backdrop,
+  scrollToTop,
   children,
 }: {
+  /** A counter: each time it moves on, the scroller glides back to the top (a repeat tap on its tab). */
+  scrollToTop?: number
+  /**
+   * Drawn behind the scroller, not in it (Home's gradient). It scrolls away with the page but never follows a pull past
+   * the top, whether the prototype's rubber band or the browser's own: only the content stretches.
+   */
+  backdrop?: ReactNode
   locationId: string
   onScroll: ScrollHandler
   top: number
@@ -371,13 +435,27 @@ function ScreenScroll({
 }) {
   // Room for the floating tab bar and clock accessory on a phone; an iPad has neither.
   const tablet = useViewStore((s) => s.device === "tablet")
-  return (
+  const back = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
+  const lastTopSignal = useRef(scrollToTop)
+  useEffect(() => {
+    if (scrollToTop === lastTopSignal.current) return
+    lastTopSignal.current = scrollToTop
+    box.current?.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })
+  }, [scrollToTop, reduced])
+  const scroller = (
     <motion.div
+      ref={box}
       key={locationId}
       initial={fade ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2 }}
-      onScroll={onScroll}
+      onScroll={(e) => {
+        // Follows scrolling down only: an overscroll at the top (negative scrollTop on iOS) leaves it in place.
+        if (back.current) back.current.style.translate = `0 ${-Math.max(0, e.currentTarget.scrollTop)}px`
+        onScroll(e)
+      }}
       className={cn(
         "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 absolute inset-0 flex flex-col overflow-y-auto px-4",
         className,
@@ -389,6 +467,15 @@ function ScreenScroll({
     >
       {children}
     </motion.div>
+  )
+  if (!backdrop) return scroller
+  return (
+    <>
+      <div ref={back} key={`${locationId}:backdrop`} aria-hidden className="pointer-events-none absolute inset-x-0 top-0">
+        {backdrop}
+      </div>
+      {scroller}
+    </>
   )
 }
 
@@ -427,11 +514,11 @@ function StatusWidget({ scope }: { scope: Location[] }) {
         <Card className="overflow-hidden p-4 tracking-[-0.43px]">
           <div className="flex items-end justify-between">
             <div>
-              <p className="text-[17px] font-bold leading-[normal] text-black">Status</p>
+              <p className="type-body-large-emphasized text-(--db-label-vibrant-primary)">Status</p>
               <Bar w={64} h={10} className="mt-[5px]" />
             </div>
-            <span aria-hidden className="flex h-8 w-[131px] items-center justify-around rounded-full bg-[#767680]/[0.12] px-2">
-              {[0, 1, 2].map((i) => <span key={i} className={cn("size-4 rounded-full", i === 0 ? "bg-[#b9b8c1]" : "bg-[#dedde4]")} />)}
+            <span aria-hidden className="flex h-8 w-[131px] items-center justify-around rounded-full bg-(--db-fill-tertiary) px-2">
+              {[0, 1, 2].map((i) => <span key={i} className={cn("size-4 rounded-full", i === 0 ? "bg-(--db-label-tertiary)" : "bg-(--db-fill-primary)")} />)}
             </span>
           </div>
           <div aria-hidden className="mt-4 flex gap-2 overflow-hidden">
@@ -439,8 +526,8 @@ function StatusWidget({ scope }: { scope: Location[] }) {
               <div key={i} className="flex w-12 shrink-0 flex-col items-center gap-3">
                 <Bar w={i === 0 ? 30 : 22} h={14} />
                 <div className="flex flex-col items-center gap-[6px]">
-                  <Bar w={26} h={14} className="bg-[#c9c8d1]" />
-                  <Bar w={20} h={10} className="bg-[#ebebf0]" />
+                  <Bar w={26} h={14} className="bg-(--db-fill-primary)" />
+                  <Bar w={20} h={10} className="bg-(--db-fill-tertiary)" />
                 </div>
               </div>
             ))}
@@ -459,13 +546,13 @@ function StatusWidget({ scope }: { scope: Location[] }) {
     <div data-anno="status">
     <Card className="overflow-hidden p-4">
       <div className="flex items-end justify-between">
-        <div className="tracking-[-0.43px] text-black">
-          <p className="text-[17px] font-bold leading-[normal]">Status</p>
-          <p className="text-[13px] font-[510] leading-[normal]">{current.label}</p>
+        <div className="tracking-[-0.43px] text-(--db-label-vibrant-primary)">
+          <p className="type-body-large-emphasized">Status</p>
+          <p className="type-body-small">{current.label}</p>
         </div>
         <div
           role="tablist"
-          className="relative flex h-8 w-[131px] items-center gap-1 rounded-full bg-[#767680]/[0.12] p-[2px]"
+          className="relative flex h-8 w-[131px] items-center gap-1 rounded-full bg-(--db-fill-tertiary) p-[2px]"
         >
           {SEGMENTS.map(({ id, Icon, label }) => {
             const active = seg === id
@@ -476,13 +563,13 @@ function StatusWidget({ scope }: { scope: Location[] }) {
                 aria-selected={active}
                 aria-label={label}
                 onClick={() => setSeg(id)}
-                className="relative flex h-7 flex-1 items-center justify-center rounded-full text-[#2c2935]"
+                className="relative flex h-7 flex-1 items-center justify-center rounded-full text-(--db-label-vibrant-primary)"
               >
                 {active && (
                   <motion.span
                     layoutId="seg"
                     transition={SPRING_FAST.snappy}
-                    className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)]"
+                    className="absolute inset-0 rounded-full bg-(--db-segmented-selected) shadow-[0_2px_10px_rgba(0,0,0,0.06)]"
                   />
                 )}
                 <Icon size={16} stroke={2.25} className="relative" />
@@ -494,13 +581,13 @@ function StatusWidget({ scope }: { scope: Location[] }) {
       <div className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 mt-3 flex gap-2 overflow-x-auto px-4">
         {HOUR_LABELS.map((h, i) => (
           <div key={i} className="flex w-12 shrink-0 flex-col items-center gap-3 tracking-[-0.43px]">
-            <div className="flex items-baseline gap-px font-[590] text-black">
-              <span className="text-[17px]">{h}</span>
-              {i > 0 && <span className="text-[13px]">PM</span>}
+            <div className="flex items-baseline gap-px font-[590] text-(--db-label-vibrant-primary)">
+              <span className="type-body-large">{h}</span>
+              {i > 0 && <span className="type-body-small">PM</span>}
             </div>
             <div className="flex flex-col items-center gap-px">
-              <span className="text-[17px] font-[590] leading-[22px] text-black">{current.fmt(data.actual[i])}</span>
-              <span className="text-[13px] leading-[18px] text-[#9a9a9a]">{current.fmt(data.planned[i])}</span>
+              <span className="type-body-large-emphasized text-(--db-label-vibrant-primary)">{current.fmt(data.actual[i])}</span>
+              <span className="type-body-small text-(--db-label-secondary)">{current.fmt(data.planned[i])}</span>
             </div>
           </div>
         ))}
@@ -513,13 +600,13 @@ function StatusWidget({ scope }: { scope: Location[] }) {
 /** The big page title: fades out as the page scrolls, while the toolbar's copy fades in (the iOS large-title behaviour). */
 function LargeTitle({ scrollY, children }: { scrollY: MotionValue<number>; children: ReactNode }) {
   const opacity = useTransform(scrollY, [0, 50], [1, 0])
-  return <motion.h1 style={{ opacity }} className="text-[28px] font-[590] leading-[34px] tracking-[-0.43px] text-black">{children}</motion.h1>
+  return <motion.h1 style={{ opacity }} className="type-headline-medium text-(--db-label-vibrant-primary)">{children}</motion.h1>
 }
 
 function ToolbarTitle({ scrollY, children }: { scrollY: MotionValue<number>; children: ReactNode }) {
   const opacity = useTransform(scrollY, [30, 70], [0, 1])
   return (
-    <motion.h2 style={{ opacity }} className="flex h-11 items-center justify-center px-16 text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-[#1a1a1a]">
+    <motion.h2 style={{ opacity }} className="flex h-11 items-center justify-center px-16 type-body-large-emphasized text-(--db-label-vibrant-primary)">
       <span className="truncate">{children}</span>
     </motion.h2>
   )
@@ -529,33 +616,40 @@ function ToolbarTitle({ scrollY, children }: { scrollY: MotionValue<number>; chi
  * One location's own view, opened from the overview: the same dashboard, for just that location. It grows out of the
  * row or header that was tapped (a container transform) and the X shrinks it back into it.
  */
-function LocationView({ loc, from, clone, employee, onClosed }: { loc: Location; from: Box; clone: ReactNode; employee: boolean; onClosed: () => void }) {
+function LocationView({ loc, from, clone, matches, employee, onClosed, onOpenShifts }: { loc: Location; from: Box; clone: ReactNode; /** Set when it opens from a Locations card: the card's pieces match-cut into the header. */ matches?: Record<string, Rect>; employee: boolean; onClosed: () => void; /** Its Shifts card opens that location's schedule. */ onOpenShifts: (l: Location) => void }) {
   const locName = useLocName()
+  const wire = useStructure()
   const noop = useCallback(() => {}, [])
   return (
     <ExpandSurface
       from={from}
       clone={clone}
-      cardClass="bg-white"
-      pageClass="bg-[#f3f2f6]"
+      radius={matches ? 34 : undefined}
+      matches={matches}
+      renderMatch={(key) => <LocationHeroPiece loc={loc} piece={key} />}
+      resize={["bars"]}
+      cardClass="bg-(--db-bg-grouped-secondary)"
+      pageClass="bg-(--db-bg-grouped-primary)"
       onClosed={onClosed}
       // Like a large title: the name in the toolbar fades in as the big one scrolls away.
       frostedToolbar
+      // Home's gradient with the color taken out: the same wash, without competing with the page's data colors.
+      backdrop={<HomeGradient gray />}
       toolbar={(scrollY) => <ToolbarTitle scrollY={scrollY}>{locName(loc)}</ToolbarTitle>}
       button={(close) => (
-        <LiquidGlass mode="small" radius={999} className="flex size-11 items-center justify-center">
-          <button onClick={close} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+        <IosGlass size="small" radius={999} className="flex size-11 items-center justify-center">
+          <button onClick={close} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
             <IconX size={24} stroke={2} />
           </button>
-        </LiquidGlass>
+        </IosGlass>
       )}
     >
       {(scrollY) => (
         <ScopeContext.Provider value={[loc]}>
           <OpenLocationContext.Provider value={null}>
-            <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4 px-4" style={{ paddingTop: "calc(var(--safe-top) + 62px)", paddingBottom: "calc(var(--safe-bottom) + 32px)" }}>
-              <LargeTitle scrollY={scrollY}>{locName(loc)}</LargeTitle>
-              {employee ? <EmployeeDashboard bare loc={loc} onScroll={noop} onOpenPage={noop} /> : <ManagerDashboard bare loc={loc} onScroll={noop} onOpenPage={noop} />}
+            <div className="relative mx-auto flex w-full max-w-[640px] flex-col gap-4 px-4" style={{ paddingTop: "calc(var(--safe-top) + 62px)", paddingBottom: "calc(var(--safe-bottom) + 32px)" }}>
+              {wire ? <LargeTitle scrollY={scrollY}>{locName(loc)}</LargeTitle> : <LocationHero loc={loc} scrollY={scrollY} />}
+              {employee ? <EmployeeDashboard bare loc={loc} onScroll={noop} onOpenPage={noop} /> : <ManagerDashboard bare loc={loc} onScroll={noop} onOpenPage={noop} onOpenShifts={() => onOpenShifts(loc)} />}
             </div>
           </OpenLocationContext.Provider>
         </ScopeContext.Provider>
@@ -565,137 +659,667 @@ function LocationView({ loc, from, clone, employee, onClosed }: { loc: Location;
 }
 
 /**
- * The overview's breakdown of the hero number: the biggest few locations by sales, each with its labor share, and a tap
- * into that location. Only on the overview of several locations (a single location has nothing to break down).
+ * The location page's header: the Locations card grown up. Its name, its address, and the week's snapshot across the
+ * page (the card's sales and change fade out with the card instead of flying here). Line heights keep the card's proportions, so the card's text scales into this exactly.
  */
-function LocationBreakdown({ scope }: { scope: Location[] }) {
+function LocationHero({ loc, scrollY }: { loc: Location; scrollY: MotionValue<number> }) {
+  // The name hands over to the toolbar's title as the page scrolls, like a large title.
+  const nameOpacity = useTransform(scrollY, [0, 50], [1, 0])
+  return (
+    <header data-stagger className="flex flex-col gap-4 pb-2">
+      <div className="flex flex-col items-start gap-1">
+        <motion.span data-match-to="name" className="block" style={{ opacity: nameOpacity }}>
+          <LocationHeroPiece loc={loc} piece="name" />
+        </motion.span>
+        <motion.p className="type-body-large text-(--db-label-secondary)" style={{ opacity: nameOpacity }}>
+          {loc.address}
+        </motion.p>
+      </div>
+      {loc.noPos ? <WhoIsHere loc={loc} /> : <WeekSnapshot loc={loc} />}
+    </header>
+  )
+}
+
+/**
+ * One piece of the location header, also what flies there from the card. Sizes are the card's times its ratio
+ * (name ×28/13, sales ×40/21, change ×14/11), line heights included, so scaling one into the other never jumps.
+ */
+function LocationHeroPiece({ loc, piece }: { loc: Location; piece: string }) {
+  const up = loc.salesChange >= 0
+  const now = useNowHours()
+  // Without a POS the same pieces carry the headcount and who's late instead of sales and its change.
+  if (loc.noPos && (piece === "money" || piece === "change")) {
+    const { here, late } = whoIsHere(loc, now)
+    if (piece === "money") return <span className="block whitespace-nowrap text-[40px] font-bold leading-[53.33px] tracking-[-0.86px] text-(--db-label-vibrant-primary)">{here.length} here</span>
+    return <span className={cn("block whitespace-nowrap rounded-full px-[7.64px] py-[3.82px] text-[14px] font-semibold leading-[17.82px] tracking-[-0.55px]", presenceTone(late.length, here.length))}>{presenceLabel(late.length, here.length)}</span>
+  }
+  switch (piece) {
+    case "name":
+      return <span className="block whitespace-nowrap text-[28px] font-bold leading-[34.46px] tracking-[-0.93px] text-(--db-label-vibrant-primary)">{shortLocationName(loc)}</span>
+    case "money":
+      return <span className="block whitespace-nowrap text-[40px] font-bold leading-[53.33px] tracking-[-0.86px] text-(--db-label-vibrant-primary)">{money(loc.sales)}</span>
+    case "change":
+      return (
+        <span className={cn("block whitespace-nowrap rounded-full px-[7.64px] py-[3.82px] text-[14px] font-semibold leading-[17.82px] tracking-[-0.55px]", up ? "bg-(--ios-good-soft) text-(--ios-good-ink)" : "bg-(--ios-bad-soft) text-(--ios-bad-ink)")}>
+          {up ? "+" : "−"}
+          {Math.abs(loc.salesChange).toFixed(1)}%
+        </span>
+      )
+    case "bars":
+      return <PaceBar l={loc} />
+    default:
+      return null
+  }
+}
+
+type LocationSort = "sales" | "change" | "labor" | "name"
+const LOCATION_SORTS: { id: LocationSort; label: string }[] = [
+  { id: "sales", label: "Sales" },
+  { id: "change", label: "Change" },
+  { id: "labor", label: "Labor" },
+  { id: "name", label: "Name" },
+]
+/** Today's change against the same day last week, as a signed percent ("+4.2%", "−2.5%"). */
+const signedPct = (c: number) => `${c >= 0 ? "+" : "−"}${Math.abs(c).toFixed(1)}%`
+
+/**
+ * All Locations, opened from the carousel's title. Built for owners with three locations or eighty: a hero that sums
+ * today up across all of them, then the list, searchable (the toolbar's search button) and sortable.
+ */
+function LocationsPage({ scope, searching, onStopSearch }: { scope: Location[]; /** The toolbar's search button is on: a field at the top filters the list. */ searching: boolean; onStopSearch: () => void }) {
+  const now = useNowHours()
   const open = useContext(OpenLocationContext)
   const wire = useStructure()
   const locName = useLocName()
+  const [query, setQuery] = useState("")
+  const [sort, setSort] = useState<LocationSort>("sales")
+  const [menu, setMenu] = useState<HTMLElement | null>(null)
   if (!open || scope.length < 2) return null
-  const top = [...scope].sort((a, b) => b.sales - a.sales).slice(0, 4)
+  const q = query.trim().toLowerCase()
+  const matches = q ? scope.filter((l) => [l.name, shortLocationName(l), l.address].some((t) => t.toLowerCase().includes(q))) : scope
+  const byName = (a: Location, b: Location) => shortLocationName(a).localeCompare(shortLocationName(b))
+  // Locations without a POS have no sales to sort by: they follow the rest, by name.
+  const metric: Record<LocationSort, ((l: Location) => number) | null> = {
+    sales: (l) => -l.sales,
+    // Biggest drop first: the one to look at.
+    change: (l) => l.salesChange,
+    labor: (l) => -l.laborPct,
+    name: null,
+  }
+  const key = metric[sort]
+  const rows = [...matches].sort((a, b) => (key ? Number(!!a.noPos) - Number(!!b.noPos) || (a.noPos ? byName(a, b) : key(a) - key(b)) : byName(a, b)))
+  const sortLabel = LOCATION_SORTS.find((s) => s.id === sort)!.label
   return (
-    <section data-anno="location-breakdown">
-      <SectionHeader>Locations</SectionHeader>
-      <Card className="overflow-hidden">
-        {top.map((l, i) => {
-          // What the row shows: also what its location's view grows out of.
-          const body = (
-            <span className="flex w-full items-center gap-3 px-4 py-3 text-left tracking-[-0.43px]">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[17px] leading-[22px] text-black">{wire ? locName(l) : shortLocationName(l)}</span>
-                {wire ? (
-                  <Bar w="45%" h={10} className="mt-[6px]" />
-                ) : (
-                  <span className="flex items-center gap-[6px] text-[13px] leading-[18px] text-[#7f7f7f]">
-                    <span aria-hidden className="size-[7px] rounded-full" style={{ backgroundColor: l.laborPct < 15 ? "#12a53b" : "#d0161f" }} />
-                    {l.laborPct}% labor
+    <section data-anno="location-breakdown" className="flex flex-col gap-4 pb-6">
+      <AnimatePresence initial={false}>
+        {searching && (
+          <motion.div key="search" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: DURATION.normal, ease: EASE.apple }} className="-mb-4 overflow-hidden">
+            <div className="pb-4">
+              <LocationSearch value={query} onChange={setQuery} onCancel={() => { setQuery(""); onStopSearch() }} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {!q && <LocationsHero scope={scope} />}
+      <div className="flex flex-col">
+        <div className="flex min-h-11 items-end justify-between px-1 pb-1">
+          <h2 className="pb-1 type-title-large text-(--ios-label)">{q ? `${rows.length} ${rows.length === 1 ? "Match" : "Matches"}` : `${scope.length} Locations`}</h2>
+          <button aria-label={`Sort by ${sortLabel}`} aria-haspopup="menu" onClick={(e) => setMenu(e.currentTarget)} className="-mr-2 flex h-11 items-center gap-1 px-2 type-body-medium-emphasized text-(--db-label-secondary)">
+            {sortLabel}
+            <UpDownChevron />
+          </button>
+        </div>
+        <ContextMenu anchor={menu} items={LOCATION_SORTS.map((s) => ({ id: s.id, label: s.label }))} selectedId={sort} onSelect={(id) => setSort(id as LocationSort)} onClose={() => setMenu(null)} />
+        {rows.length === 0 ? (
+          <p className="px-1 py-6 text-center type-body-large text-(--db-label-secondary)">No locations match “{query.trim()}”</p>
+        ) : (
+          <Card className="overflow-hidden">
+            {rows.map((l, i) => {
+              const up = l.salesChange >= 0
+              const here = l.noPos ? whoIsHere(l, now) : null
+              // What the row shows: also what its location's view grows out of.
+              const body = (
+                <span className="flex w-full items-center gap-3 px-4 py-3 text-left tracking-[-0.43px]">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate type-body-large-emphasized text-(--db-label-vibrant-primary)">{wire ? locName(l) : shortLocationName(l)}</span>
+                    {wire ? <Bar w="45%" h={10} className="mt-[6px]" /> : <span className="block truncate type-body-medium text-(--db-label-secondary)">{here ? presenceLabel(here.late.length, here.here.length) : `${l.laborPct}% labor`}</span>}
                   </span>
-                )}
-              </span>
-              {wire ? <Bar w={44} h={12} /> : <span className="shrink-0 text-[17px] font-[590] leading-[22px] text-black">{money(l.sales)}</span>}
-              <IconChevronRight size={16} stroke={2.5} className="shrink-0 text-[#c7c7cc]" />
-            </span>
-          )
-          return (
-            <button key={l.id} onClick={(e) => open(l, e.currentTarget, body)} className={cn("block w-full active:bg-black/[0.04]", i > 0 && "border-t border-black/[0.07]")}>
-              {body}
-            </button>
-          )
-        })}
-      </Card>
+                  {wire ? (
+                    <Bar w={44} h={12} />
+                  ) : here ? (
+                    <span className="shrink-0 type-body-large-emphasized text-(--db-label-vibrant-primary)">{here.here.length} here</span>
+                  ) : (
+                    <span className="flex shrink-0 flex-col items-end">
+                      <span className="type-body-large-emphasized tabular-nums text-(--db-label-vibrant-primary)">{money(l.sales)}</span>
+                      <span className={cn("type-body-medium tabular-nums", up ? "text-(--ios-good-ink)" : "text-(--ios-bad-ink)")}>{signedPct(l.salesChange)}</span>
+                    </span>
+                  )}
+                </span>
+              )
+              return (
+                <button key={l.id} onClick={(e) => open(l, e.currentTarget, body)} className={cn("block w-full active:bg-(--db-fill-tertiary)", i > 0 && "border-t border-(--db-divider-non-opaque)")}>
+                  {body}
+                </button>
+              )
+            })}
+          </Card>
+        )}
+      </div>
     </section>
   )
 }
 
-function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onEdit }: { loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** Customize the dashboard: an Edit button at the top right of the page. */ onEdit?: () => void }) {
-  const wire = useStructure()
-  const scope = useScope()
-  const { editing } = useContext(DashboardEditContext)
-  const all = scope.length > 1
-  const sales = scope.reduce((n, l) => n + l.sales, 0)
-  const on = scope.reduce((n, l) => n + l.team.filter((m) => m.status === "on").length, 0)
-  const hero = (
-    <>
-      {onEdit && !editing && (
-        <div className="-mb-3 flex justify-end">
-          <button onClick={onEdit} data-anno="home-edit" className="-mr-2 flex h-9 items-center rounded-full px-2 text-[17px] font-[510] tracking-[-0.43px] text-[#8f55e5] active:opacity-60">
-            Edit
+/** The search field the toolbar's search button opens, with Cancel to close it. */
+function LocationSearch({ value, onChange, onCancel }: { value: string; onChange: (v: string) => void; onCancel: () => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Squircle as="label" cornerRadius={999} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-(--db-fill-tertiary) pl-3 pr-1 has-focus-visible:inset-ring-2 has-focus-visible:inset-ring-ring">
+        <IconSearch size={20} stroke={1.75} className="shrink-0 text-(--db-label-secondary)" />
+        <input
+          autoFocus
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => e.stopPropagation()}
+          placeholder="Search locations"
+          aria-label="Search locations"
+          className="min-w-0 flex-1 bg-transparent type-body-large text-(--db-label-vibrant-primary) outline-none placeholder:text-(--db-label-vibrant-tertiary)"
+        />
+        {value && (
+          <button onClick={() => onChange("")} aria-label="Clear search" className="flex size-9 shrink-0 items-center justify-center text-(--db-label-secondary)">
+            <IconX size={18} stroke={2} />
           </button>
+        )}
+      </Squircle>
+      <button onClick={onCancel} className="h-11 shrink-0 px-1 type-body-large text-(--db-action-primary)">
+        Cancel
+      </button>
+    </div>
+  )
+}
+
+/**
+ * The hero: today's sales across every location with a POS, its change from the same day last week, and how each
+ * location moved, one dot per location on a strip around zero. Dots stay readable at 80 locations, where bars per
+ * location wouldn't. Tap a dot to name it.
+ */
+function LocationsHero({ scope }: { scope: Location[] }) {
+  const wire = useStructure()
+  const [picked, setPicked] = useState<string | null>(null)
+  const withSales = scope.filter((l) => !l.noPos)
+  const total = withSales.reduce((n, l) => n + l.sales, 0)
+  const lastWeek = withSales.reduce((n, l) => n + l.sales / (1 + l.salesChange / 100), 0)
+  const change = lastWeek ? (total / lastWeek - 1) * 100 : 0
+  const labor = total ? withSales.reduce((n, l) => n + (l.sales * l.laborPct) / 100, 0) / total * 100 : 0
+  const up = withSales.filter((l) => l.salesChange >= 0).length
+  const down = withSales.length - up
+  // A symmetric axis, so zero sits in the middle, wide enough for the biggest move (rounded up to 5 points).
+  const span = Math.max(5, Math.ceil(Math.max(...withSales.map((l) => Math.abs(l.salesChange))) / 5) * 5)
+  // Dots that would touch stack upward instead of overlapping.
+  const sorted = [...withSales].sort((a, b) => a.salesChange - b.salesChange)
+  const lanes: number[] = []
+  const placed = sorted.map((l) => {
+    const x = 50 + (l.salesChange / span) * 46
+    let lane = 0
+    while (lanes[lane] !== undefined && x - lanes[lane] < 4.5) lane++
+    lanes[lane] = x
+    return { l, x, lane }
+  })
+  const pick = withSales.find((l) => l.id === picked)
+  if (wire)
+    return (
+      <Card className="flex flex-col gap-3 p-4">
+        <Bar w="30%" h={10} />
+        <Bar w="60%" h={28} />
+        <Bar w="100%" h={40} />
+      </Card>
+    )
+  return (
+    <Card className="flex flex-col p-4">
+      <span className="type-body-medium-emphasized text-(--db-label-secondary)">Sales today</span>
+      <span className="flex items-center gap-2">
+        <span className="type-display-small tabular-nums text-(--db-label-vibrant-primary)">{money(Math.round(total))}</span>
+        <span className={cn("rounded-full px-1.5 py-[3px] type-label-medium", change >= 0 ? "bg-(--ios-good-soft) text-(--ios-good-ink)" : "bg-(--ios-bad-soft) text-(--ios-bad-ink)")}>{signedPct(change)}</span>
+      </span>
+      <span className="type-body-medium text-(--db-label-secondary)">
+        {labor.toFixed(1)}% labor · vs. same day last week
+      </span>
+      <div className="mt-4 border-t border-(--db-divider-non-opaque) pt-3">
+        {/* The readout: counts by default, the tapped location when there is one. */}
+        <div className="flex h-5 items-center justify-between type-body-small text-(--db-label-secondary)">
+          {pick ? (
+            <>
+              <span className="truncate type-body-small-emphasized text-(--db-label-vibrant-primary)">{shortLocationName(pick)}</span>
+              <span className="tabular-nums">{signedPct(pick.salesChange)}</span>
+            </>
+          ) : (
+            <>
+              <span>{down} down</span>
+              <span>{up} up</span>
+            </>
+          )}
+        </div>
+        <div className="relative mt-2" style={{ height: 14 + (lanes.length - 1) * 12 }} onClick={(e) => e.target === e.currentTarget && setPicked(null)}>
+          {/* Zero: the line every location is measured against. */}
+          <span aria-hidden className="absolute inset-y-[-4px] left-1/2 w-px bg-(--db-divider-non-opaque)" />
+          {placed.map(({ l, x, lane }) => {
+            const on = l.id === picked
+            return (
+              <button
+                key={l.id}
+                aria-label={`${shortLocationName(l)}, ${signedPct(l.salesChange)}`}
+                aria-pressed={on}
+                onClick={() => setPicked(on ? null : l.id)}
+                // A 32pt hit area around a 10pt dot.
+                className="absolute flex size-8 -translate-x-1/2 translate-y-1/2 items-center justify-center"
+                style={{ left: `${x}%`, bottom: 7 + lane * 12 }}
+              >
+                <span
+                  className={cn("block rounded-full ring-2 ring-(--db-bg-grouped-secondary) transition-transform duration-200", l.salesChange >= 0 ? "bg-(--ios-good-ink)" : "bg-(--ios-bad-ink)", on ? "size-3.5" : "size-2.5", picked && !on && "opacity-40")}
+                />
+              </button>
+            )
+          })}
+        </div>
+        <div className="mt-2 flex justify-between type-label-small tabular-nums text-(--db-label-tertiary)">
+          <span>−{span}%</span>
+          <span>0</span>
+          <span>+{span}%</span>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+/**
+ * Who's on the clock at a location right now (working or on break), and who's late: scheduled but not clocked in.
+ * The summary for a location without a POS, where there are no sales to lead with.
+ */
+function whoIsHere(loc: Location, now: number) {
+  const { working, late, onBreak } = presence(loc, now)
+  // Late first (the one to act on), then working, then on break.
+  const people = [
+    ...late.map((p) => ({ p, state: "late" as const, note: "Late" })),
+    ...working.map((p) => ({ p, state: "working" as const, note: p.role })),
+    ...onBreak.map((p) => ({ p, state: "break" as const, note: "On break" })),
+  ]
+  return { here: [...working, ...onBreak], late, people }
+}
+const presenceTone = (late: number, here: number) =>
+  late ? "bg-(--ios-bad-soft) text-(--ios-bad-ink)" : here ? "bg-(--ios-good-soft) text-(--ios-good-ink)" : "bg-(--db-fill-tertiary) text-(--db-label-secondary)"
+
+/** A person's avatar. Late: an empty dashed ring with their initials, the gap they leave. On break: dimmed. */
+function PersonFace({ who, state, size }: { who: string; state: "working" | "late" | "break"; size: number }) {
+  if (state === "late")
+    return (
+      <span className="flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-dashed border-(--db-destructive) font-bold leading-none tracking-[-0.4px] text-(--db-destructive)" style={{ width: size, height: size, fontSize: Math.round(size * 0.44) }}>
+        {initialsOf(who)}
+      </span>
+    )
+  return <Avatar name={who} size={size} label="" className={state === "break" ? "opacity-45" : undefined} />
+}
+
+/** The location page's header for a location without a POS: everyone on the clock, each with a first name and what they're doing. */
+function WhoIsHere({ loc }: { loc: Location }) {
+  const now = useNowHours()
+  const { people } = whoIsHere(loc, now)
+  if (!people.length) return <p className="type-body-medium pt-1 text-(--db-label-secondary)">No one is on the clock right now.</p>
+  return (
+    <ul className="grid grid-cols-4 gap-x-2 gap-y-4 pt-1">
+      {people.map(({ p, state, note }) => (
+        <li key={p.who} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+          <PersonFace who={p.who} state={state} size={48} />
+          <span className="flex w-full min-w-0 flex-col">
+            <span className="type-body-small-emphasized truncate text-(--db-label-vibrant-primary)">{p.who.split(" ")[0]}</span>
+            <span className={cn("type-body-small truncate", state === "late" ? "text-(--db-destructive)" : "text-(--db-label-secondary)")}>{note}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The Locations card's version: up to four faces overlapping, then "+N". */
+function FaceStack({ loc }: { loc: Location }) {
+  const now = useNowHours()
+  const { people } = whoIsHere(loc, now)
+  const shown = people.slice(0, 4)
+  const more = people.length - shown.length
+  return (
+    <span className="flex h-[26px] items-center" aria-hidden>
+      {shown.map(({ p, state }, i) => (
+        <span key={p.who} className="relative" style={{ marginLeft: i ? -5 : 0, zIndex: shown.length - i }}>
+          <PersonFace who={p.who} state={state} size={22} />
+        </span>
+      ))}
+      {more > 0 && <span className="ml-1 type-label-small text-(--db-label-secondary)">+{more}</span>}
+    </span>
+  )
+}
+
+/** The Locations card's middle and bottom for a location without a POS: who's here and who's late, then their faces. */
+function PresenceCardBody({ l }: { l: Location }) {
+  const now = useNowHours()
+  const { here, late } = whoIsHere(l, now)
+  return (
+    <>
+      <span className="flex flex-col items-start gap-[2px]">
+        <span data-match="money" className="type-headline-small text-(--db-label-vibrant-primary)">{here.length} here</span>
+        <span data-match="change" className={cn("rounded-full px-1.5 py-[3px] type-label-small", presenceTone(late.length, here.length))}>{presenceLabel(late.length, here.length)}</span>
+      </span>
+      <FaceStack loc={l} />
+    </>
+  )
+}
+
+/**
+ * The week so far as one bar: sales filled in (the sales color, the same at every location) against the whole week's plan, with a tick where
+ * the plan says it should be by today. Fills its box, so the card's bar can grow into the location page's.
+ */
+function PaceBar({ l }: { l: Location }) {
+  const p = weekPace(l)
+  return (
+    <span className="relative block size-full" aria-hidden>
+      <span className="absolute inset-0 overflow-hidden rounded-full bg-(--db-fill-tertiary)">
+        <span className="absolute inset-y-0 left-0 rounded-full bg-(--viz-sales)" style={{ width: `${Math.min(100, (p.sold / p.plan) * 100)}%` }} />
+      </span>
+      <span className="absolute -inset-y-[5px] w-[3px] -translate-x-1/2 rounded-full bg-(--db-label-vibrant-primary)" style={{ left: `${(p.expected / p.plan) * 100}%` }} />
+    </span>
+  )
+}
+
+/** Labor as a share of sales on a 0–25% meter, the target ticked. The Labor widget's fill: its teal under target, hatched peach over. */
+const LABOR_SCALE = 25
+function LaborMeter({ pct }: { pct: number }) {
+  return (
+    <span className="relative block h-1.5 w-full" aria-hidden>
+      <span className="absolute inset-0 overflow-hidden rounded-full bg-(--db-fill-tertiary)">
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (pct / LABOR_SCALE) * 100)}%`, ...barFill({ pct }) }} />
+      </span>
+      <span className="absolute -inset-y-[5px] w-[3px] -translate-x-1/2 rounded-full bg-(--db-label-vibrant-primary)" style={{ left: `${(LABOR_TARGET / LABOR_SCALE) * 100}%` }} />
+    </span>
+  )
+}
+
+/**
+ * The location page's snapshot of the week, two questions side by side: is it on pace for the plan, and is labor in
+ * line for those sales. The pace bar is what the card's bar grows into.
+ */
+function WeekSnapshot({ loc }: { loc: Location }) {
+  const p = weekPace(loc)
+  const over = p.laborPct > LABOR_TARGET
+  return (
+    <div className="grid grid-cols-2 gap-6 pt-1">
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="type-body-medium text-(--db-label-secondary)">Sales This Week</span>
+        <span className="type-title-medium text-(--db-label-vibrant-primary)">{money(p.sold)}</span>
+        <span data-match-to="bars" className="my-2.5 block h-1.5 w-full">
+          <LocationHeroPiece loc={loc} piece="bars" />
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="type-body-medium text-(--db-label-secondary)">Labor</span>
+        <span className="type-title-medium text-(--db-label-vibrant-primary)">{p.laborPct}%</span>
+        <span className="my-2.5 block">
+          <LaborMeter pct={p.laborPct} />
+        </span>
+        <span className={cn("type-body-medium", over ? "text-(--ios-bad-ink)" : "text-(--db-label-secondary)")}>
+          {over ? "Over" : "Under"} {LABOR_TARGET}% target
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The overview's Locations carousel (Figma 400:35264): one glass card per location with today's sales, the change on
+ * the same day last week, and the week so far. A card opens its location; the title opens the full list.
+ */
+function LocationCarousel({ scope, onOpenAll }: { scope: Location[]; onOpenAll?: () => void }) {
+  const open = useContext(OpenLocationContext)
+  const wire = useStructure()
+  const locName = useLocName()
+  if (!open || scope.length < 2) return null
+  // Locations with sales first, by sales; then the ones without a POS, by name.
+  const sorted = [...scope].sort((a, b) => Number(!!a.noPos) - Number(!!b.noPos) || (a.noPos ? shortLocationName(a).localeCompare(shortLocationName(b)) : b.sales - a.sales))
+  return (
+    <section data-anno="location-carousel" className="flex flex-col">
+      <HomeSectionTitle onClick={onOpenAll} className="relative z-10">
+        Locations
+      </HomeSectionTitle>
+      <Carousel label="Locations">
+        {sorted.map((l) => {
+          const up = l.salesChange >= 0
+          const body = (
+            <span className="flex h-full w-full flex-col items-start justify-between p-4 text-left">
+              {wire ? (
+                <>
+                  <Bar w="60%" h={10} />
+                  <Bar w="70%" h={20} />
+                  <Bar w="100%" h={44} />
+                </>
+              ) : (
+                <>
+                  {/* data-match: each piece grows into the location page's header (LocationHeroPiece). */}
+                  <span data-match="name" className="max-w-full truncate type-body-small-emphasized text-(--db-label-vibrant-primary)">{shortLocationName(l)}</span>
+                  {l.noPos ? (
+                    <PresenceCardBody l={l} />
+                  ) : (
+                    <>
+                    <span className="flex flex-col items-start gap-[2px]">
+                      <span data-match="money" className="type-headline-small text-(--db-label-vibrant-primary)">{money(l.sales)}</span>
+                      <span data-match="change" className={cn("rounded-full px-1.5 py-[3px] type-label-small", up ? "bg-(--ios-good-soft) text-(--ios-good-ink)" : "bg-(--ios-bad-soft) text-(--ios-bad-ink)")}>
+                        {up ? "+" : "−"}
+                        {Math.abs(l.salesChange).toFixed(1)}%
+                      </span>
+                    </span>
+                    <span data-match="bars" className="mb-1 block h-1 w-full">
+                      <PaceBar l={l} />
+                    </span>
+                    </>
+                  )}
+                </>
+              )}
+            </span>
+          )
+          return (
+            <IosGlass key={l.id} size="medium" lift="rest" radius={34} className="h-[163px] w-[158px]">
+              <button aria-label={l.noPos ? locName(l) : `${locName(l)}, ${money(l.sales)}`} onClick={(e) => open(l, e.currentTarget, body)} className="block size-full active:opacity-70">
+                {body}
+              </button>
+            </IosGlass>
+          )
+        })}
+      </Carousel>
+    </section>
+  )
+}
+
+/**
+ * A home section of suggestion cards, stacked: a title, one line under it, and a button. Ideas from the Assistant and
+ * Get more from Homebase are both built from it. `good` colors a line green (it saves money).
+ */
+function SuggestionSection({ title, items, wire }: { title: string; items: { id: string; title: string; detail: string; good?: boolean; action: string }[]; wire: boolean }) {
+  return (
+    <section>
+      <HomeSectionTitle>{title}</HomeSectionTitle>
+      {wire ? (
+        <WireList rows={3} avatar={false} trailing />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {items.map((item) => (
+            <Card key={item.id} className="flex flex-col items-start gap-1 p-4">
+              <p className="type-body-large-emphasized text-(--ios-content-primary)">{item.title}</p>
+              <p className={cn("type-body-medium", item.good ? "text-(--ios-good)" : "text-(--ios-label-secondary)")}>{item.detail}</p>
+              <button className="mt-3 flex h-10 items-center rounded-full bg-(--ios-fill) px-4 type-title-small text-(--ios-content-primary) transition-transform duration-150 ease-out active:scale-[0.97]">
+                {item.action}
+              </button>
+            </Card>
+          ))}
         </div>
       )}
-      <DashboardWidget id="sales">
-        <div className="flex flex-col items-center gap-1 py-3 tracking-[-0.43px]">
-          {wire ? <Bar w={150} h={34} className="mb-1 self-start" /> : <p className="w-full text-[41px] font-[590] leading-[normal] text-black">{money(sales)}</p>}
-          <p className="w-full text-[18px] font-[510] leading-[normal] text-[#939393]">Total sales</p>
-        </div>
+    </section>
+  )
+}
 
-        {wire ? (
-          <BarLines />
-        ) : (
-          <p className="py-3 text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-black text-balance">
-            {all ? `${on} people are clocked in right now.` : loc.managerMessage}
-          </p>
-        )}
-      </DashboardWidget>
+
+/**
+ * Get more from Homebase, the last thing on every home. Switched on and off from beside the phone; it opens and closes
+ * its height so the page above never jumps.
+ */
+function GetMore({ items, inGap }: { items: GetMoreItem[]; /** The page spaces its sections with a flex gap: take it back so closing leaves no gap behind. */ inGap?: boolean }) {
+  const wire = useStructure()
+  const on = useGetMoreStore((s) => s.on)
+  const reduced = useReducedMotion()
+  return (
+    <AnimatePresence initial={false}>
+      {on && (
+        <motion.div
+          key="get-more"
+          className={cn("overflow-hidden", inGap && "-mt-4")}
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={reduced ? { duration: 0 } : { height: { duration: DURATION.normal, ease: EASE.easeInOut }, opacity: { duration: DURATION.fast, ease: EASE.apple } }}
+        >
+          <div className="pt-4">
+            <GetMoreCards items={items} wire={wire} />
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts, onOpenMyShifts, onOpenMyShiftsPage, onOpenInbox, onOpenNote, inboxChatOpen, onMessage }: { /** The Schedule card's message button: a conversation with someone who's late. */ onMessage?: (p: ScheduledShift) => void; /** An Inbox chat is covering Home: changes it caused wait to play until it closes. */ inboxChatOpen?: boolean; /** The header's "things need your review" link. */ onOpenInbox?: () => void; /** An update opens its Inbox note. */ onOpenNote?: (t: InboxTarget) => void; /** The Shifts card opens today's timeline. */ onOpenShifts?: () => void; /** Your own Next Shift card opens the Shifts tab. */ onOpenMyShifts?: () => void; /** Your own Shifts card opens My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** Customize the dashboard: an Edit button at the top right of the page. */ onEdit?: () => void }) {
+  const homeTop = useScrollTopStore((s) => s.home)
+  const wire = useStructure()
+  const scope = useScope()
+  const all = scope.length > 1
+  // The Shifts card is for one location: the OAM home, and a location opened from the overview.
+  const userType = useUserTypeStore((s) => s.type)
+  const oam = userType === "oam"
+  const schedule = oam || bare
+  // Both Schedule and Manager Log show: group them under Today.
+  const today = schedule && !all
+  // A location opened from the multi-location overview (`bare`) shows only its own lists: no greeting header, Status
+  // or My Week. Those belong to Home.
+  const hero = (
+    <>
+      {/* The Edit button that opened Customize Dashboard is off the page for now; `onEdit` and the editing mode stay for when it returns. */}
+      {!bare && <HomeHeader header={all ? MULTI_HEADER : loc.header.manager} persona={all ? "multi" : "manager"} onOpenInbox={onOpenInbox} />}
+
+      {/* Quick actions, an experiment on both manager homes. Manager Log lives here on the OAM home instead of as a card.
+          Find Cover, Add Shift, Payroll and Hire have no page yet. */}
+      {!bare && (
+        <QuickActions
+          className=""
+          actions={
+            all
+              ? [
+                  { label: "Add Shift", Icon: IconCalendarPlus },
+                  { label: "Payroll", Icon: IconCashBanknoteFilled },
+                  { label: "Hire", Icon: IconUserPlus },
+                ]
+              : [
+                  { label: "Manager Log", Icon: IconBookFilled, onClick: () => onOpenPage("log") },
+                  { label: "Find Cover", Icon: IconUserSearch },
+                  { label: "Run Payroll", Icon: IconCashBanknoteFilled },
+                ]
+          }
+        />
+      )}
 
       <DashboardWidget id="locations" skip={scope.length < 2}>
-        <LocationBreakdown scope={scope} />
+        <LocationCarousel scope={scope} onOpenAll={() => onOpenPage("locations")} />
       </DashboardWidget>
 
-      <DashboardWidget id="status">
+      {/* Not on the multi-location home (the Locations carousel leads it), in a location view, or on the OAM home. */}
+      <DashboardWidget id="status" skip={bare || all || oam}>
         <StatusWidget scope={scope} />
       </DashboardWidget>
+
+      {/* Updates (Figma 405:39946): the OAM home only, not the multi-location home or a location opened from it. */}
+      {/* -16: Updates carries the gap after it, so it can fold the gap away with its last update. */}
+      <DashboardWidget id="updates" skip={!oam || bare} className="-mb-4">
+        <UpdatesStack loc={loc} onOpen={onOpenNote} onOpenInbox={onOpenInbox} onMessage={onMessage} />
+      </DashboardWidget>
+
+      {/* Schedule, Labor Percentage and Manager Log sit together under Today (the OAM home, a location view). */}
+      {today ? (
+        <section data-stagger-children>
+          <HomeSectionTitle>Today</HomeSectionTitle>
+          <div data-stagger-children className="flex flex-col gap-4">
+            <DashboardWidget id="shifts">
+              <ShiftsCard loc={loc} onOpen={onOpenShifts} onMessage={onMessage} noStats={bare && loc.noPos} />
+            </DashboardWidget>
+            {/* This week's labor so far, on the data card template. The OAM home only, for now. */}
+            <DashboardWidget id="labor" skip={!oam || bare}>
+              <LaborCard loc={loc} onOpen={() => onOpenPage("labor")} />
+            </DashboardWidget>
+            {/* The team's morale as a group, Vitals style. The OAM home only, for now. */}
+            <DashboardWidget id="team" skip={!oam || bare}>
+              <TeamHealthCard loc={loc} onOpen={() => onOpenPage("team")} />
+            </DashboardWidget>
+            {/* On the OAM home Manager Log is a quick action instead. */}
+            <DashboardWidget id="log" skip={oam && !bare}>
+              <ManagerLogWidget scope={scope} onOpen={() => onOpenPage("log")} />
+            </DashboardWidget>
+          </div>
+        </section>
+      ) : (
+        <DashboardWidget id="shifts" skip={!schedule}>
+          <ShiftsCard loc={loc} onOpen={onOpenShifts} onMessage={onMessage} noStats={bare && loc.noPos} />
+        </DashboardWidget>
+      )}
     </>
   )
   const rest = (
     <>
-      <DashboardWidget id="week">
-      <section>
-        <SectionHeader>My Week</SectionHeader>
-        {/* Monday to Sunday, with the hours worked running down each day, like the employee home. Across locations the days combine. */}
-        <Card className="py-3">
-          <div className="mx-auto w-[338px] max-w-full">
-            <WeekChart loc={loc} />
-          </div>
-        </Card>
-      </section>
-      </DashboardWidget>
-
-      <DashboardWidget id="review">
-      <section>
-        <SectionHeader>Needs Review</SectionHeader>
-        {/* One list, not one per location: each row says what it is, who it is about, and (with several locations) where. */}
-        {wire ? <WireList rows={3} avatar={false} trailing /> : <ListCard
-          rows={scope.flatMap((l) => l.review.map((r, i) => ({ key: `${l.id}:${r.title}${i}`, title: r.title, sub: r.detail, detail: all ? shortLocationName(l) : "" })))}
-          empty={
-            <>
-              <IconCheck size={20} stroke={3} className="rounded-full bg-[#999] p-[3px] text-white" />
-              <span className="text-[17px] leading-6">All caught up</span>
-            </>
-          }
-        />}
-      </section>
-      </DashboardWidget>
-
-      <DashboardWidget id="tasks">
+      {/* Task Manager and Manager Log lead, above the Assistant's ideas. One location at a time: not the multi-location home.
+          Task Manager is off the OAM home too: it lives in the shift flow now. */}
+      <DashboardWidget id="tasks" skip={all || oam}>
         <TaskManagerWidget scope={scope} onOpen={() => onOpenPage("tasks")} />
       </DashboardWidget>
 
-      <DashboardWidget id="log">
+      <DashboardWidget id="log" skip={all || today}>
         <ManagerLogWidget scope={scope} onOpen={() => onOpenPage("log")} />
       </DashboardWidget>
 
-      <DashboardWidget id="events">
+      {/* -16: Ideas carries the gap after it, so it can fold the gap away with its last idea. */}
+      <DashboardWidget id="ideas" skip={bare} className={wire ? undefined : "-mb-4"}>
+        {wire ? <SuggestionSection title="For You" items={[]} wire /> : <AssistantIdeas ideas={all ? MULTI_ASSISTANT_IDEAS : ASSISTANT_IDEAS} location={all ? "each location" : shortLocationName(loc)} onOpen={onOpenNote} hold={inboxChatOpen} />}
+      </DashboardWidget>
+
+      {/* My Week is off the manager homes for now. Needs Review is gone from every home and location view. */}
+
+      {/* Events is off the OAM home; a location opened from the overview still has it. */}
+      <DashboardWidget id="events" skip={all || oam}>
         <EventsSection scope={scope} />
       </DashboardWidget>
+
+      {/* Your own pay and shifts, the same three cards as the employee home. Home only, not a location opened from the overview. */}
+      <DashboardWidget id="mine" skip={bare}>
+        <section>
+          {/* The signed-in person's own pay and shifts, not the store's. */}
+          <HomeSectionTitle>Your Work</HomeSectionTitle>
+          <div className="flex gap-4">
+            <EarningsCard scope={scope} onOpen={() => onOpenPage("earnings")} />
+            <NextShiftCard scope={scope} onOpen={onOpenMyShifts} />
+          </div>
+          <MonthShiftsCard scope={scope} onOpen={onOpenMyShiftsPage} />
+        </section>
+      </DashboardWidget>
+
+      {/* Last on the page: connect the POS, which is about one location. The OAM home (its one location) and a location
+          without a POS opened from the overview; the multi-location home has none of its own. */}
+      {(bare ? loc.noPos : !all) && <GetMore items={[posItem(bare ? shortLocationName(loc) : undefined)]} inGap />}
     </>
   )
   const key = all ? "all" : loc.id
-  if (bare) return <div className="flex flex-col gap-4">{hero}{rest}</div>
+  if (bare) return <div data-stagger-children className="flex flex-col gap-4">{hero}{rest}</div>
   if (split) return <SplitScroll locationId={key} onScroll={onScroll} gap="gap-4" left={hero} right={rest} />
   return (
-    <ScreenScroll locationId={key} onScroll={onScroll} top={152} className="gap-4">
+    <ScreenScroll locationId={key} onScroll={onScroll} top={54} className="gap-4" backdrop={<HomeGradient />} scrollToTop={homeTop}>
       {hero}
       {rest}
     </ScreenScroll>
@@ -706,193 +1330,258 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onEdit }: { 
 // Employee home (Figma 41:20611)
 // ---------------------------------------------------------------------------
 
-const DAYS = ["M", "T", "W", "T", "F", "S", "S"]
-const Y_AXIS = ["10p", "5p", "1p", "8a"]
-/** Axis ticks as [hour, y px] — the labels aren't evenly spaced in hours, so interpolate between them. */
-const TICKS: [number, number][] = [
-  [8, 163],
-  [13, 111],
-  [17, 59],
-  [22, 7],
-]
+// The home Earnings and Next Shift cards (Figma Mobile Mockups 393:53952): two glass cards side by side, 155 tall,
+// 12 / 16 / 16 padding, a 16pt title at the top with the main figure right under it (level across both cards), and
+// the details pinned to the bottom.
+const CARD_TITLE = "flex items-center type-title-medium text-(--db-label-secondary)"
+const SECONDARY_LABEL = "type-body-medium-emphasized text-(--db-label-secondary)"
+/** The card's main figure (the earnings amount, the next shift's day): one size on both cards, so they read as a pair. */
+const CARD_FIGURE = "type-headline-small text-(--db-label-vibrant-primary)"
 
-function yOf(hour: number) {
-  const h = Math.min(Math.max(hour, TICKS[0][0]), TICKS[3][0])
-  for (let i = 0; i < TICKS.length - 1; i++) {
-    const [h0, y0] = TICKS[i]
-    const [h1, y1] = TICKS[i + 1]
-    if (h <= h1) return y0 + ((h - h0) / (h1 - h0)) * (y1 - y0)
-  }
-  return TICKS[3][1]
+function HomeGlassCard({ title, onOpen, action, children }: { title: string; onOpen?: () => void; /** A button at the top right, above the card's own tap target. */ action?: ReactNode; children: ReactNode }) {
+  const wire = useStructure()
+  return (
+    <IosGlass size="medium" lift="rest" radius={26} className="relative min-w-0 flex-1">
+      <div className="flex h-[155px] flex-col px-4 pb-4 pt-3">
+        <button type="button" onClick={onOpen} aria-label={`Open ${title.toLowerCase()}`} className="absolute inset-0 active:bg-(--db-fill-tertiary)" />
+        <p className={cn(CARD_TITLE, "pointer-events-none relative")}>
+          {title}
+        </p>
+        {wire ? (
+          <div className="pointer-events-none relative mt-auto flex flex-col gap-2">
+            <Bar w="60%" h={22} />
+            <Bar w="90%" h={6} />
+          </div>
+        ) : (
+          children
+        )}
+        {action && <div className="absolute right-[10px] top-[9px]">{action}</div>}
+      </div>
+    </IosGlass>
+  )
 }
 
-function WeekChart({ loc }: { loc: Location }) {
-  const wire = useStructure()
-  const all = useScope().length > 1
-  const [selected, setSelected] = useState(loc.employee.todayIndex)
-  // In "all locations" a day is scheduled if it is anywhere.
-  const week = all ? loc.employee.week.map((_, i) => LOCATIONS.map((l) => l.employee.week[i]).find(Boolean) ?? null) : loc.employee.week
-  if (wire) {
-    // Seven days, a bar for when each is worked (one dashed: free), the day marker under it, and the hours down the side.
-    const bars: ([number, number] | "free" | null)[] = [[34, 110], [14, 86], [58, 100], "free", [28, 96], null, [44, 70]]
-    return (
-      <div aria-hidden className="relative flex h-[216px] w-full items-start justify-between">
-        {[7, 59, 111, 163].map((y) => <span key={y} className="absolute left-0 right-[30px]" style={{ top: y, borderTop: "1px dashed #e4e3ea" }} />)}
-        {bars.map((b, i) => (
-          <span key={i} className="relative h-[216px] w-8">
-            {b === "free" && <span className="absolute left-[6px] w-4 rounded-[4px] border border-dashed border-[#cfcfcf]" style={{ top: 44, height: 92 }} />}
-            {Array.isArray(b) && <span className={cn("absolute left-[6px] w-4 rounded-[4px]", i === 2 ? "bg-[#c9c8d1]" : "bg-[#dedde4]")} style={{ top: b[0], height: b[1] }} />}
-            <span className={cn("absolute left-0 top-[184px] size-7 rounded-full", i === 2 ? "bg-[#c9c8d1]" : "bg-[#e7e6ec]")} />
-          </span>
-        ))}
-        <span className="flex h-[170px] w-[21px] flex-col items-end justify-between">
-          {[0, 1, 2, 3].map((i) => <Bar key={i} w={18} h={8} />)}
-        </span>
-      </div>
-    )
-  }
+/** Every digit as a dot when hidden, one for one; everything else stays. */
+const maskDigits = (s: string, hidden: boolean) => (hidden ? s.replace(/\d/g, "•") : s)
+
+function EarningsCard({ scope, onOpen }: { scope: Location[]; onOpen: () => void }) {
+  const [hidden, setHidden] = useResetState(() => false)
+  // Across locations the amounts add up; the payout status is the first location's.
+  const first = scope[0].employee.earnings
+  const total = scope.reduce((n, l) => n + l.employee.earnings.amount, 0)
+  const [dollars, cents] = total.toFixed(2).split(".")
   return (
-    <div className="relative flex h-[216px] w-full items-start justify-between">
-      <img src="/phone/chart-grid.svg" alt="" className="absolute left-0 top-[7px] h-[156px] w-[338px]" />
-      {week.map((here, i) => {
-        const active = selected === i
-        // Scheduled here > scheduled at another location (grey) > free all day (dashed) > nothing.
-        // Scheduled here > scheduled at another location (grey) > free (dashed) > nothing. They can work at several locations.
-        const other = !here ? LOCATIONS.find((l) => l.id !== loc.id && l.employee.week[i])?.employee.week[i] ?? null : null
-        const free = !here && !other ? USER_AVAILABILITY[i] : null
-        const bar = here ?? other ?? free
-        const top = bar ? yOf(bar.end) : 0
-        const height = bar ? yOf(bar.start) - top : 0
-        return (
-          <button
-            key={i}
-            onClick={() => setSelected(i)}
-            aria-label={`Day ${i + 1}`}
-            aria-pressed={active}
-            className="relative h-[216px] w-8"
-          >
-            {bar && (
-              <span
-                className={cn(
-                  "absolute left-[6px] w-4 rounded-[4px]",
-                  free && "border border-dashed border-[#cfcfcf]",
-                )}
-                style={{
-                  top,
-                  height,
-                  backgroundColor: here ? (here.kind === "today" ? PURPLE_600 : PURPLE_200) : other ? "#e1e0e6" : undefined,
-                }}
-              />
-            )}
-            <span
-              className={cn(
-                "absolute left-0 top-[184px] flex size-7 items-center justify-center rounded-full text-[15px] font-[590] leading-[22px] tracking-[-0.43px] transition-colors duration-200",
-                active ? "bg-black text-white" : "bg-black/10 text-[#747182]",
-              )}
-            >
-              {DAYS[i]}
-            </span>
-          </button>
-        )
-      })}
-      <div className="flex h-[170px] w-[21px] flex-col items-end justify-between text-right text-[12px] font-[590] tracking-[-0.43px] text-[#a2a2a2]">
-        {Y_AXIS.map((y) => (
-          <span key={y} className="w-full">{y}</span>
-        ))}
+    <HomeGlassCard
+      title="Earnings"
+      onOpen={onOpen}
+      action={
+        <button
+          type="button"
+          onClick={() => setHidden((h) => !h)}
+          aria-label={hidden ? "Show amount" : "Hide amount"}
+          aria-pressed={hidden}
+          className="flex size-[34px] items-center justify-center rounded-full bg-(--db-fill-tertiary) text-(--db-label-secondary) active:opacity-60"
+        >
+          {/* What a tap does: eye-off hides the amount, eye shows it again. */}
+          <MorphIcon icon={hidden ? ICON_NODES.eye : ICON_NODES.eyeOff} size={20} aria-hidden />
+        </button>
+      }
+    >
+      {/* Hiding morphs each digit into its own dot: the dots always match the amount's length, and the $, comma and
+          point stay where they are. */}
+      <p className="pointer-events-none relative flex items-baseline">
+        <span className="sr-only">{hidden ? "Amount hidden" : `$${Number(dollars).toLocaleString()}.${cents}`}</span>
+        {/* TextMorph drops aria-hidden and splits the text into one span per character, so this wrapper hides it. */}
+        <span aria-hidden className="flex items-baseline">
+          <TextMorph as="span" className={CARD_FIGURE} numbers={false} ease={SPRING_FAST.snappy} respectReducedMotion>
+            {maskDigits("$" + Number(dollars).toLocaleString(), hidden)}
+          </TextMorph>
+          <TextMorph as="span" className="type-body-medium-emphasized text-(--db-label-secondary)" numbers={false} ease={SPRING_FAST.snappy} respectReducedMotion>
+            {maskDigits("." + cents, hidden)}
+          </TextMorph>
+        </span>
+      </p>
+      <div className="pointer-events-none relative mt-auto flex flex-col gap-1 tracking-[-0.43px]">
+        {/* The same type as Next Shift's times over its bar, in the primary color. */}
+        <p className="type-body-medium-emphasized text-(--db-label-vibrant-primary)">{first.status}</p>
+        <div className="h-[6px] overflow-hidden rounded-full bg-(--db-fill-tertiary)">
+          <div className="h-full rounded-full bg-(--viz-earnings)" style={{ width: first.progress * 100 + "%" }} />
+        </div>
+        <p className="type-label-small text-(--db-label-secondary)">{first.payday}</p>
       </div>
+    </HomeGlassCard>
+  )
+}
+
+
+/**
+ * The home Shifts card (Figma Mobile Mockups 400:35402): how many shifts are left this month, and the month as a grid
+ * of dots, Monday first, with a peach dot on each day still to work. Days outside the month leave their cell empty.
+ */
+/** Your shifts this month. Opens My Shifts, growing out of this card, with its calendar flying up to the page's top. */
+function MonthShiftsCard({ scope, onOpen }: { scope: Location[]; /** Gets the card, for the page to grow out of, and its look, which rides along and fades as the page arrives. */ onOpen?: (card: HTMLElement, clone: ReactNode) => void }) {
+  const wire = useStructure()
+  const days = new Set(scope.flatMap((l) => l.employee.monthShifts))
+  // The same count My Shifts opens on: shifts from today onward, across every location in scope.
+  const upcoming = myMonthShifts(scope).filter((s) => s.date >= DEMO_TODAY.getDate()).length
+  return (
+    <Card className="relative mt-4">
+      <button type="button" onClick={(e) => e.currentTarget.parentElement && onOpen?.(e.currentTarget.parentElement, <MonthShiftsBody days={days} upcoming={upcoming} wire={wire} />)} aria-label="Open my shifts" className="absolute inset-0 active:bg-(--db-fill-tertiary)" />
+      <MonthShiftsBody days={days} upcoming={upcoming} wire={wire} live />
+    </Card>
+  )
+}
+
+/** The Shifts card's contents. `live` marks the pieces that fly into My Shifts (data-match); the clone carries none. */
+function MonthShiftsBody({ days, upcoming, wire, live }: { days: Set<number>; upcoming: number; wire: boolean; live?: boolean }) {
+  return (
+    <div className="pointer-events-none relative flex gap-4 px-4 pb-4 pt-3">
+      <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <p className={CARD_TITLE}>Shifts</p>
+        {wire ? (
+          <div className="flex flex-col gap-2">
+            <Bar w={28} h={26} />
+            <Bar w="70%" h={12} />
+          </div>
+        ) : (
+          <div className="flex flex-col whitespace-nowrap">
+            {/* Flies to the page's "Coming up" figure. */}
+            <p data-match={live ? "count" : undefined} className="self-start type-headline-medium text-(--db-label-vibrant-primary)">
+              {upcoming}
+            </p>
+            <p className="type-body-medium-emphasized text-(--db-label-secondary)">in {MONTHS[DEMO_TODAY.getMonth()]}</p>
+          </div>
+        )}
+      </div>
+      <MonthCalendar shiftDays={days} match={live ? "from" : undefined} wire={wire} className="w-[136px] shrink-0" />
     </div>
   )
 }
 
-// [image, left, top, width, height] — the portrait crops from Figma.
-const MATES = [
-  ["/phone/mate-1.jpg", -7.53, -11.22, 47.95, 60.32],
-  ["/phone/mate-2.jpg", -7.53, -11.22, 47.95, 60.32],
-  ["/phone/mate-3.jpg", -3.5, -5.5, 39, 49],
-  ["/phone/mate-4.jpg", -3.5, -5.5, 39, 49],
-] as const
+// 7 -> "7:00 AM"
+function clockTime(h: number) {
+  const hr = Math.floor(h)
+  const min = Math.round((h - hr) * 60)
+  return (hr % 12 || 12) + ":" + String(min).padStart(2, "0") + (hr >= 12 ? " PM" : " AM")
+}
 
-function Shiftmates({ photos, extra }: { photos: number[]; extra: number }) {
+type NextShift = NonNullable<ReturnType<typeof nextShiftCard>>
+
+/** "Lena Walsh" → "Lena W." A single name stays as it is. */
+const firstLastInitial = (name: string) => {
+  const [first, ...rest] = name.trim().split(/\s+/)
+  return rest.length ? `${first} ${rest[rest.length - 1][0]}.` : first
+}
+
+/** Opens the Next Shift sheet (that shift and who you're working with); with nothing scheduled, it does nothing. */
+function NextShiftCard({ scope, onOpen }: { scope: Location[]; onOpen?: (shift: NextShift) => void }) {
+  const now = useNowHours()
+  const shift = nextShiftCard(scope.map((l) => l.id), now)
+  // Filled for the part of today's shift that's passed; a shift on another day hasn't started.
+  const done = shift?.barIsToday ? Math.min(1, Math.max(0, (now - shift.bar.start) / (shift.bar.end - shift.bar.start))) : 0
   return (
-    <div className="absolute left-[13px] top-11 flex items-center">
-      {photos.map((p) => {
-        const [src, l, t, w, h] = MATES[p]
-        return (
-          <span
-            key={p}
-            className="relative -mr-[7px] size-9 shrink-0 overflow-hidden rounded-full border-[1.5px] border-white shadow-[0_2px_20px_rgba(0,0,0,0.1)]"
-          >
-            <img src={src} alt="" className="absolute max-w-none object-cover" style={{ left: l, top: t, width: w, height: h }} />
-          </span>
-        )
-      })}
-      {extra > 0 && (
-        <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-gradient-to-b from-[#bfe8e9] to-[#64c3c4] text-[17px] font-[590] tracking-[-0.43px] shadow-[0_2px_20px_rgba(0,0,0,0.1)]">
-          <span className="mix-blend-overlay text-black">+{extra}</span>
-        </span>
+    <HomeGlassCard title="Next Shift" onOpen={shift ? () => onOpen?.(shift) : undefined}>
+      {shift ? (
+        <>
+          <p className={cn(CARD_FIGURE, "pointer-events-none relative whitespace-nowrap")}>{shift.day}</p>
+          {/* Who you're working with sits where Earnings has its payday line, in the same type, so the two cards' bars
+              sit level. With nobody else on, the line keeps its height. */}
+          <div className="pointer-events-none relative mt-auto flex flex-col gap-1">
+            <div className={cn(SECONDARY_LABEL, "flex justify-between whitespace-nowrap")}>
+              <span>{clockTime(shift.bar.start)}</span>
+              <span>{clockTime(shift.bar.end)}</span>
+            </div>
+            <div className="h-[6px] overflow-hidden rounded-full bg-(--db-fill-tertiary)">
+              <div className="h-full rounded-full bg-(--db-action-primary)" style={{ width: done * 100 + "%" }} />
+            </div>
+            <p className="truncate type-label-small text-(--db-label-secondary)">
+              {shift.with.length ? shift.with.map((r) => firstLastInitial(r.who)).join(", ") : " "}
+            </p>
+          </div>
+        </>
+      ) : (
+        <p className={cn(SECONDARY_LABEL, "pointer-events-none relative")}>Nothing scheduled</p>
       )}
+    </HomeGlassCard>
+  )
+}
+
+type QuickAction = { label: string; Icon: typeof IconCoinFilled; onClick?: () => void }
+
+/**
+ * A row of glass quick actions, icon over label (Figma Mobile Mockups 407:43882): each an equal share of the width,
+ * 8 apart, 56 tall, on medium glass.
+ */
+function QuickActions({ actions, className = "pt-4" }: { actions: QuickAction[]; /** The manager home spaces its sections with a gap, so it passes "". */ className?: string }) {
+  const wire = useStructure()
+  return (
+    <div className={cn("flex gap-2", className)}>
+      {actions.map(({ label, Icon, onClick }) => (
+        <IosGlass key={label} size="medium" lift="rest" radius={999} className="flex-1">
+          <button
+            type="button"
+            onClick={onClick}
+            className="isolate flex h-14 w-full flex-col items-center justify-center gap-[2px] px-1 py-[6px] active:opacity-60"
+          >
+            {wire ? (
+              <>
+                <Bar w={20} h={20} className="my-[2px] rounded-full" />
+                <Bar w={52} h={10} className="my-1" />
+              </>
+            ) : (
+              <>
+                <span className="flex px-[6px] py-[2px] text-(--db-label-vibrant-primary) mix-blend-hard-light">
+                  <Icon size={20} stroke={2} aria-hidden />
+                </span>
+                <span className="w-full truncate text-center type-label-medium text-(--db-label-vibrant-primary) mix-blend-hard-light">{label}</span>
+              </>
+            )}
+          </button>
+        </IosGlass>
+      ))}
     </div>
   )
 }
 
-const cardLabel = "absolute left-[13px] top-[11px] text-[15px] font-[510] leading-[22px] tracking-[-0.43px] text-black"
-
-function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage }: { loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void }) {
-  const e = loc.employee
-  const wire = useStructure()
+function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage, onTimeOff, onOpenNextShift, onOpenMyShiftsPage }: { /** The Shifts card: My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; /** The Next Shift card: a sheet about that one shift. */ onOpenNextShift?: (shift: NextShift) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** The Time off quick action. */ onTimeOff?: () => void }) {
+  const homeTop = useScrollTopStore((s) => s.home)
   const scope = useScope()
   const all = scope.length > 1
   const next = nextShiftAnywhere()
-  // Shiftmates across locations: everyone's faces, and the overflow added up.
-  const mates = all ? { photos: Array.from(new Set(scope.flatMap((l) => l.employee.shiftmates.photos))).slice(0, 4), extra: scope.reduce((n, l) => n + l.employee.shiftmates.extra + l.employee.shiftmates.photos.length, 0) - Math.min(4, new Set(scope.flatMap((l) => l.employee.shiftmates.photos)).size) } : e.shiftmates
-  const hero = (
-    <>
-      <div className="mx-auto w-[338px] max-w-full"><WeekChart loc={loc} /></div>
-
-      {wire ? (
-        <BarLines />
-      ) : (
-        <p className="py-3 text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-black text-balance">
-          {all ? `Good morning!${next ? ` Your next shift is ${next.when} at ${next.loc.name}.` : ""}` : e.greeting}
-        </p>
-      )}
-    </>
-  )
+  // Across locations: the heading of wherever the next shift is.
+  const header = all && next ? next.loc.header.employee : loc.header.employee
+  const hero = <HomeHeader header={header} persona="employee" />
   const rest = (
     <>
-      <div className="flex gap-3 pt-4">
-        <button onClick={() => onOpenPage("earnings")} aria-label="Open earnings" data-anno="earnings" className="flex flex-1 text-left active:opacity-80">
-          <Card className="relative h-28 w-full">
-            <p className={cardLabel}>Earnings</p>
-            {!wire && (
-              <div className="absolute inset-x-[13px] bottom-3 tracking-[-0.43px]">
-                <p className="text-[28px] font-[590] leading-[34px] text-black">{USER_EARNINGS.today.amount}</p>
-                <p className="text-[13px] leading-[16px] text-[#7f7f7f]">{USER_EARNINGS.today.detail}</p>
-              </div>
-            )}
-          </Card>
-        </button>
-        <button onClick={() => onOpenPage("shiftmates")} aria-label="Open shiftmates" data-anno="shiftmates" className="flex flex-1 text-left active:opacity-80">
-          <Card className="relative h-28 w-full">
-            <p className={cardLabel}>Shiftmates</p>
-            {!wire && <Shiftmates photos={mates.photos} extra={mates.extra} />}
-          </Card>
-        </button>
+      <QuickActions
+        actions={[
+          { label: "Get Cash", Icon: IconCoinFilled, onClick: () => onOpenPage("earnings") },
+          { label: "Time off", Icon: IconCalendarPlus, onClick: onTimeOff },
+          // No availability page on Home yet.
+          { label: "Availability", Icon: IconCalendarWeekFilled },
+        ]}
+      />
+      <div className="flex gap-4 pt-4">
+        <EarningsCard scope={scope} onOpen={() => onOpenPage("earnings")} />
+        <NextShiftCard scope={scope} onOpen={onOpenNextShift} />
       </div>
+      <MonthShiftsCard scope={scope} onOpen={onOpenMyShiftsPage} />
+      {/* Banners (Figma 400:35332), some dismissible and some not: the employee Home only for now, not a location view. */}
+      {!bare && <CardCarousel label="Highlights" cards={HOME_BANNERS} className="pt-2" />}
 
       <EventsSection scope={scope} />
 
-      {/* Some employees have access to the manager log. */}
-      <TaskManagerWidget scope={scope} onOpen={() => onOpenPage("tasks")} />
+      {/* Tasks live in My Shift now (the time clock's Today section), and Manager Log is for managers: neither is on the employee home. */}
 
-      <ManagerLogWidget scope={scope} onOpen={() => onOpenPage("log")} />
+      {/* Last on the page. Home only, not a location view. */}
+      {!bare && <GetMore items={GET_MORE_EMPLOYEE} />}
     </>
   )
   const key = all ? "all" : loc.id
-  if (bare) return <div className="flex flex-col">{hero}{rest}</div>
+  if (bare) return <div data-stagger-children className="flex flex-col">{hero}{rest}</div>
   if (split) return <SplitScroll locationId={key} onScroll={onScroll} left={hero} right={rest} />
   return (
-    <ScreenScroll locationId={key} onScroll={onScroll} top={94}>
+    <ScreenScroll locationId={key} onScroll={onScroll} top={54} backdrop={<HomeGradient />} scrollToTop={homeTop}>
       {hero}
       {rest}
     </ScreenScroll>
@@ -900,8 +1589,8 @@ function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage }: { loc: Lo
 }
 
 export function Home() {
-  const platform = useViewStore((s) => s.platform)
-  return platform === "android" ? <AndroidApp /> : <IosHome />
+  useElasticScroll()
+  return <IosHome />
 }
 
 /** The pages the More menu opens as main pages. Placeholders for now: skeletons under the page's own title. */
@@ -943,12 +1632,12 @@ function TeamExtra({ loc }: { loc: Location }) {
 /** My Profile: what the avatar in the More menu opens. Two tabs, Profile and Tax and Bank Information. */
 function MyProfilePage() {
   const [tab, setTab] = useState<"profile" | "tax">("profile")
-  const head = "px-1 pb-2 pt-4 text-[17px] font-[590] tracking-[-0.43px] text-[#141414]"
+  const head = "px-1 pb-2 pt-4 type-body-large-emphasized text-(--db-label-vibrant-primary)"
   return (
     <>
-      <div role="tablist" className="flex rounded-full bg-[#787880]/[0.12] p-[3px]">
+      <div role="tablist" className="flex rounded-full bg-(--db-fill-tertiary) p-[3px]">
         {([["profile", "Profile"], ["tax", "Tax and Bank Information"]] as const).map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("h-9 flex-1 rounded-full px-2 text-[14px] font-[510] tracking-[-0.24px] text-[#141414]", tab === id && "bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]")}>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("h-9 flex-1 rounded-full px-2 type-body-medium text-(--db-label-vibrant-primary)", tab === id && "bg-(--db-segmented-selected) shadow-[0_1px_3px_rgba(0,0,0,0.12)]")}>
             {label}
           </button>
         ))}
@@ -980,18 +1669,18 @@ function MyProfilePage() {
 function SettingsExtraPage() {
   return (
     <>
-      <div className="flex flex-col rounded-[22px] bg-white py-1">
+      <div className="flex flex-col rounded-[22px] bg-(--db-bg-grouped-secondary) py-1">
         {["Locations", "Calendar sync", "Notifications and alerts", "Password and security"].map((label, i) => (
           <div key={label}>
-            {i > 0 && <div aria-hidden className="mx-4 h-px bg-black/[0.08]" />}
-            <button className="flex h-[52px] w-full items-center justify-between px-4 text-left text-[17px] tracking-[-0.43px] text-black active:bg-black/[0.04]">
+            {i > 0 && <div aria-hidden className="mx-4 h-px bg-(--db-divider-non-opaque)" />}
+            <button className="flex h-[52px] w-full items-center justify-between px-4 text-left type-body-large text-(--db-label-vibrant-primary) active:bg-(--db-fill-tertiary)">
               {label}
-              <IconChevronRight size={18} stroke={2.25} className="text-[#c4c4c7]" />
+              <IconChevronRight size={18} stroke={2.25} className="text-(--db-label-tertiary)" />
             </button>
           </div>
         ))}
       </div>
-      <button className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[22px] bg-white text-[17px] font-[510] tracking-[-0.43px] text-[#ff3b30] active:bg-black/[0.04]">Sign out</button>
+      <button className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[22px] bg-(--db-bg-grouped-secondary) type-body-large text-(--db-destructive) active:bg-(--db-fill-tertiary)">Sign out</button>
     </>
   )
 }
@@ -1021,6 +1710,9 @@ function IosHome() {
   const tabs: readonly TabId[] = userType === "employee" ? ["home", "shifts", "money", "chat"] : ["home", "shifts", "time", "chat"]
   const loc = useLocation()
   const [tab, setTab] = useState<TabId>("home")
+  // The Home Shifts card opens today's schedule as its own page.
+  // The one Schedule page, for whichever location opened it (Home's Shifts card or a location view's).
+  const [scheduleLoc, setScheduleLoc] = useState<Location | null>(null)
   // A page opened from the More menu (a main page of its own: the tab bar stays, and More takes that page's icon).
   const [extra, setExtra] = useState<ExtraId | null>(null)
   // iPad: the tab bar becomes Apple's sidebar, and the app's content slides over to make room for it.
@@ -1051,6 +1743,10 @@ function IosHome() {
   const [addOpen, setAddOpen] = useState(false)
   useEffect(() => { setEditing(false) }, [tab, extra])
   const [screen, setScreen] = useState<HTMLDivElement | null>(null)
+  // The Inbox's "..." menu (its anchor while open), its Show user photos toggle, and View Options.
+  const [inboxMoreAnchor, setInboxMoreAnchor] = useState<HTMLElement | null>(null)
+  const [inboxViewOpen, setInboxViewOpen] = useState(false)
+  const inboxPhotos = useInboxViewStore((v) => v.photos)
   const closePlus = useCallback(() => setPlusAnchor(null), [])
   // "Add shift" and "Add event" from the plus menu are bottom sheets.
   const [shiftOpen, setShiftOpen] = useState(false)
@@ -1074,13 +1770,26 @@ function IosHome() {
   // The assistant's past conversations (and the tabs) live in a menu under the app: a menu button, top left, slides the app aside.
   const closeAssistant = useCallback(() => setAssistantOpen(false), [])
   const [requestsOpen, setRequestsOpen] = useState(false)
+  const [bell, setBell] = useState<HTMLButtonElement | null>(null)
+  // The "Try the new Inbox" tip: shown once per load, pointing at the bell.
+  const [inboxTip, setInboxTip] = useResetState(() => true)
   const closeRequests = useCallback(() => setRequestsOpen(false), [])
+  // An inbox row's conversation, pushed over the Inbox.
+  const [inboxChat, setInboxChat] = useState<InboxTarget | null>(null)
+  // Working through what needs you, one task at a time (InboxTasks).
+  const [inboxQueue, setInboxQueue] = useState<{ items: InboxTarget[]; start: number } | null>(null)
+  const closeInboxChat = useCallback(() => setInboxChat(null), [])
   // The bell badge is the number of requests still waiting on a decision.
   const decided = useRequestsStore((s) => s.decided)
   const added = useRequestsStore((s) => s.added)
   const scope = useScope()
   const pending = scope.reduce((n, l) => n + pendingFor(l, decided, added).length, 0)
   const [halfOpen, setHalfOpen] = useState(false)
+  /** The Next Shift sheet, open on the shift the employee home's card showed. */
+  const [nextShift, setNextShift] = useState<NextShift | null>(null)
+  const closeNextShift = useCallback(() => setNextShift(null), [])
+  /** My Shift, ported from the iOS hackathon build: the location it is open for. */
+  const [myShiftLoc, setMyShiftLoc] = useState<Location | null>(null)
   // The location the time clock is for. Home has none, so someone with several locations picks one first (unless they're already clocked in somewhere).
   const [clockLoc, setClockLoc] = useState<Location | null>(null)
   const closeHalf = useCallback(() => setHalfOpen(false), [])
@@ -1089,10 +1798,16 @@ function IosHome() {
   const closeProfile = useCallback(() => setProfileOpen(false), [])
   // The dashboard widgets (manager log, earnings, shiftmates) open full pages above the tab bar.
   const [homePage, setHomePage] = useState<HomePageId | null>(null)
+  const bumpHome = useScrollTopStore((s) => s.bumpHome)
   const closeHomePage = useCallback(() => setHomePage(null), [])
+  // All Locations: its toolbar's search button opens a field at the top of the page.
+  const [locSearch, setLocSearch] = useState(false)
+  useEffect(() => {
+    if (homePage !== "locations") setLocSearch(false)
+  }, [homePage])
   // Home is a fixed overview of every location the person has. One location's own view opens from a row or header on it
   // (or, on iPad, from the sidebar), growing out of what was tapped; the X shrinks it back.
-  const [locOpen, setLocOpen] = useState<{ loc: Location; from: Box; clone: ReactNode } | null>(null)
+  const [locOpen, setLocOpen] = useState<{ loc: Location; from: Box; clone: ReactNode; matches?: Record<string, Rect> } | null>(null)
   const homeScope = multi ? LOCATIONS : [loc]
   const openLocation = useCallback((l: Location, row?: HTMLElement, clone?: ReactNode) => {
     setLocation(l.id)
@@ -1101,8 +1816,29 @@ function IosHome() {
     setTab("home")
     const from = row ? boxOf(row) : null
     // The view fills the content pane, so measure from the pane's edge, not the screen's.
-    if (from) setLocOpen({ loc: l, from: { ...from, left: from.left - paneLeft }, clone: clone ?? <SidebarLocationBody l={l} /> })
+    // A Locations card's pieces match-cut into the page's header; the card's own look (the clone) still sits under them,
+    // so a piece the page has no place for (sales and its change) stays on the card and cross-fades with it.
+    const matches: Record<string, Rect> = {}
+    row?.querySelectorAll<HTMLElement>("[data-match]").forEach((el) => {
+      const r = rectOf(el)
+      if (r) matches[el.dataset.match!] = { ...r, left: r.left - paneLeft }
+    })
+    const matched = Object.keys(matches).length > 0
+    if (from) setLocOpen({ loc: l, from: { ...from, left: from.left - paneLeft }, clone: clone ?? <SidebarLocationBody l={l} />, matches: matched ? matches : undefined })
   }, [setLocation, paneLeft])
+  // My Shifts grows out of the Shifts card, its calendar match-cut to the page's (measured from the pane's edge, as above).
+  const [myShifts, setMyShifts] = useState<{ from: Box; clone: ReactNode; matches?: Record<string, Rect> } | null>(null)
+  const openMyShifts = useCallback((card: HTMLElement, clone: ReactNode) => {
+    const from = boxOf(card)
+    if (!from) return
+    const matches: Record<string, Rect> = {}
+    card.querySelectorAll<HTMLElement>("[data-match]").forEach((el) => {
+      const r = rectOf(el)
+      if (r) matches[el.dataset.match!] = { ...r, left: r.left - paneLeft }
+    })
+    setMyShifts({ from: { ...from, left: from.left - paneLeft }, clone, matches: Object.keys(matches).length ? matches : undefined })
+  }, [paneLeft])
+  const closeMyShifts = useCallback(() => setMyShifts(null), [])
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   // tabBarMinimizeBehavior(.onScrollDown): the tab bar collapses to one icon with the accessory nested beside it as
   // you scroll down, and comes back as you scroll up. Switched OFF: the bar stays fully expanded. Flip to re-enable.
@@ -1134,10 +1870,14 @@ function IosHome() {
   const liveLoc = LOCATIONS.find((l) => clockOf(l).status !== "out") ?? null
   const clockedIn = LOCATIONS.some((l) => clockOf(l).status === "in")
   const sheetClock = useClock(clockLoc ?? loc)
-  const openClock = () => {
-    setClockLoc(multi ? liveLoc : loc)
-    setHalfOpen(true)
+  // Every time clock entry point opens My Shift, for the location the person is clocked in at (or this one).
+  const openClock = () => setMyShiftLoc(multi ? (liveLoc ?? loc) : loc)
+  // The tab bar's time clock, while clocked in somewhere. A pick from its menus is done once My Shift has loaded.
+  const openFromAccessory = (launch: Parameters<ReturnType<typeof useMyShiftStore.getState>["setPendingLaunch"]>[0]) => {
+    useMyShiftStore.getState().setPendingLaunch(launch)
+    openClock()
   }
+  const accessoryLoc = liveLoc && !myShiftLoc && !tablet ? liveLoc : null
 
   // The More menu's items, in the person's own order (Customize, from the gear in the menu's top row).
   const moreOrder = useMoreMenuStore((s) => s.order)
@@ -1203,10 +1943,14 @@ function IosHome() {
           <OpenLocationContext.Provider value={multi ? openLocation : null}>
             {view === "manager" ? (
               <DashboardEditContext.Provider value={{ active: true, editing }}>
-                <ManagerDashboard loc={loc} split={split} onScroll={onScroll} onOpenPage={setHomePage} onEdit={() => setEditing(true)} />
+                <ManagerDashboard loc={loc} split={split} onScroll={onScroll} onOpenPage={setHomePage} onOpenInbox={() => { setInboxTip(false); setRequestsOpen(true) }} onOpenNote={setInboxChat} inboxChatOpen={!!inboxChat} onEdit={() => setEditing(true)} onOpenShifts={() => setScheduleLoc(loc)} onMessage={(p) => {
+                  // A conversation with whoever is late, opened with a nudge already sent.
+                  const first = p.who.split(" ")[0]
+                  setChatOpen({ id: `${loc.id}:late:${p.who}`, kind: "dm", title: p.who, preview: "", time: "", unread: false, l: loc, thread: [{ from: "You", me: true, text: `Hi ${first}, your shift started at ${clockTime(p.start)}. Are you on your way?`, time: "Today " + clockTime(Math.floor(p.start) + 0.25).toLowerCase() }] })
+                }} onOpenMyShifts={() => { setHomePage(null); setLocOpen(null); setExtra(null); setTab("shifts") }} onOpenMyShiftsPage={openMyShifts} />
               </DashboardEditContext.Provider>
             ) : (
-              <EmployeeDashboard loc={loc} split={split} onScroll={onScroll} onOpenPage={setHomePage} />
+              <EmployeeDashboard loc={loc} split={split} onScroll={onScroll} onOpenPage={setHomePage} onTimeOff={() => { setHomePage(null); setLocOpen(null); setExtra("timeoff") }} onOpenNextShift={setNextShift} onOpenMyShiftsPage={openMyShifts} />
             )}
           </OpenLocationContext.Provider>
         </ScopeContext.Provider>
@@ -1243,8 +1987,8 @@ function IosHome() {
         loc={loc}
         editDone={editing ? () => setEditing(false) : undefined}
         unread={pending}
-        // The overview is titled Home, like the other pages are titled for what they are; it has no location switcher.
-        title={extra ? EXTRA_PAGES[extra].label : tab === "home" ? "Home" : undefined}
+        // Home has no title (the greeting says where you are) and no location switcher. "" keeps the location name out too.
+        title={extra ? EXTRA_PAGES[extra].label : tab === "home" ? "" : undefined}
         subtitle={extra && EXTRA_PAGES[extra].scoped ? locTitle : undefined}
         // Home is a fixed overview, so only the other tabs have a switcher.
         canSwitch={extra ? EXTRA_PAGES[extra].scoped : tab !== "home"}
@@ -1258,17 +2002,17 @@ function IosHome() {
         leading={
           editing ? (
             // Customizing: the menu button gives way to the plus that adds widgets.
-            <LiquidGlass mode="small" radius={999} className="flex size-11 shrink-0 items-center justify-center">
-              <button onClick={() => setAddOpen(true)} aria-label="Add widgets" aria-haspopup="dialog" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+            <IosGlass size="small" radius={999} className="flex size-11 shrink-0 items-center justify-center">
+              <button onClick={() => setAddOpen(true)} aria-label="Add widgets" aria-haspopup="dialog" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
                 <IconPlus size={24} stroke={1.75} />
               </button>
-            </LiquidGlass>
+            </IosGlass>
           ) : extra === "profile" || extra === "settings" ? (
-            <LiquidGlass mode="small" radius={999} className="flex size-11 shrink-0 items-center justify-center">
-              <button onClick={() => setExtra(null)} aria-label="Back" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+            <IosGlass size="small" radius={999} className="flex size-11 shrink-0 items-center justify-center">
+              <button onClick={() => setExtra(null)} aria-label="Back" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
                 <IconChevronLeft size={24} stroke={2} />
               </button>
-            </LiquidGlass>
+            </IosGlass>
           ) : tablet ? (
             !sidebarOpen ? <SidebarToggle open={false} onClick={() => setSidebarOpen(true)} /> : undefined
           ) : undefined
@@ -1279,25 +2023,25 @@ function IosHome() {
               aria-label="Add"
               aria-haspopup="menu"
               onClick={(e) => setPlusAnchor(e.currentTarget)}
-              className="flex size-9 items-center justify-center rounded-full text-[#141414]"
+              className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)"
             >
               <IconPlus size={24} stroke={1.75} />
             </button>
           ) : tab === "time" ? (
-            <button aria-label="Add time entry" onClick={() => setTimeCardOpen(true)} className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+            <button aria-label="Add time entry" onClick={() => setTimeCardOpen(true)} className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
               <IconPlus size={24} stroke={1.75} />
             </button>
           ) : tab === "chat" ? (
             <>
-              <button aria-label="New message" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+              <button aria-label="New message" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
                 <IconPlus size={24} stroke={1.75} />
               </button>
-              <button aria-label="Search messages" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+              <button aria-label="Search messages" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
                 <IconSearch size={24} stroke={1.75} />
               </button>
             </>
           ) : undefined
-        } onBell={() => setRequestsOpen(true)} onTitle={() => setMenuOpen((o) => !o)} onProfile={() => openProfile("account")} />
+        } bellRef={setBell} onBell={() => { setInboxTip(false); setRequestsOpen(true) }} onTitle={() => setMenuOpen((o) => !o)} onProfile={() => openProfile("account")} />
       {tablet && (
         <LocationMenu
           open={!!sidebarLocEl}
@@ -1309,18 +2053,63 @@ function IosHome() {
         />
       )}
       <LocationMenu open={menuOpen} onClose={closeMenu} onAddLocation={multi ? undefined : () => {}} />
-      {locOpen && <LocationView key={locOpen.loc.id} loc={locOpen.loc} from={locOpen.from} clone={locOpen.clone} employee={view === "employee"} onClosed={() => setLocOpen(null)} />}
+      {myShifts && <MyShiftsView scope={homeScope} from={myShifts.from} clone={myShifts.clone} matches={myShifts.matches} onClosed={closeMyShifts} />}
+      {locOpen && <LocationView key={locOpen.loc.id} loc={locOpen.loc} from={locOpen.from} clone={locOpen.clone} matches={locOpen.matches} employee={view === "employee"} onClosed={() => setLocOpen(null)} onOpenShifts={setScheduleLoc} />}
       <AnimatePresence>
         {chatOpen && (
           <FullPage key={chatOpen.id} title={chatOpen.title} onBack={() => setChatOpen(null)}>
             <ConversationPage m={chatOpen} />
           </FullPage>
         )}
+        {scheduleLoc && (
+          <OverlayRoot.Provider key="schedule" value={screen}>
+            {/* Above an open location view (ExpandSurface, z 31), which can open it too. */}
+            <div className="pointer-events-none absolute inset-0 z-[32] [&>*]:pointer-events-auto">
+              <SchedulePage loc={scheduleLoc} onBack={() => setScheduleLoc(null)} />
+            </div>
+          </OverlayRoot.Provider>
+        )}
+        {requestsOpen && (
+          <FullPage key="inbox" title="Inbox" leadingTitle bg="var(--db-bg-grouped-secondary)" onBack={closeRequests} action={
+              <button onClick={(e) => setInboxMoreAnchor(e.currentTarget)} aria-label="More" aria-haspopup="menu" className="flex size-11 items-center justify-center text-(--ios-label)">
+                <IconDots size={24} stroke={1.75} />
+              </button>
+            } footer={<InboxAskField scope={scope} onOpen={setInboxChat} onFilter={() => setInboxViewOpen(true)} />}>
+            <InboxPage scope={scope} onOpen={setInboxChat} onQueue={(items, start) => setInboxQueue({ items, start })} />
+          </FullPage>
+        )}
+        {inboxQueue && <InboxTasks key="inbox-tasks" items={inboxQueue.items} start={inboxQueue.start} onBack={() => setInboxQueue(null)} />}
+        {inboxChat && (
+          <FullPage key={`inbox-${inboxChat.id}`} fill leadingTitle instant={inboxChat.kind === "ask" && inboxChat.live} bg="var(--ios-page-plain)" title={inboxConvo(inboxChat).title} subtitle={inboxConvo(inboxChat).subtitle} onBack={closeInboxChat}>
+            <InboxChat target={inboxChat} keyboardUp={inboxChat.kind === "ask" && inboxChat.live} />
+          </FullPage>
+        )}
         {homePage && (
-          <FullPage key={homePage} title={HOME_PAGE_TITLES[homePage]} onBack={closeHomePage}>
+          <FullPage
+            key={homePage}
+            title={HOME_PAGE_TITLES[homePage]}
+            onBack={closeHomePage}
+            footer={homePage === "log" ? <ManagerLogSearch /> : undefined}
+            action={
+              homePage === "locations" ? (
+                <button aria-label="Search locations" aria-pressed={locSearch} onClick={() => setLocSearch((on) => !on)} className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
+                  <IconSearch size={22} stroke={2} />
+                </button>
+              ) : undefined
+            }
+          >
+            {/* Menus (the Locations sort) pop over the whole screen, not into Home's layer under this page. */}
+            <OverlayRoot.Provider value={screen}>
             <ScopeContext.Provider value={homeScope}>
-              <HomePage id={homePage} loc={loc} />
+              {homePage === "locations" ? (
+                <OpenLocationContext.Provider value={multi ? openLocation : null}>
+                  <LocationsPage scope={homeScope} searching={locSearch} onStopSearch={() => setLocSearch(false)} />
+                </OpenLocationContext.Provider>
+              ) : (
+                <HomePage id={homePage} loc={loc} />
+              )}
             </ScopeContext.Provider>
+            </OverlayRoot.Provider>
           </FullPage>
         )}
       </AnimatePresence>
@@ -1330,10 +2119,12 @@ function IosHome() {
       </motion.div>
       {!tablet && (
         <TabBar
-          tabs={userType === "oamna" ? tabs : tabs.filter((t) => t !== "time")}
+          tabs={tabs.filter((t) => t !== "time")}
           dots={{ chat: scope.some((l) => l.messages.some((m) => m.unread)) }}
           tab={extra ? null : tab}
           onTab={(t) => {
+            // Home again while on Home's own page: back to the top.
+            if (t === "home" && tab === "home" && !extra && !homePage) bumpHome()
             setExtra(null)
             setTab(t)
             setMinimized(false)
@@ -1356,12 +2147,13 @@ function IosHome() {
               }
             },
           }}
-          onAssistant={userType === "employee" || userType === "oamna" ? undefined : () => { setChatStart(undefined); setChatToken((n) => n + 1); setAssistantOpen(true) }}
+          onAssistant={userType === "employee" ? undefined : () => { setChatStart(undefined); setChatToken((n) => n + 1); setAssistantOpen(true) }}
           minimized={minimized}
           onExpand={() => setMinimized(false)}
-          inlineAccessory={null}
+          inlineAccessory={accessoryLoc && minimized ? <TimeClockAccessory loc={accessoryLoc} inline onOpen={openFromAccessory} menuContainer={screen} className="min-w-0 flex-1" /> : null}
         />
       )}
+      {nextShift && <NextShiftSheet shift={nextShift} onClosed={closeNextShift} />}
       {halfOpen && (
         <HalfSheet
           progress={halfP}
@@ -1375,7 +2167,44 @@ function IosHome() {
           {(close) => clockLoc ? <TimeClockContent loc={clockLoc} close={close} onChangeLocation={multi && sheetClock.status === "out" ? () => setClockLoc(null) : undefined} /> : <ClockLocationStep onPick={setClockLoc} />}
         </HalfSheet>
       )}
-      <div ref={setScreen} className="pointer-events-none absolute inset-0 z-[35]" />
+      <AnimatePresence>
+        {accessoryLoc && !minimized && (
+          <motion.div
+            key="accessory"
+            className="absolute inset-x-[25px] z-20"
+            style={{ bottom: "calc(var(--safe-bottom) + 62px)" }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.3, ease: EASE.apple }}
+          >
+            <TimeClockAccessory loc={accessoryLoc} onOpen={openFromAccessory} menuContainer={screen} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {myShiftLoc && <MyShiftScreen key="my-shift" loc={myShiftLoc} onClose={() => setMyShiftLoc(null)} onChangeLocation={multi ? setMyShiftLoc : undefined} />}
+      </AnimatePresence>
+      <div ref={setScreen} className="pointer-events-none absolute inset-0 z-[45]" />
+      <TipPopover
+        anchor={bell}
+        container={screen}
+        open={inboxTip && tab === "home" && !extra && !homePage && !locOpen && !myShifts && !myShiftLoc && !scheduleLoc && !requestsOpen && !!bell}
+        title="Try the new Inbox"
+        text="Requests, approvals and updates now live in one place."
+        icon={<IconInbox size={34} stroke={1.75} />}
+        action="Open Inbox"
+        onAction={() => { setInboxTip(false); setRequestsOpen(true) }}
+        onClose={() => setInboxTip(false)}
+      />
+      <ContextMenu
+        anchor={inboxMoreAnchor}
+        container={screen}
+        items={[{ id: "photos", label: "Show user photos", checked: inboxPhotos }, { id: "view", label: "View Options" }]}
+        onSelect={(id) => (id === "photos" ? useInboxViewStore.getState().set({ photos: !inboxPhotos }) : setInboxViewOpen(true))}
+        onClose={() => setInboxMoreAnchor(null)}
+      />
+      {inboxViewOpen && <InboxViewSheet onClose={() => setInboxViewOpen(false)} />}
       <ContextMenu
         anchor={plusAnchor}
         container={screen}
@@ -1395,7 +2224,6 @@ function IosHome() {
       {assistantOpen && userType !== "employee" && !tablet && <AssistantSheet loc={loc} onClose={closeAssistant} startWith={chatStart} token={chatToken} />}
       {filterSheet && <TimeFilterSheet key={filterSheet} kind={filterSheet} loc={loc} value={timeFilters[filterSheet]} onApply={(v) => setTimeFilters((f) => ({ ...f, [filterSheet]: v }))} onClose={() => setFilterSheet(null)} />}
       {timeCardOpen && <TimeCardSheet loc={loc} onClose={closeTimeCard} />}
-      {requestsOpen && <RequestsSheet loc={loc} onClose={closeRequests} />}
       {/* Outside the surface that slides aside, so they rise over the whole screen, whether or not the menu is open. */}
       {customizeOpen && !tablet && <CustomizeMenuSheet items={moreItems} onClose={() => setCustomizeOpen(false)} />}
       {profileOpen && !tablet && <ProfileSheet initialPage={profileStart} loc={loc} onClose={closeProfile} />}

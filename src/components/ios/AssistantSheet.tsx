@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { animate, motion, useMotionValue, useTransform } from "motion/react"
 import { IconArrowUp, IconBoltFilled, IconChevronDown, IconDots, IconHistory, IconPlus, IconSearch, IconX } from "@tabler/icons-react"
 import { Keyboard, KEYBOARD_H } from "@/components/ios/Keyboard"
-import { LiquidGlass } from "@/components/ui/liquid-glass"
+import { IosGlass } from "@/components/ios/IosGlass"
 import { cn } from "@/lib/utils"
 import type { Location } from "@/data/locations"
 import { usePersonStore } from "@/store/usePersonStore"
@@ -241,31 +241,31 @@ export function AssistantSheet({ loc, onClose, startWith, token, showHistory = t
           borderTopLeftRadius: 38,
           borderTopRightRadius: 38,
           touchAction: "none",
-          backgroundColor: "rgba(255,255,255,0.9)",
+          backgroundColor: "color-mix(in srgb, var(--db-bg-grouped-secondary-elevated) 90%, transparent)",
           backdropFilter: "blur(24px) saturate(1.6)",
           WebkitBackdropFilter: "blur(24px) saturate(1.6)",
-          boxShadow: "1.25px 0 0 -0.75px #dbdbdb, -1.25px 0 0 -0.75px #dbdbdb, 0 0 0 0.5px #dbdbdb, 0 8px 48px rgba(0,0,0,0.25)",
+          boxShadow: "1.25px 0 0 -0.75px var(--db-divider-opaque), -1.25px 0 0 -0.75px var(--db-divider-opaque), 0 0 0 0.5px var(--db-divider-opaque), 0 8px 48px rgba(0,0,0,0.25)",
         }}
         className="pointer-events-auto absolute flex select-none flex-col overflow-hidden"
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center pt-[6px]">
-          <div className="h-1 w-[60px] rounded-full bg-[#c3c3c6]" />
+          <div className="h-1 w-[60px] rounded-full bg-(--db-fill-primary)" />
         </div>
 
         <div inert={view === "history"} className="absolute inset-0 flex flex-col">
         <div className="relative flex h-auto shrink-0 items-start justify-between px-4 pt-4">
-          <LiquidGlass mode="small" radius={999} className="flex size-11 items-center justify-center">
-            <button onClick={close} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+          <IosGlass size="small" radius={999} className="flex size-11 items-center justify-center">
+            <button onClick={close} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
               <IconX size={22} stroke={2} />
             </button>
-          </LiquidGlass>
+          </IosGlass>
           <h2 className="sr-only">Assistant</h2>
           {showHistory ? (
-            <LiquidGlass mode="small" radius={999} className="flex size-11 items-center justify-center">
-              <button aria-label="Conversations" aria-haspopup="dialog" onClick={openHistory} className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+            <IosGlass size="small" radius={999} className="flex size-11 items-center justify-center">
+              <button aria-label="Conversations" aria-haspopup="dialog" onClick={openHistory} className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
                 <IconHistory size={24} stroke={1.75} />
               </button>
-            </LiquidGlass>
+            </IosGlass>
           ) : (
             <span aria-hidden className="size-11" />
           )}
@@ -281,7 +281,7 @@ export function AssistantSheet({ loc, onClose, startWith, token, showHistory = t
                   <Bar w="55%" h={16} />
                 </div>
               ) : (
-                <h1 className="px-2 text-center text-[22px] font-[590] leading-[28px] tracking-[-0.43px] text-black text-balance">
+                <h1 className="px-2 text-center type-headline-small text-(--db-label-vibrant-primary) text-balance">
                   {`Hi ${first}, let’s tackle today. What’s on your mind?`}
                 </h1>
               )}
@@ -290,9 +290,9 @@ export function AssistantSheet({ loc, onClose, startWith, token, showHistory = t
                   <button
                     key={s}
                     onClick={() => send(s)}
-                    className="flex items-center gap-2 rounded-[16px] bg-[#ebe8ef] px-3 py-2.5 text-left text-[15px] leading-5 tracking-[-0.24px] text-black active:opacity-70"
+                    className="flex items-center gap-2 rounded-[16px] bg-(--db-fill-tertiary) px-3 py-2.5 text-left type-body-medium text-(--db-label-vibrant-primary) active:opacity-70"
                   >
-                    <IconBoltFilled size={18} className="shrink-0 text-[#8f55e5]" />
+                    <IconBoltFilled size={18} className="shrink-0 text-(--db-content-secondary)" />
                     {wire ? <Bar w="75%" h={12} /> : s}
                   </button>
                 ))}
@@ -304,8 +304,8 @@ export function AssistantSheet({ loc, onClose, startWith, token, showHistory = t
                 <p
                   key={i}
                   className={cn(
-                    "max-w-[85%] whitespace-pre-line rounded-[20px] px-4 py-[10px] text-[17px] leading-[22px] tracking-[-0.43px]",
-                    m.role === "user" ? "self-end bg-[#8f55e5] text-white" : "self-start bg-[#ebe8ef] text-black",
+                    "max-w-[85%] whitespace-pre-line rounded-[20px] px-4 py-[10px] type-body-large",
+                    m.role === "user" ? "self-end bg-(--db-action-primary) text-(--db-content-on-primary)" : "self-start bg-(--db-fill-tertiary) text-(--db-label-vibrant-primary)",
                   )}
                 >
                   {m.text}
@@ -316,7 +316,7 @@ export function AssistantSheet({ loc, onClose, startWith, token, showHistory = t
         </div>
 
         <motion.div style={{ paddingBottom: useTransform(kbPad, (v) => v + 20) }} className="shrink-0 px-4 pt-3">
-          <div className="flex h-12 items-center gap-2 rounded-full bg-white pl-5 pr-2 shadow-[0_2px_10px_rgba(0,0,0,0.08),0_0_0_0.5px_rgba(0,0,0,0.05)]">
+          <div className="flex h-12 items-center gap-2 rounded-full bg-(--db-bg-grouped-secondary) pl-5 pr-2 shadow-[0_2px_10px_rgba(0,0,0,0.08),0_0_0_0.5px_rgba(0,0,0,0.05)]">
             <input
               ref={input}
               value={text}
@@ -329,14 +329,14 @@ export function AssistantSheet({ loc, onClose, startWith, token, showHistory = t
               }}
               placeholder="Ask anything…"
               aria-label="Ask anything"
-              className="min-w-0 flex-1 bg-transparent text-[17px] leading-[22px] tracking-[-0.43px] text-black outline-none placeholder:text-[#9a97a6]"
+              className="min-w-0 flex-1 bg-transparent type-body-large text-(--db-label-vibrant-primary) outline-none placeholder:text-(--db-label-vibrant-quaternary)"
             />
             {text ? (
-              <button onClick={() => send(text)} aria-label="Send" className="flex size-8 items-center justify-center rounded-full bg-[#8f55e5] text-white active:opacity-70">
+              <button onClick={() => send(text)} aria-label="Send" className="flex size-8 items-center justify-center rounded-full bg-(--db-action-primary) text-(--db-content-on-primary) active:opacity-70">
                 <IconArrowUp size={20} stroke={2.5} />
               </button>
             ) : (
-              <svg aria-hidden width="26" height="22" viewBox="0 0 26 22" className="mr-2 text-[#7a7790]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <svg aria-hidden width="26" height="22" viewBox="0 0 26 22" className="mr-2 text-(--db-label-secondary)" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M3 9v4M8 5v12M13 2v18M18 6v10M23 9v4" />
               </svg>
             )}
@@ -358,42 +358,42 @@ export function AssistantSheet({ loc, onClose, startWith, token, showHistory = t
           animate={{ y: view === "history" ? 0 : "100%" }}
           transition={SPRING}
           inert={view !== "history"}
-          className="absolute inset-x-0 bottom-0 top-3 flex flex-col overflow-hidden rounded-t-[38px] bg-[#fbfbfc] shadow-[0_-8px_32px_rgba(0,0,0,0.18)]"
+          className="absolute inset-x-0 bottom-0 top-3 flex flex-col overflow-hidden rounded-t-[38px] bg-(--db-bg-grouped-secondary-elevated) shadow-[0_-8px_32px_rgba(0,0,0,0.18)]"
         >
           <div className="relative flex shrink-0 items-start justify-between px-4 pt-4">
-            <LiquidGlass mode="small" radius={999} className="flex size-11 items-center justify-center">
-              <button onClick={backToChat} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+            <IosGlass size="small" radius={999} className="flex size-11 items-center justify-center">
+              <button onClick={backToChat} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
                 <IconChevronDown size={24} stroke={2} />
               </button>
-            </LiquidGlass>
-            <h2 className="pointer-events-none flex h-11 items-center text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-[#1a1a1a]">Conversations</h2>
-            <LiquidGlass mode="small" radius={999} className="flex size-11 items-center justify-center">
+            </IosGlass>
+            <h2 className="pointer-events-none flex h-11 items-center type-body-large-emphasized text-(--db-label-vibrant-primary)">Conversations</h2>
+            <IosGlass size="small" radius={999} className="flex size-11 items-center justify-center">
               <button
                 onClick={() => {
                   setThread([])
                   backToChat()
                 }}
                 aria-label="New conversation"
-                className="flex size-9 items-center justify-center rounded-full text-[#141414]"
+                className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)"
               >
                 <IconPlus size={24} stroke={1.75} />
               </button>
-            </LiquidGlass>
+            </IosGlass>
           </div>
           <div className="shrink-0 px-4 pt-4">
-            <LiquidGlass mode="small" radius={999} className="flex h-11 items-center">
+            <IosGlass size="small" radius={999} className="flex h-11 items-center">
               <label className="flex h-full w-full items-center gap-2 pl-4 pr-4">
-                <IconSearch size={22} stroke={1.75} className="shrink-0 text-[#5a5666]" />
+                <IconSearch size={22} stroke={1.75} className="shrink-0 text-(--db-label-secondary)" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => e.stopPropagation()}
                   placeholder="Search"
                   aria-label="Search conversations"
-                  className="min-w-0 flex-1 bg-transparent text-[17px] leading-[22px] tracking-[-0.43px] text-black outline-none placeholder:text-[#7f7f7f]"
+                  className="min-w-0 flex-1 bg-transparent type-body-large text-(--db-label-vibrant-primary) outline-none placeholder:text-(--db-label-vibrant-quaternary)"
                 />
               </label>
-            </LiquidGlass>
+            </IosGlass>
           </div>
           <div data-scroll className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[
@@ -402,17 +402,17 @@ export function AssistantSheet({ loc, onClose, startWith, token, showHistory = t
             ].map((g) =>
               g.rows.length === 0 ? null : (
                 <div key={g.label}>
-                  <h3 className="px-0 pb-1 pt-5 text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-[#747182]">{g.label}</h3>
+                  <h3 className="px-0 pb-1 pt-5 type-body-large-emphasized text-(--db-label-secondary)">{g.label}</h3>
                   {g.rows.map((c) => (
                     <div key={c.id} className="flex items-center gap-3 tracking-[-0.43px]">
                       <button
                         onClick={() => openConversation(c.title)}
                         className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-3 py-3 text-left active:opacity-60"
                       >
-                        <span className="truncate text-[17px] leading-[22px] text-black">{c.title}</span>
-                        <span className="shrink-0 text-[15px] leading-5 text-[#7f7f7f]">{c.time}</span>
+                        <span className="truncate type-body-large text-(--db-label-vibrant-primary)">{c.title}</span>
+                        <span className="shrink-0 type-body-medium text-(--db-label-secondary)">{c.time}</span>
                       </button>
-                      <button aria-label="More" className="flex size-8 shrink-0 items-center justify-center rounded-full text-[#2c2935] active:opacity-60">
+                      <button aria-label="More" className="flex size-8 shrink-0 items-center justify-center rounded-full text-(--db-label-vibrant-primary) active:opacity-60">
                         <IconDots size={20} />
                       </button>
                     </div>

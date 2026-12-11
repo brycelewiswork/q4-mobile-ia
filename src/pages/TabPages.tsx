@@ -16,10 +16,11 @@ import { useStructure } from "@/store/useViewStore"
 import { useScope } from "@/store/useLocationStore"
 import { ByLocation, LocationHeader } from "@/components/ios/LocationHeader"
 import { Bar, WireCard, WireList } from "@/components/wire/Wire"
+import { Avatar } from "@/components/ios/Avatar"
 
 /** The big title each tab page opens with. */
 export function PageTitle({ children }: { children: string }) {
-  return <h1 className="pb-3 pt-3 text-[34px] font-bold leading-[41px] tracking-[0.4px] text-black">{children}</h1>
+  return <h1 className="pb-3 pt-3 type-display-small text-(--db-label-vibrant-primary)">{children}</h1>
 }
 
 
@@ -35,7 +36,6 @@ const shortName = (n: string) => {
   const [f, ...rest] = n.split(" ")
   return rest.length ? `${f} ${rest[rest.length - 1][0]}.` : f
 }
-const initialsOf = (n: string) => n.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()
 
 /** A day's schedule at a location: the team's shifts (derived from `loc.team`), the user's own, and an open shift on some days. */
 const EXTRA_STAFF = ["Maya T.", "Dario K.", "Priya S.", "Owen B.", "Lena W.", "Sam O.", "Hana P.", "Theo R.", "Nia C.", "Eli M."]
@@ -112,8 +112,8 @@ export function ShiftsPage({ split }: { loc?: Location; /** Two columns (iPad la
           </div>
         ) : (
           <div>
-            <p className="text-[28px] font-[590] leading-[30px] text-black">{`${hours} hrs`}</p>
-            <p className="text-[15px] font-[510] leading-5 text-[#939393]">
+            <p className="type-headline-medium text-(--db-label-vibrant-primary)">{`${hours} hrs`}</p>
+            <p className="type-body-medium text-(--db-label-secondary)">
               {`Covered by ${staffed.length} ${staffed.length === 1 ? "person" : "people"}`}
               {openCount > 0 && ` · ${openCount} open`}
             </p>
@@ -122,7 +122,7 @@ export function ShiftsPage({ split }: { loc?: Location; /** Two columns (iPad la
         <GlassChip onClick={(e) => setMenu(e.currentTarget)}>
           <span className="flex items-center gap-1">
             {FILTERS.find((f) => f.id === filter)!.label}
-            <IconSelector size={14} stroke={2.5} className="text-[#4e4e4e]" />
+            <IconSelector size={14} stroke={2.5} className="text-(--db-label-secondary)" />
           </span>
         </GlassChip>
       </div>
@@ -141,7 +141,7 @@ export function ShiftsPage({ split }: { loc?: Location; /** Two columns (iPad la
         {grouped && <LocationHeader loc={l} className="px-0 pt-1" />}
         <Card className="overflow-hidden">
         {group.length === 0 ? (
-          <p className="p-4 text-[17px] leading-[22px] tracking-[-0.43px] text-[#999]">No shifts</p>
+          <p className="p-4 type-body-large text-(--db-label-secondary)">No shifts</p>
         ) : (
           group.map((r, i) => (
             // The padding is on the outer row and the divider on the inner one, so dividers stop 16px short of both edges.
@@ -150,28 +150,30 @@ export function ShiftsPage({ split }: { loc?: Location; /** Two columns (iPad la
               onClick={split ? () => setSelKey(keyOf(r)) : undefined}
               role={split ? "button" : undefined}
               aria-current={split && chosen === r ? "true" : undefined}
-              className={cn("px-4", split && "cursor-pointer", split && chosen === r && "bg-[#8f55e5]/[0.1]")}
+              className={cn("px-4", split && "cursor-pointer", split && chosen === r && "bg-(--db-action-secondary)")}
             >
-            <div className={cn("flex items-center gap-3 py-3 tracking-[-0.43px]", i > 0 && "border-t border-[#ebebeb]")}>
+            <div className={cn("flex items-center gap-3 py-3 tracking-[-0.43px]", i > 0 && "border-t border-(--db-divider-non-opaque)")}>
               {/* The role's color: a vertical bar down the left of the row. */}
               <span aria-hidden className="w-1 shrink-0 self-stretch rounded-full" style={{ backgroundColor: roleColor(r.role) }} />
               {/* The avatar leads, then the name over the role. */}
               <span className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#ece6fb] text-[15px] font-[590] leading-none text-[#6b3fc4]">
-                  {r.open ? "?" : initialsOf(r.who)}
-                </span>
+                {r.open ? (
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--db-action-secondary) text-[15px] font-[590] leading-none text-(--db-content-secondary)">?</span>
+                ) : (
+                  <Avatar name={r.who} size={40} label="" />
+                )}
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-[17px] font-[590] leading-5 text-black">{r.who}</span>
-                  <span className="-mt-px truncate text-[15px] leading-[18px] text-[#8e8e93]">{r.role}</span>
+                  <span className="truncate type-body-large-emphasized text-(--db-label-vibrant-primary)">{r.who}</span>
+                  <span className="-mt-px truncate type-body-medium text-(--db-label-secondary)">{r.role}</span>
                 </span>
               </span>
               {/* Start in the primary color, end secondary beneath it. */}
-              <span className="flex shrink-0 flex-col items-end text-right text-[15px] leading-5">
-                <span className="text-black">{clock(r.start)}</span>
-                <span className="flex items-center gap-[6px] text-[#8e8e93]">
+              <span className="flex shrink-0 flex-col items-end text-right type-body-medium">
+                <span className="text-(--db-label-vibrant-primary)">{clock(r.start)}</span>
+                <span className="flex items-center gap-[6px] text-(--db-label-secondary)">
                   {/* Long shifts (8h or more) run into overtime: an orange tonal pill to the left of the end time. */}
                   {r.end - r.start >= 8 && (
-                    <span className="rounded-full bg-[rgba(242,153,74,0.2)] px-[6px] py-[1px] text-[11px] font-[590] leading-4 text-[#b8620a]">Overtime</span>
+                    <span className="rounded-full bg-(--db-peach-100) px-[6px] py-[1px] type-label-small text-(--db-peach-700)">Overtime</span>
                   )}
                   {clock(r.end)}
                 </span>
@@ -184,7 +186,7 @@ export function ShiftsPage({ split }: { loc?: Location; /** Two columns (iPad la
         </div>
         )
       ))}
-      {grouped && !wire && rows.length === 0 && <Card className="p-4 text-[17px] leading-[22px] tracking-[-0.43px] text-[#999]">No shifts</Card>}
+      {grouped && !wire && rows.length === 0 && <Card className="p-4 type-body-large text-(--db-label-secondary)">No shifts</Card>}
     </>
   )
   if (!split) return main
@@ -206,9 +208,9 @@ function ShiftDetail({ row: r, loc, date }: { row: Row; loc: Location; date: Dat
   const wire = useStructure()
   const hours = r.end - r.start
   const fact = (label: string, value: string) => (
-    <div className="flex items-center justify-between gap-4 border-t border-[#ebebeb] px-4 py-3 first:border-t-0">
-      <span className="text-[17px] leading-[22px] text-black">{label}</span>
-      <span className="text-[17px] leading-[22px] text-[#8e8e93]">{value}</span>
+    <div className="flex items-center justify-between gap-4 border-t border-(--db-divider-non-opaque) px-4 py-3 first:border-t-0">
+      <span className="type-body-large text-(--db-label-vibrant-primary)">{label}</span>
+      <span className="type-body-large text-(--db-label-secondary)">{value}</span>
     </div>
   )
   if (wire) {
@@ -223,10 +225,10 @@ function ShiftDetail({ row: r, loc, date }: { row: Row; loc: Location; date: Dat
   return (
     <div className="flex flex-col gap-4 tracking-[-0.43px]">
       <div className="flex items-center gap-3 px-1 pt-1">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#ece6fb] text-[20px] font-[590] text-[#6b3fc4]">{r.open ? "?" : initialsOf(r.who)}</span>
+        {r.open ? <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-(--db-action-secondary) text-[20px] font-[590] text-(--db-content-secondary)">?</span> : <Avatar name={r.who} size={56} label="" />}
         <div className="min-w-0">
-          <p className="truncate text-[28px] font-[590] leading-[32px] text-black">{r.who}</p>
-          <p className="flex items-center gap-2 text-[15px] leading-5 text-[#8e8e93]">
+          <p className="truncate type-headline-medium text-(--db-label-vibrant-primary)">{r.who}</p>
+          <p className="flex items-center gap-2 type-body-medium text-(--db-label-secondary)">
             <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: roleColor(r.role) }} />
             {r.role}
           </p>
@@ -239,12 +241,12 @@ function ShiftDetail({ row: r, loc, date }: { row: Row; loc: Location; date: Dat
         {fact("Location", loc.name)}
       </Card>
       <Card className="p-4">
-        <p className="text-[15px] font-[510] leading-5 text-black">Notes</p>
-        <p className="pt-1 text-[15px] leading-5 text-[#8e8e93]">{r.open ? "Nobody is on this shift yet." : "No notes on this shift."}</p>
+        <p className="type-body-medium text-(--db-label-vibrant-primary)">Notes</p>
+        <p className="pt-1 type-body-medium text-(--db-label-secondary)">{r.open ? "Nobody is on this shift yet." : "No notes on this shift."}</p>
       </Card>
       <div className="flex gap-3">
-        <button className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#8f55e5] text-[17px] font-[590] text-white active:opacity-80">{r.open ? "Assign" : "Edit shift"}</button>
-        <button className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#787880]/[0.16] text-[17px] font-[590] text-black active:opacity-80">{r.mine ? "Swap" : "Message"}</button>
+        <button className="flex h-12 flex-1 items-center justify-center rounded-full bg-(--db-action-primary) type-body-large-emphasized text-(--db-content-on-primary) active:opacity-80">{r.open ? "Assign" : "Edit shift"}</button>
+        <button className="flex h-12 flex-1 items-center justify-center rounded-full bg-(--db-fill-tertiary) type-body-large-emphasized text-(--db-label-vibrant-primary) active:opacity-80">{r.mine ? "Swap" : "Message"}</button>
       </div>
     </div>
   )
@@ -320,10 +322,10 @@ export function TimePage({ split, filters, onFilter }: { filters: TimeFilters; o
             aria-expanded={open}
             className="flex items-center justify-between pb-1 text-left tracking-[-0.43px]"
           >
-            <h2 className="text-[15px] font-[590] leading-5 text-[#747182]">
-              Needs review{!wire && <> <span className="text-[#b9b8c1]">{pending.length}</span></>}
+            <h2 className="type-title-small text-(--db-label-secondary)">
+              Needs review{!wire && <> <span className="text-(--db-label-tertiary)">{pending.length}</span></>}
             </h2>
-            <IconChevronUp size={20} stroke={3} className={cn("text-[#747182] transition-transform duration-200", !open && "rotate-180")} />
+            <IconChevronUp size={20} stroke={3} className={cn("text-(--db-label-secondary) transition-transform duration-200", !open && "rotate-180")} />
           </button>
 
           {open && wire && (
@@ -342,40 +344,40 @@ export function TimePage({ split, filters, onFilter }: { filters: TimeFilters; o
           )}
           {open && !wire && (
             <div className="flex flex-col gap-2">
-              {pending.length === 0 && <Card className="p-4 text-[17px] leading-[22px] tracking-[-0.43px] text-[#999]">All caught up</Card>}
+              {pending.length === 0 && <Card className="p-4 type-body-large text-(--db-label-secondary)">All caught up</Card>}
               {pending.map((t, idx) => (
                 <Fragment key={`${t.l.id}:${t.id}`}>
                 {all && (idx === 0 || pending[idx - 1].l.id !== t.l.id) && <LocationHeader loc={t.l} className="px-0" />}
                 <Card className="p-4 tracking-[-0.43px]">
                   <div className="flex items-center gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#ece6fb] text-[17px] font-[590] text-[#6b3fc4]">{initialsOf(t.name)}</span>
+                    <Avatar name={t.name} size={44} label="" />
                     <span className="min-w-0">
-                      <span className="block truncate text-[17px] font-[590] leading-[22px] text-black">{t.name}</span>
-                      <span className="block truncate text-[15px] leading-5 text-[#7f7f7f]">{`${t.role} | ${t.dept}`}</span>
+                      <span className="block truncate type-body-large-emphasized text-(--db-label-vibrant-primary)">{t.name}</span>
+                      <span className="block truncate type-body-medium text-(--db-label-secondary)">{`${t.role} | ${t.dept}`}</span>
                     </span>
                   </div>
                   <div className="flex flex-col gap-2 pl-1 pt-3">
                     <div className="flex items-start gap-3">
-                      <IconClockFilled size={20} className="mt-[1px] shrink-0 text-[#928fa0]" />
+                      <IconClockFilled size={20} className="mt-[1px] shrink-0 text-(--db-label-secondary)" />
                       <span>
-                        <span className="block text-[17px] leading-[22px] text-black">{`${t.start} - ${t.end}`}</span>
-                        <span className="block text-[13px] leading-4 text-[#7f7f7f]">{`Total: ${t.total}`}</span>
+                        <span className="block type-body-large text-(--db-label-vibrant-primary)">{`${t.start} - ${t.end}`}</span>
+                        <span className="block type-body-small text-(--db-label-secondary)">{`Total: ${t.total}`}</span>
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <IconCoffee size={20} className="shrink-0 text-[#928fa0]" />
-                      <span className="text-[17px] leading-[22px] text-black">{t.rest}</span>
+                      <IconCoffee size={20} className="shrink-0 text-(--db-label-secondary)" />
+                      <span className="type-body-large text-(--db-label-vibrant-primary)">{t.rest}</span>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2 pt-3">
                     {t.issues.map((i) => (
-                      <span key={i} className="rounded-full bg-[#fdeaea] px-3 py-[5px] text-[15px] leading-5 text-[#e00000]">{i}</span>
+                      <span key={i} className="rounded-full bg-(--db-destructive-surface-subtle) px-3 py-[5px] type-body-medium text-(--db-destructive)">{i}</span>
                     ))}
                   </div>
-                  <div className="mt-3 border-t border-[#ebebeb] pt-3">
+                  <div className="mt-3 border-t border-(--db-divider-non-opaque) pt-3">
                     <button
                       onClick={() => setResolved((r) => ({ ...r, [`${t.l.id}:${t.id}`]: true }))}
-                      className="h-12 w-full rounded-[14px] border-2 border-[#8f55e5] text-[17px] font-[590] text-[#8f55e5] active:bg-[#8f55e5]/10"
+                      className="h-12 w-full rounded-[14px] border-2 border-(--db-content-secondary) type-body-large-emphasized text-(--db-content-secondary) active:bg-(--db-action-secondary)"
                     >
                       Resolve issues
                     </button>
@@ -425,7 +427,7 @@ function PayPeriod({ scope, date }: { scope: Location[]; date: Date }) {
   const paid = (i: number) => (i % 4 === 3 ? 0 : 18 + ((i * 7) % 23))
   return (
     <div className="tracking-[-0.43px]">
-      <p className="pb-2 text-[15px] font-[590] leading-5 text-[#8f55e5]">{`Pay period: ${rangeLabel(...payPeriodOf(date))}`}</p>
+      <p className="pb-2 type-title-small text-(--db-content-secondary)">{`Pay period: ${rangeLabel(...payPeriodOf(date))}`}</p>
       <ByLocation scope={scope}>
         {(loc) => {
           const p = loc.payroll
@@ -438,8 +440,8 @@ function PayPeriod({ scope, date }: { scope: Location[]; date: Date }) {
             </>
           ) : (
             <>
-              <p className="text-[41px] font-[590] leading-[normal] text-black">{p.hours}</p>
-              <p className="pb-4 text-[15px] font-[510] leading-5 text-[#939393]">Total paid</p>
+              <p className="text-[41px] font-[590] leading-[normal] text-(--db-label-vibrant-primary)">{p.hours}</p>
+              <p className="pb-4 type-body-medium text-(--db-label-secondary)">Total paid</p>
               <Card className="mb-4 overflow-hidden">
                 <ListRow first title="Gross pay" trailing={p.gross} />
                 <ListRow title="Next payday" trailing={p.nextPayday} />
@@ -452,7 +454,7 @@ function PayPeriod({ scope, date }: { scope: Location[]; date: Date }) {
                     leading={<Initials name={m.name} />}
                     title={m.name}
                     subtitle={`Total paid: ${paid(i)} hrs`}
-                    trailing={issues(m.name) ? <span className="text-[15px] text-[#d0161f]">{`${issues(m.name)} issues`}</span> : undefined}
+                    trailing={issues(m.name) ? <span className="type-body-medium text-(--db-destructive)">{`${issues(m.name)} issues`}</span> : undefined}
                   />
                 ))}
               </Card>
@@ -482,9 +484,9 @@ export function MoneyPage(_props: { loc?: Location }) {
   return (
     <>
       <Card className="mt-4 p-4 tracking-[-0.43px]">
-        <p className="text-[15px] leading-5 text-black">This pay period</p>
-        <p className="text-[34px] font-bold leading-[41px] text-black">{USER_EARNINGS.period.amount}</p>
-        <p className="text-[15px] leading-5 text-[#7f7f7f]">{USER_EARNINGS.period.payday}</p>
+        <p className="type-body-medium text-(--db-label-vibrant-primary)">This pay period</p>
+        <p className="type-display-small text-(--db-label-vibrant-primary)">{USER_EARNINGS.period.amount}</p>
+        <p className="type-body-medium text-(--db-label-secondary)">{USER_EARNINGS.period.payday}</p>
       </Card>
       <SectionHeader>Today</SectionHeader>
       <Card className="overflow-hidden">
@@ -505,12 +507,6 @@ export function MoneyPage(_props: { loc?: Location }) {
   )
 }
 
-const TONES = [
-  { bg: "#bfe9c6", fg: "#1f6b2e" },
-  { bg: "#fde3d6", fg: "#c2491d" },
-  { bg: "#e3dcf8", fg: "#5a35b5" },
-  { bg: "#ede4fc", fg: "#7440d1" },
-]
 const MATE_PHOTOS = ["/phone/mate-1.jpg", "/phone/mate-2.jpg", "/phone/mate-3.jpg", "/phone/mate-4.jpg"]
 
 function MessageAvatar({ m }: { m: Message }) {
@@ -518,19 +514,14 @@ function MessageAvatar({ m }: { m: Message }) {
   if (m.kind !== "dm") {
     const Icon = m.kind === "announcement" ? IconSpeakerphone : m.kind === "team" ? IconUsersGroup : IconUsers
     return (
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-[#f1ecfc] text-black">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-(--db-action-secondary) text-(--db-label-vibrant-primary)">
         <Icon size={22} stroke={1.5} />
       </span>
     )
   }
   // The structure cut keeps initials: photos are for the full cut.
   if (m.photo !== undefined && !wire) return <img src={MATE_PHOTOS[m.photo % 4]} alt="" className="size-11 shrink-0 rounded-full object-cover object-top" />
-  const t = TONES[[...m.title].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length]
-  return (
-    <span className="flex size-11 shrink-0 items-center justify-center rounded-full text-[17px] leading-[22px]" style={{ backgroundColor: t.bg, color: t.fg }}>
-      {initialsOf(m.title)}
-    </span>
-  )
+  return <Avatar name={m.title} size={44} label="" />
 }
 
 export type ConvoRow = Message & { l: Location }
@@ -551,7 +542,7 @@ export function ChatPage({ selectedId, onSelect, onOpen }: { loc?: Location; /**
         <GlassChip active={filter === "unread"} onClick={() => toggle("unread")}>
           <span className="flex items-center gap-[6px]">
             Unread
-            <span aria-hidden className="size-2 rounded-full bg-[#8f55e5]" style={filter === "unread" ? { backgroundColor: "#fff" } : undefined} />
+            <span aria-hidden className="size-2 rounded-full bg-(--db-action-brand)" style={filter === "unread" ? { backgroundColor: "#fff" } : undefined} />
           </span>
         </GlassChip>
         <GlassChip active={filter === "threads"} onClick={() => toggle("threads")}>
@@ -563,18 +554,18 @@ export function ChatPage({ selectedId, onSelect, onOpen }: { loc?: Location; /**
           <div key={l.id} className={grouped ? "pb-2" : undefined}>
             {grouped && <LocationHeader loc={l} className="px-0 pt-1" />}
             <Card className="overflow-hidden">
-              {rows.length === 0 && <p className="p-4 text-[17px] leading-[22px] tracking-[-0.43px] text-[#999]">No messages</p>}
+              {rows.length === 0 && <p className="p-4 type-body-large text-(--db-label-secondary)">No messages</p>}
               {rows.map((m, i) => (
-                <button key={m.id} onClick={onSelect ? () => onSelect(m.id) : onOpen ? () => onOpen(m) : undefined} aria-current={selectedId === m.id ? "true" : undefined} className={cn("flex w-full items-center gap-3 pl-4 pr-4 text-left tracking-[-0.43px] active:bg-black/[0.04]", selectedId === m.id && "bg-[#8f55e5]/[0.1]")}>
+                <button key={m.id} onClick={onSelect ? () => onSelect(m.id) : onOpen ? () => onOpen(m) : undefined} aria-current={selectedId === m.id ? "true" : undefined} className={cn("flex w-full items-center gap-3 pl-4 pr-4 text-left tracking-[-0.43px] active:bg-black/[0.04]", selectedId === m.id && "bg-(--db-action-secondary)")}>
                   <MessageAvatar m={m} />
-                  <span className={cn("flex min-w-0 flex-1 flex-col py-3", i > 0 && "border-t border-[#ebebeb]")}>
+                  <span className={cn("flex min-w-0 flex-1 flex-col py-3", i > 0 && "border-t border-(--db-divider-non-opaque)")}>
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-[17px] font-[590] leading-[22px] text-black">{m.title}</span>
-                      <span className="shrink-0 text-[15px] leading-5 text-[#7f7f7f]">{m.time}</span>
+                      <span className="truncate type-body-large-emphasized text-(--db-label-vibrant-primary)">{m.title}</span>
+                      <span className="shrink-0 type-body-medium text-(--db-label-secondary)">{m.time}</span>
                     </span>
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[15px] leading-5 text-[#7f7f7f]">{m.preview}</span>
-                      {m.unread && <span aria-label="Unread" className="size-[10px] shrink-0 rounded-full bg-[#8f55e5]" />}
+                      <span className="truncate type-body-medium text-(--db-label-secondary)">{m.preview}</span>
+                      {m.unread && <span aria-label="Unread" className="size-[10px] shrink-0 rounded-full bg-(--db-action-brand)" />}
                     </span>
                   </span>
                 </button>
@@ -583,7 +574,7 @@ export function ChatPage({ selectedId, onSelect, onOpen }: { loc?: Location; /**
           </div>
         ),
       )}
-      {grouped && groups.every((g) => g.rows.length === 0) && <Card className="p-4 text-[17px] leading-[22px] tracking-[-0.43px] text-[#999]">No messages</Card>}
+      {grouped && groups.every((g) => g.rows.length === 0) && <Card className="p-4 type-body-large text-(--db-label-secondary)">No messages</Card>}
     </>
   )
 }
@@ -591,19 +582,19 @@ export function ChatPage({ selectedId, onSelect, onOpen }: { loc?: Location; /**
 /** One conversation, opened: who it's with, the thread, and the composer. */
 function Conversation({ m }: { m: Message }) {
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-[28px] bg-white tracking-[-0.43px]">
-      <div className="flex shrink-0 items-center gap-3 border-b border-black/[0.07] px-5 py-3">
+    <div className="flex h-full flex-col overflow-hidden rounded-[28px] bg-(--db-bg-grouped-secondary) tracking-[-0.43px]">
+      <div className="flex shrink-0 items-center gap-3 border-b border-(--db-divider-non-opaque) px-5 py-3">
         <MessageAvatar m={m} />
         <div className="min-w-0">
-          <p className="truncate text-[17px] font-[590] leading-[22px] text-black">{m.title}</p>
-          <p className="text-[13px] leading-[18px] text-[#7f7f7f]">{m.kind === "dm" ? "Direct message" : m.kind === "announcement" ? "Announcements" : "Thread"}</p>
+          <p className="truncate type-body-large-emphasized text-(--db-label-vibrant-primary)">{m.title}</p>
+          <p className="type-body-small text-(--db-label-secondary)">{m.kind === "dm" ? "Direct message" : m.kind === "announcement" ? "Announcements" : "Thread"}</p>
         </div>
       </div>
       <div className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex min-h-0 flex-1 flex-col justify-end overflow-y-auto px-5 py-5">
         <ChatThread m={m} />
       </div>
       <div className="shrink-0 px-4 pb-4">
-        <div className="flex h-11 items-center rounded-full border border-black/10 px-4 text-[17px] text-[#a2a2a8]">Message</div>
+        <div className="flex h-11 items-center rounded-full border border-(--db-divider-non-opaque) px-4 type-body-large text-(--db-label-secondary)">Message</div>
       </div>
     </div>
   )
@@ -614,8 +605,8 @@ export function ConversationPage({ m }: { m: Message }) {
   return (
     <div className="flex min-h-full flex-col justify-end pb-3">
       <ChatThread m={m} />
-      <div className="sticky bottom-0 -mx-4 mt-3 bg-gradient-to-t from-[#f3f2f6] from-70% to-transparent px-4 pb-1 pt-3">
-        <div className="flex h-11 items-center rounded-full border border-black/10 bg-white px-4 text-[17px] text-[#a2a2a8]">Message</div>
+      <div className="sticky bottom-0 -mx-4 mt-3 bg-gradient-to-t from-(--db-bg-grouped-primary) from-70% to-transparent px-4 pb-1 pt-3">
+        <div className="flex h-11 items-center rounded-full border border-(--db-divider-non-opaque) bg-(--db-bg-grouped-secondary) px-4 type-body-large text-(--db-label-secondary)">Message</div>
       </div>
     </div>
   )

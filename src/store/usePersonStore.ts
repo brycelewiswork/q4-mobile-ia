@@ -1,5 +1,4 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
 
 /** The signed-in person. Same across locations; edited on the Personal Information page. */
 export type Person = {
@@ -39,8 +38,5 @@ const DEFAULTS: Person = {
 type PersonState = Person & { set: (patch: Partial<Person>) => void }
 
 export const usePersonStore = create<PersonState>()(
-  persist(
     (set) => ({ ...DEFAULTS, set: (patch) => set(patch) }),
-    { name: "q4-person" },
-  ),
 )

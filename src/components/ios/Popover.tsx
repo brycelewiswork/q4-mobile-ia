@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { LiquidGlass } from "@/components/ui/liquid-glass"
+import { IosGlass } from "@/components/ios/IosGlass"
 import { cn } from "@/lib/utils"
 
 /**
@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
  * arrow callout that points at what it's about. `down` puts the arrow under the body
  * (the popover sits above its target), `up` puts it on top, `none` is a plain bubble.
  *
- * The body is real `LiquidGlass` (medium). Don't put it under an element whose opacity
+ * The body is `IosGlass` (medium). Don't put it under an element whose opacity
  * animates — see "Glass: never put it under a fading ancestor" in CLAUDE.md.
  */
 export function Popover({
@@ -29,7 +29,7 @@ export function Popover({
           arrow === "down"
             ? "polygon(0 0, 100% 0, 63% 82%, 50% 100%, 37% 82%)"
             : "polygon(37% 18%, 50% 0, 63% 18%, 100% 100%, 0 100%)",
-        backgroundColor: "rgba(250,250,250,0.78)",
+        backgroundColor: "color-mix(in srgb, var(--db-bg-grouped-secondary-elevated) 78%, transparent)",
         backdropFilter: "blur(10px)",
         WebkitBackdropFilter: "blur(10px)",
       }}
@@ -38,9 +38,9 @@ export function Popover({
   return (
     <div className={cn("flex flex-col items-center", className)}>
       {arrow === "up" && callout}
-      <LiquidGlass mode="medium" radius={22} className="px-[14px] py-[8px]">
+      <IosGlass size="medium" radius={22} className="px-[14px] py-[8px]">
         {children}
-      </LiquidGlass>
+      </IosGlass>
       {arrow === "down" && callout}
     </div>
   )

@@ -7,7 +7,7 @@ export const KEYBOARD_H = 332
 const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
 
 /** A single-color SVG recolored through its alpha. */
-function Glyph({ src, w, h, color = "#2c2935" }: { src: string; w: number; h: number; color?: string }) {
+function Glyph({ src, w, h, color = "var(--db-label-vibrant-primary)" }: { src: string; w: number; h: number; color?: string }) {
   return (
     <span
       aria-hidden
@@ -28,7 +28,7 @@ function Glyph({ src, w, h, color = "#2c2935" }: { src: string; w: number; h: nu
 }
 
 // Figma key: 43pt tall, 8.5pt radius; the three key fills composite to white on the keyboard surface.
-const KEY = "flex h-[43px] min-w-px items-center justify-center overflow-clip rounded-[8.5px] bg-white text-[#2c2935] active:bg-[#dfe2e7]"
+const KEY = "flex h-[43px] min-w-px items-center justify-center overflow-clip rounded-[8.5px] bg-white text-(--db-label-vibrant-primary) active:bg-[#dfe2e7]"
 
 /**
  * The iOS 26 keyboard, portrait. Taps call `onKey`: a character, `"⌫"`, `" "` or `"\n"`.
@@ -78,10 +78,10 @@ export function Keyboard({
       onPointerDown={(e) => e.preventDefault()}
     >
       {/* autocorrection */}
-      <div className="flex h-[25px] w-full shrink-0 items-center gap-[6px] px-[8.5px] text-[18px] leading-[22px] tracking-[-0.43px] text-[#1a1a1a]">
+      <div className="flex h-[25px] w-full shrink-0 items-center gap-[6px] px-[8.5px] text-[18px] leading-[22px] tracking-[-0.43px] text-(--db-label-vibrant-primary)">
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex min-w-px flex-1 items-center">
-            {i > 0 && <span aria-hidden className="mr-[6px] h-[25px] w-px rounded-full bg-[#666]/40" />}
+            {i > 0 && <span aria-hidden className="mr-[6px] h-[25px] w-px rounded-full bg-(--db-label-vibrant-quaternary)/40" />}
             <button
               onPointerDown={(e) => {
                 e.preventDefault()
@@ -125,8 +125,8 @@ export function Keyboard({
       </div>
 
       <div className="flex w-full shrink-0 items-center justify-between px-8 pb-[26px] pt-[23px]">
-        <Glyph src="/phone/kb-emoji.svg" w={26.8} h={26.8} color="#141414" />
-        <Glyph src="/phone/kb-mic.svg" w={17} h={25} color="#141414" />
+        <Glyph src="/phone/kb-emoji.svg" w={26.8} h={26.8} color="var(--db-label-vibrant-primary)" />
+        <Glyph src="/phone/kb-mic.svg" w={17} h={25} color="var(--db-label-vibrant-primary)" />
       </div>
     </div>
   )

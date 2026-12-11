@@ -36,7 +36,7 @@ export function TimeCardSheet({ loc, onClose }: { loc: Location; onClose: () => 
   const worked = Math.max(0, outH - inH - breaks.reduce((n, b) => n + b.len / 60, 0))
   const valid = !!who && !!role
   const addBreak = () => setBreaks((b) => [...b, { start: Math.min(23, inH + 3 + b.length), len: 30 }])
-  const none = <span className="text-[#b9b8c1]">Select</span>
+  const none = <span className="text-(--db-label-tertiary)">Select</span>
 
   const ready = wire || valid
   return (
@@ -55,7 +55,7 @@ export function TimeCardSheet({ loc, onClose }: { loc: Location; onClose: () => 
           <ListRow
             title="Date"
             trailing={
-              <button onClick={open("day")} aria-haspopup="menu" aria-label="Date" className="flex h-9 items-center rounded-full bg-[rgba(120,120,128,0.12)] px-4 text-[17px] leading-[22px] text-[#2c2935] active:opacity-60">
+              <button onClick={open("day")} aria-haspopup="menu" aria-label="Date" className="flex h-9 items-center rounded-full bg-(--db-fill-tertiary) px-4 type-body-large text-(--db-label-vibrant-primary) active:opacity-60">
                 <WireValue w={80}>{shortDate(day)}</WireValue>
               </button>
             }
@@ -69,7 +69,7 @@ export function TimeCardSheet({ loc, onClose }: { loc: Location; onClose: () => 
         <FormHeader
           title={wire ? "Breaks" : `Breaks (${breaks.length})`}
           action={
-            <button onClick={addBreak} aria-label="Add a break" className="-my-1 -mr-1 flex size-8 items-center justify-center text-[#8f55e5] active:opacity-60">
+            <button onClick={addBreak} aria-label="Add a break" className="-my-1 -mr-1 flex size-8 items-center justify-center text-(--db-content-secondary) active:opacity-60">
               <IconPlus size={24} stroke={2} />
             </button>
           }
@@ -83,7 +83,7 @@ export function TimeCardSheet({ loc, onClose }: { loc: Location; onClose: () => 
                 title={`Break ${i + 1}`}
                 subtitle={`${clock(b.start)} – ${clock(b.start + b.len / 60)}`}
                 trailing={
-                  <button aria-label={`Remove break ${i + 1}`} onClick={() => setBreaks((all) => all.filter((_, j) => j !== i))} className="flex size-8 items-center justify-center rounded-full text-[#d0161f] active:opacity-60">
+                  <button aria-label={`Remove break ${i + 1}`} onClick={() => setBreaks((all) => all.filter((_, j) => j !== i))} className="flex size-8 items-center justify-center rounded-full text-(--db-destructive) active:opacity-60">
                     <IconTrash size={20} stroke={1.75} />
                   </button>
                 }
@@ -103,7 +103,7 @@ export function TimeCardSheet({ loc, onClose }: { loc: Location; onClose: () => 
                 wire ? (
                   <Bar w={64} h={12} />
                 ) : (
-                  <input aria-label={l} inputMode="decimal" placeholder="$0.00" className="w-24 bg-transparent text-right text-[17px] leading-[22px] tracking-[-0.43px] text-[#2c2935] outline-none placeholder:text-[#b9b8c1]" />
+                  <input aria-label={l} inputMode="decimal" placeholder="$0.00" className="w-24 bg-transparent text-right type-body-large text-(--db-label-vibrant-primary) outline-none placeholder:text-(--db-label-tertiary)" />
                 )
               }
             />

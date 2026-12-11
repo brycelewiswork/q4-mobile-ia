@@ -9,11 +9,17 @@ export const DASH_WIDGETS = [
   { id: "sales", label: "Total Sales", blurb: "Today's sales at a glance, with a note on how the team is doing." },
   { id: "locations", label: "Locations", blurb: "Sales and labor for each of your locations, with a tap into any one of them." },
   { id: "status", label: "Status", blurb: "Who is on the clock right now, hour by hour, against the plan." },
+  { id: "updates", label: "Updates", blurb: "Payroll, schedule and hiring news, stacked until you open it." },
+  { id: "shifts", label: "Schedule", blurb: "How many people are working, late and on break right now." },
+  { id: "labor", label: "Labor Percentage", blurb: "Labor as a share of sales, week by week, against your target." },
+  { id: "team", label: "Team Health", blurb: "How your team is doing as a group, from call-outs, late clock-ins, shift changes, overtime and message tone." },
+  { id: "ideas", label: "For You", blurb: "Changes to the schedule the Assistant suggests, and what each saves or costs." },
   { id: "week", label: "My Week", blurb: "The hours you work this week, day by day." },
   { id: "review", label: "Needs Review", blurb: "Timesheets and requests that are waiting on your decision." },
   { id: "tasks", label: "Task Manager", blurb: "What is due next on your task list, tagged by location." },
   { id: "log", label: "Manager Log", blurb: "The latest notes in the manager log from across your team." },
   { id: "events", label: "Events", blurb: "Upcoming events at your locations, soonest first." },
+  { id: "mine", label: "My Pay & Shifts", blurb: "Your own earnings, your next shift and the days you work this month." },
 ] as const
 
 type WidgetId = (typeof DASH_WIDGETS)[number]["id"]
@@ -61,7 +67,7 @@ export function DashboardWidget({ id, skip, children, className }: { id: (typeof
               transition={{ type: "spring", stiffness: 500, damping: 28 }}
               onClick={() => hide(id)}
               aria-label={`Remove ${label}`}
-              className="absolute -left-2 -top-2 z-10 flex size-[26px] items-center justify-center rounded-full bg-[#5a5a5f] text-white shadow-[0_2px_6px_rgba(0,0,0,0.25)] active:opacity-80"
+              className="absolute -left-2 -top-2 z-10 flex size-[26px] items-center justify-center rounded-full bg-(--db-label-vibrant-secondary) text-(--db-bg-grouped-secondary) shadow-[0_2px_6px_rgba(0,0,0,0.25)] active:opacity-80"
             >
               <IconMinus size={16} stroke={3} />
             </motion.button>
@@ -75,7 +81,7 @@ export function DashboardWidget({ id, skip, children, className }: { id: (typeof
 /** A small drawing of a widget, enough to tell which one it is: its title over skeleton shapes. */
 export function WidgetPreview({ id, android, className }: { id: WidgetId; android?: boolean; className?: string }) {
   const label = DASH_WIDGETS.find((w) => w.id === id)!.label
-  const sk = android ? "bg-m-skeleton" : "bg-[#dedde4]"
+  const sk = android ? "bg-m-skeleton" : "bg-(--db-fill-primary)"
   const bar = (w: string, h = 8) => <span aria-hidden className={cn("block rounded-full", sk)} style={{ width: w, height: h }} />
   const dot = (n = 14) => <span aria-hidden className={cn("block shrink-0 rounded-full", sk)} style={{ width: n, height: n }} />
   const rows = (n: number, lead = true) => (
@@ -105,6 +111,15 @@ export function WidgetPreview({ id, android, className }: { id: WidgetId; androi
         <div className="flex gap-3">{[0, 1, 2, 3, 4].map((i) => <span key={i} aria-hidden className={cn("block h-3 flex-1 rounded-full", sk)} />)}</div>
         {bar("55%")}
       </div>
+    ) : id === "shifts" ? (
+      <div className="grid grid-cols-3 gap-3 pt-1">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex flex-col gap-2">
+            {bar("40%", 22)}
+            {bar("70%", 8)}
+          </div>
+        ))}
+      </div>
     ) : id === "week" ? (
       <div className="flex h-[88px] items-end justify-between gap-2 pt-1">
         {[52, 30, 72, 44, 60, 24, 38].map((h, i) => <span key={i} aria-hidden className={cn("block flex-1 rounded-[4px]", sk)} style={{ height: h }} />)}
@@ -117,8 +132,8 @@ export function WidgetPreview({ id, android, className }: { id: WidgetId; androi
       rows(id === "log" ? 2 : 3)
     )
   return (
-    <div className={cn("rounded-[22px] p-4 text-left tracking-[-0.43px]", android ? "bg-m-container" : "bg-white shadow-[0_2px_14px_rgba(0,0,0,0.06)]", className)}>
-      <p className={cn("pb-3 text-[17px] font-[590] leading-[22px]", android ? "text-m-on-surface" : "text-black")}>{label}</p>
+    <div className={cn("rounded-[22px] p-4 text-left tracking-[-0.43px]", android ? "bg-m-container" : "bg-(--db-bg-grouped-secondary) shadow-[0_2px_14px_rgba(0,0,0,0.06)]", className)}>
+      <p className={cn("pb-3 type-body-large-emphasized", android ? "text-m-on-surface" : "text-(--db-label-vibrant-primary)")}>{label}</p>
       {body}
     </div>
   )
@@ -131,15 +146,16 @@ export function WidgetPreview({ id, android, className }: { id: WidgetId; androi
 export function AddWidgetsBody({ multi, android }: { multi: boolean; android?: boolean }) {
   const hidden = useDashboardStore((s) => s.hidden)
   const show = useDashboardStore((s) => s.show)
-  const rows = DASH_WIDGETS.filter((w) => hidden.includes(w.id) && (multi || w.id !== "locations"))
+  // Locations only means something across several; the Shifts card is a single location's.
+  const rows = DASH_WIDGETS.filter((w) => hidden.includes(w.id) && (multi ? w.id !== "shifts" : w.id !== "locations"))
   const [picked, setPicked] = useState<WidgetId | null>(null)
   const current = rows.find((w) => w.id === picked) ?? rows[0]
   const [next] = rows.filter((w) => w.id !== current?.id)
-  const ink = android ? "text-m-on-surface" : "text-black"
-  const quiet = android ? "text-m-variant" : "text-[#7f7f7f]"
+  const ink = android ? "text-m-on-surface" : "text-(--db-label-vibrant-primary)"
+  const quiet = android ? "text-m-variant" : "text-(--db-label-secondary)"
   return (
     <div className={cn("flex flex-col items-center px-6 pb-12 tracking-[-0.43px]", android ? "pt-2" : "pt-[84px]")}>
-      <h1 className={cn("text-center text-[32px] font-bold leading-[38px] text-balance", ink)}>Add a Widget to Your Home</h1>
+      <h1 className={cn("text-center type-display-small text-balance", ink)}>Add a Widget to Your Home</h1>
       {current ? (
         <>
           <div className="relative mt-8 flex w-full justify-center">
@@ -151,15 +167,15 @@ export function AddWidgetsBody({ multi, android }: { multi: boolean; android?: b
             )}
             <WidgetPreview key={current.id} id={current.id} android={android} className="relative w-[72%] max-w-[300px]" />
           </div>
-          <p className={cn("mt-6 max-w-[320px] text-center text-[17px] leading-[24px]", quiet)}>{current.blurb}</p>
-          <div className={cn("mt-6 h-px w-full", android ? "bg-m-divider" : "bg-black/[0.08]")} />
-          <div className={cn("mt-6 w-full overflow-hidden rounded-[22px]", android ? "bg-m-container" : "bg-white")}>
+          <p className={cn("mt-6 max-w-[320px] text-center type-body-large", quiet)}>{current.blurb}</p>
+          <div className={cn("mt-6 h-px w-full", android ? "bg-m-divider" : "bg-(--db-divider-non-opaque)")} />
+          <div className={cn("mt-6 w-full overflow-hidden rounded-[22px]", android ? "bg-m-container" : "bg-(--db-bg-grouped-secondary)")}>
             {rows.map((w, i) => (
-              <div key={w.id} className={cn("flex items-center gap-3 pl-4 pr-3", i > 0 && (android ? "border-t border-m-divider" : "border-t border-[#ebebeb]"))}>
+              <div key={w.id} className={cn("flex items-center gap-3 pl-4 pr-3", i > 0 && (android ? "border-t border-m-divider" : "border-t border-(--db-divider-non-opaque)"))}>
                 <button onClick={() => setPicked(w.id)} aria-pressed={w.id === current.id} className="flex min-h-[56px] min-w-0 flex-1 flex-col justify-center py-2 text-left">
-                  <span className={cn("truncate text-[17px] leading-[22px]", w.id === current.id ? "font-[590]" : "", ink)}>{w.label}</span>
+                  <span className={cn("truncate type-body-large", w.id === current.id ? "font-[590]" : "", ink)}>{w.label}</span>
                 </button>
-                <button onClick={() => { setPicked(null); show(w.id) }} aria-label={`Add ${w.label}`} className={cn("flex size-9 shrink-0 items-center justify-center rounded-full active:opacity-80", android ? "bg-m-primary text-m-on-primary" : "bg-[#8f55e5] text-white")}>
+                <button onClick={() => { setPicked(null); show(w.id) }} aria-label={`Add ${w.label}`} className={cn("flex size-9 shrink-0 items-center justify-center rounded-full active:opacity-80", android ? "bg-m-primary text-m-on-primary" : "bg-(--db-action-primary) text-(--db-content-on-primary)")}>
                   <IconPlus size={20} stroke={2.5} />
                 </button>
               </div>
@@ -167,7 +183,7 @@ export function AddWidgetsBody({ multi, android }: { multi: boolean; android?: b
           </div>
         </>
       ) : (
-        <p className={cn("pt-10 text-center text-[17px] leading-[22px]", quiet)}>Everything is already on your dashboard.</p>
+        <p className={cn("pt-10 text-center type-body-large", quiet)}>Everything is already on your dashboard.</p>
       )}
     </div>
   )

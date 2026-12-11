@@ -1,52 +1,132 @@
+import { useEffect } from "react"
+import { AnimatePresence, motion } from "motion/react"
 import { IconCheck } from "@tabler/icons-react"
-import { Card, GroupLabel, Initials, ListRow } from "@/components/ios/list"
+import { GlassChip } from "@/components/ios/GlassChip"
+import { SearchBar } from "@/components/ios/SearchBar"
+import { DURATION, EASE, SPRING_FAST } from "@/lib/motion"
+import { useManagerLogStore } from "@/store/useManagerLogStore"
+import { useLocName } from "@/store/useViewStore"
+import { Card, GroupLabel, Initials, ListRow, SectionHeader } from "@/components/ios/list"
 import { cn } from "@/lib/utils"
 import { taskKey, useTasksStore } from "@/store/useTasksStore"
-import type { Location } from "@/data/locations"
+import { logGroup, recentLog, type Location } from "@/data/locations"
 import { MoneyPage } from "@/pages/TabPages"
 import { useStructure } from "@/store/useViewStore"
 import { WireList } from "@/components/wire/Wire"
 import { ByLocation } from "@/components/ios/LocationHeader"
 import { useScope } from "@/store/useLocationStore"
+import { LaborPage } from "@/components/ios/LaborPage"
+import { TeamHealthPage } from "@/components/ios/TeamHealthPage"
 
 /** The full pages the home dashboard widgets open (see FullPage). */
-export type HomePageId = "log" | "earnings" | "shiftmates" | "tasks"
+export type HomePageId = "log" | "earnings" | "shiftmates" | "tasks" | "locations" | "labor" | "team"
 
 export const HOME_PAGE_TITLES: Record<HomePageId, string> = {
+  locations: "All Locations",
   log: "Manager Log",
   earnings: "Money",
   shiftmates: "Shiftmates",
   tasks: "Task Manager",
+  labor: "Labor Percentage",
+  team: "Team Health",
 }
 
+const LOG_GROUPS = ["Today", "Yesterday", "Earlier This Week", "Last Week"] as const
+const LOG_SPRING = { type: "spring", ...SPRING_FAST.smooth } as const
+/** Rows and groups open and close their height as the filter or search changes, so the list never jumps. */
+const LOG_ROW = {
+  initial: { height: 0, opacity: 0 },
+  animate: { height: "auto", opacity: 1 },
+  exit: { height: 0, opacity: 0 },
+  transition: { height: LOG_SPRING, opacity: { duration: DURATION.fast, ease: EASE.standard } },
+}
+
+/**
+ * Every note in scope, newest first, under time headers (Today, Yesterday, Earlier This Week, Last Week). Chips at
+ * the top filter by what a note is about; the search field in the page footer (ManagerLogSearch) matches the note,
+ * who wrote it and, with several locations, where.
+ */
 function ManagerLogPage({ scope }: { scope: Location[] }) {
+  const { query, kind, setKind, reset } = useManagerLogStore()
+  const locName = useLocName()
+  // A fresh page each time it opens: no search or filter left over from last time.
+  useEffect(() => reset(), [reset])
+  const all = scope.length > 1
+  const notes = recentLog(scope)
+  const kinds = [...new Set(notes.map((n) => n.kind))]
   if (useStructure()) return <div className="flex flex-col gap-3 pt-2"><ByLocation scope={scope}>{() => <WireList rows={3} avatar={false} />}</ByLocation></div>
+
+  const q = query.trim().toLowerCase()
+  const shown = notes.filter(
+    (n) => (!kind || n.kind === kind) && (!q || [n.note, n.author, n.kind, all ? locName(n.loc) : ""].some((t) => t.toLowerCase().includes(q))),
+  )
+  const groups = LOG_GROUPS.map((label) => ({ label, notes: shown.filter((n) => logGroup(n.when) === label) })).filter((g) => g.notes.length)
+
   return (
-    <div className="flex flex-col gap-3 pt-2 tracking-[-0.43px]">
-      <ByLocation scope={scope}>
-        {(loc) => (
-          <div className="flex flex-col gap-3">
-            {loc.managerLog.length === 0 && <Card className="p-4 text-[17px] text-[#999]">No notes yet</Card>}
-            {loc.managerLog.map((e) => (
-              <Card key={e.when + e.author} className="p-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[15px] font-[590] leading-5 text-black">{e.author}</span>
-                  <span className="shrink-0 text-[13px] leading-[18px] text-[#8e8e93]">{e.when}</span>
-                </div>
-                <p className="pt-1 text-[17px] leading-[22px] text-[#2c2935]">{e.note}</p>
+    <div className="flex flex-col pt-2 tracking-[-0.43px]">
+      <div role="group" aria-label="Filter notes" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <GlassChip active={!kind} onClick={() => setKind(null)}>All</GlassChip>
+        {kinds.map((k) => (
+          <GlassChip key={k} active={kind === k} onClick={() => setKind(kind === k ? null : k)}>{k}</GlassChip>
+        ))}
+      </div>
+
+      <AnimatePresence initial={false}>
+        {groups.map((g) => (
+          <motion.section key={g.label} {...LOG_ROW} className="overflow-hidden" aria-label={g.label}>
+            <div className="pb-1 pt-2">
+              <SectionHeader>{g.label}</SectionHeader>
+              <Card className="overflow-hidden">
+                <AnimatePresence initial={false}>
+                  {g.notes.map((e, i) => {
+                    const [day, time] = e.when.split("·").map((x) => x.trim())
+                    const at = g.label === "Today" || g.label === "Yesterday" ? time : `${day} ${time}`
+                    return (
+                      <motion.div key={`${e.loc.id}:${e.when}:${e.author}`} {...LOG_ROW} className="overflow-hidden">
+                        <div className={cn("mx-4 py-3", i > 0 && "border-t-[0.5px] border-(--db-divider-non-opaque)")}>
+                          <div className="flex items-baseline justify-between gap-3">
+                            <span className="truncate type-title-small text-(--db-label-vibrant-primary)">{e.author}</span>
+                            <span className="shrink-0 type-body-small text-(--db-label-secondary)">{at}</span>
+                          </div>
+                          <p className="pt-[2px] type-body-large text-(--db-label-vibrant-primary)">{e.note}</p>
+                          <p className="truncate pt-1 type-body-small text-(--db-label-secondary)">{all ? `${e.kind} · ${locName(e.loc)}` : e.kind}</p>
+                        </div>
+                      </motion.div>
+                    )
+                  })}
+                </AnimatePresence>
               </Card>
-            ))}
-          </div>
+            </div>
+          </motion.section>
+        ))}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {groups.length === 0 && (
+          <motion.p key="empty" {...LOG_ROW} className="overflow-hidden text-center type-body-medium text-(--db-label-secondary)">
+            <span className="block pt-10">{notes.length === 0 ? "No notes yet" : q ? `No notes match "${query.trim()}"` : "No notes here yet"}</span>
+          </motion.p>
         )}
-      </ByLocation>
+      </AnimatePresence>
+    </div>
+  )
+}
+
+/** The Manager Log's search, pinned to the bottom of the page (FullPage's footer). */
+export function ManagerLogSearch() {
+  const { query, setQuery } = useManagerLogStore()
+  return (
+    // SearchBar brings its own toolbar margins; FullPage's footer already places it.
+    <div className="-mx-7 -mb-8 -mt-1">
+      <SearchBar value={query} onChange={setQuery} placeholder="Search notes" />
     </div>
   )
 }
 
 const STATUS = {
-  on: { label: "Clocked in", color: "#34c759" },
-  scheduled: { label: "Scheduled", color: "#8e8e93" },
-  off: { label: "Off", color: "#c7c7cc" },
+  on: { label: "Clocked in", color: "var(--db-green-500)" },
+  scheduled: { label: "Scheduled", color: "var(--db-label-secondary)" },
+  off: { label: "Off", color: "var(--db-label-tertiary)" },
 } as const
 
 /** Who's on with you: the team at this location (or each location), with their status today. */
@@ -70,11 +150,11 @@ function ShiftmatesPage({ scope }: { scope: Location[] }) {
                     subtitle={m.role}
                     trailing={
                       <span className="flex flex-col items-end">
-                        <span className="flex items-center gap-[6px] text-[15px] leading-5 text-[#2c2935]">
+                        <span className="flex items-center gap-[6px] type-body-medium text-(--db-label-vibrant-primary)">
                           <span className="size-2 rounded-full" style={{ backgroundColor: STATUS[m.status].color }} />
                           {STATUS[m.status].label}
                         </span>
-                        <span className="text-[13px] leading-[18px] text-[#747182]">{m.detail}</span>
+                        <span className="type-body-small text-(--db-label-secondary)">{m.detail}</span>
                       </span>
                     }
                   />
@@ -89,10 +169,16 @@ function ShiftmatesPage({ scope }: { scope: Location[] }) {
 }
 
 /** A task's tick: a circle that fills purple when done. */
+/** Under a ticked-off task: who did it and when. One the viewer ticked here is theirs. */
+export function doneByLine(t: Location["tasks"][number], done: boolean) {
+  if (!done) return undefined
+  return t.done && t.doneBy ? `Done by ${t.doneBy.who} · ${t.doneBy.at}` : "Done by you"
+}
+
 export function TaskTick({ done }: { done: boolean }) {
   return (
-    <span className={cn("flex size-6 items-center justify-center rounded-full border-[1.5px] transition-colors duration-150", done ? "border-[#8f55e5] bg-[#8f55e5]" : "border-[#c7c7cc]")}>
-      {done && <IconCheck size={14} stroke={3} className="text-white" />}
+    <span className={cn("flex size-6 items-center justify-center rounded-full border-[1.5px] transition-colors duration-150", done ? "border-(--db-action-primary) bg-(--db-action-primary)" : "border-(--db-divider-opaque)")}>
+      {done && <IconCheck size={14} stroke={3} className="text-(--db-content-on-primary)" />}
     </span>
   )
 }
@@ -121,8 +207,9 @@ function TasksPage({ scope }: { scope: Location[] }) {
                       onClick={() => toggle(taskKey(loc, t.id), done)}
                       leading={<TaskTick done={done} />}
                       title={t.title}
-                      titleClassName={done ? "text-[#928fa0] line-through" : undefined}
-                      trailing={<span className="text-[15px]">{t.due}</span>}
+                      subtitle={doneByLine(t, done)}
+                      titleClassName={done ? "text-(--db-label-secondary) line-through" : undefined}
+                      trailing={<span className="type-body-medium">{t.due}</span>}
                     />
                   )
                 })}
@@ -139,6 +226,8 @@ export function HomePage({ id, loc }: { id: HomePageId; loc: Location }) {
   const scope = useScope()
   if (id === "tasks") return <TasksPage scope={scope} />
   if (id === "log") return <ManagerLogPage scope={scope} />
+  if (id === "labor") return <LaborPage loc={loc} />
+  if (id === "team") return <TeamHealthPage loc={loc} />
   // Earnings is one card on the Money tab, so tapping it shows that tab's content as a page.
   if (id === "earnings") return <MoneyPage loc={loc} />
   return <ShiftmatesPage scope={scope} />

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react"
 import { motion } from "motion/react"
 import { IconSettings } from "@tabler/icons-react"
-import { LiquidGlass } from "@/components/ui/liquid-glass"
+import { IosGlass } from "@/components/ios/IosGlass"
 import { SPRING_FAST } from "@/lib/motion"
 import { MORPH_EASE, morphLine, morphRow } from "@/lib/morph"
 import { isTabItem } from "@/store/useMoreMenuStore"
@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils"
 import { Initials, SELF_TINT } from "@/components/ios/list"
 import { ANON, useStructure } from "@/store/useViewStore"
 
-const BRAND = "#8f55e5"
-const LABEL_VIBRANT = "#141414"
+const BRAND = "var(--db-content-secondary)"
+const LABEL_VIBRANT = "var(--db-label-vibrant-primary)"
 
 export const TABS = [
   { id: "home", label: "Home", icon: "/phone/tab-home.svg", fill: "/phone/tab-home-fill.svg" },
@@ -42,7 +42,7 @@ function Mask({ src, color, w, h }: { src: string; color: string; w: number; h: 
 }
 
 /** Figma tab-bar `BG`: the glass sits 4px OUTSIDE the content box on every side. */
-const GlassBacking = () => <LiquidGlass mode="small" radius={999} className="absolute -inset-1" />
+const GlassBacking = () => <IosGlass size="small" radius={999} className="absolute -inset-1" />
 
 /**
  * Mirrors SwiftUI's `tabViewBottomAccessoryPlacement`: `expanded` floats above
@@ -80,13 +80,13 @@ export function AccessoryContent({
             <span
               aria-hidden
               data-active-dot
-              className="absolute -right-[3px] -top-[3px] size-[9px] rounded-full bg-[#34c759] ring-[1.5px] ring-white"
+              className="absolute -right-[3px] -top-[3px] size-[9px] rounded-full bg-(--db-green-500) ring-[1.5px] ring-(--db-bg-grouped-secondary)"
             />
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col tracking-[-0.43px]">
-          <span className="truncate text-[15px] font-[590] leading-[17px] text-black">{title}</span>
-          {!inline && <span className="truncate text-[13px] leading-[15px] text-[#7f7f7f]">{subtitle}</span>}
+          <span className="truncate type-title-small text-(--db-label-vibrant-primary)">{title}</span>
+          {!inline && <span className="truncate type-body-small text-(--db-label-secondary)">{subtitle}</span>}
         </span>
       </button>
       {!inline && (
@@ -120,8 +120,8 @@ export function BottomAccessory({
 }) {
   const inline = placement === "inline"
   return (
-    <LiquidGlass
-      mode="small"
+    <IosGlass
+      size="small"
       radius={999}
       className={cn(
         "flex h-12 items-center gap-2 pl-3 pr-4",
@@ -130,7 +130,7 @@ export function BottomAccessory({
       )}
     >
       <AccessoryContent title={title} subtitle={subtitle} inline={inline} active={active} onOpen={onOpen} />
-    </LiquidGlass>
+    </IosGlass>
   )
 }
 
@@ -229,7 +229,7 @@ export function TabBar({
               className="absolute inset-x-[-4px] z-10"
               style={{ bottom: `calc(100% + ${MORE_GAP + 4}px)`, transformOrigin: "100% 100%", pointerEvents: moreOpen ? "auto" : "none", visibility: moreOpen ? "visible" : "hidden", transition: `visibility 0s linear ${moreOpen ? 0 : 0.2}s` }}
             >
-              <LiquidGlass mode="small" radius={28} className="absolute inset-0" />
+              <IosGlass size="small" radius={28} className="absolute inset-0" />
               {/* The menu needs more body than the bar: a wash over the glass. */}
               <div aria-hidden className="absolute inset-0 rounded-[28px]" style={{ backgroundColor: "var(--ios-menu-wash, rgba(255,255,255,0.65))" }} />
               <ul
@@ -248,10 +248,10 @@ export function TabBar({
                       aria-haspopup="dialog"
                       aria-label="Account"
                       tabIndex={moreOpen ? 0 : -1}
-                      className="flex h-10 min-w-0 items-center gap-2 rounded-full pl-1 pr-3 active:bg-[#787880]/20"
+                      className="flex h-10 min-w-0 items-center gap-2 rounded-full pl-1 pr-3 active:bg-(--db-fill-primary)"
                     >
                       {wire ? <Initials name={ANON.name} size={32} tint={SELF_TINT} /> : <img src="/phone/avatar.jpg" alt="" className="size-8 shrink-0 rounded-full object-cover" />}
-                      <span className="truncate text-[15px] font-[590] tracking-[-0.24px] text-[#141414]">{wire ? ANON.name : "Bryce Lewis"}</span>
+                      <span className="truncate type-title-small text-(--db-label-vibrant-primary)">{wire ? ANON.name : "Bryce Lewis"}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -261,13 +261,13 @@ export function TabBar({
                       aria-haspopup="dialog"
                       aria-label="Settings"
                       tabIndex={moreOpen ? 0 : -1}
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#141414] active:bg-[#787880]/20"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-full text-(--db-label-vibrant-primary) active:bg-(--db-fill-primary)"
                     >
                       <IconSettings size={24} stroke={1.75} />
                     </button>
                   </motion.li>
                 )}
-                {more.header && <motion.li initial={false} {...morphLine(moreOpen, 1, rowCount)} role="separator" className="mx-3 my-1 h-px shrink-0 bg-black/[0.08]" />}
+                {more.header && <motion.li initial={false} {...morphLine(moreOpen, 1, rowCount)} role="separator" className="mx-3 my-1 h-px shrink-0 bg-(--db-divider-non-opaque)" />}
                 {more.items.map((m, i) => {
                   const at = i + (more.header ? 2 : 0) + (i > lastTab && lastTab >= 0 ? 1 : 0)
                   return (
@@ -281,27 +281,27 @@ export function TabBar({
                         more.onSelect(m.id)
                       }}
                       aria-current={m.current ? "page" : undefined}
-                      className={cn("flex w-full items-center gap-3 rounded-full px-3 text-left text-[15px] font-[510] tracking-[-0.24px] text-[#141414] active:bg-[#787880]/20", (m.current || m.active) && "bg-[#787880]/20")}
+                      className={cn("flex w-full items-center gap-3 rounded-full px-3 text-left type-body-medium text-(--db-label-vibrant-primary) active:bg-(--db-fill-primary)", (m.current || m.active) && "bg-(--db-fill-primary)")}
                       style={{ height: MORE_ROW }}
                     >
                       <span className="relative flex size-6 shrink-0 items-center justify-center">{m.icon}</span>
                       {m.label}
-                      {!!m.badge && <span aria-label={`${m.badge} unread`} className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#8f55e5] px-1.5 text-[12px] font-[590] leading-none tabular-nums text-white">{m.badge}</span>}
+                      {!!m.badge && <span aria-label={`${m.badge} unread`} className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-(--db-action-primary) px-1.5 type-label-medium tabular-nums text-(--db-content-on-primary)">{m.badge}</span>}
                     </button>
                   </motion.li>
-                  {i === lastTab && <motion.li initial={false} {...morphLine(moreOpen, at + 1, rowCount)} role="separator" className="mx-3 my-1 h-px shrink-0 bg-black/[0.08]" />}
+                  {i === lastTab && <motion.li initial={false} {...morphLine(moreOpen, at + 1, rowCount)} role="separator" className="mx-3 my-1 h-px shrink-0 bg-(--db-divider-non-opaque)" />}
                   </Fragment>
                   )
                 })}
                 {/* The PIN panel: the clock-in PIN and the benefits link, in a container at the foot of the menu. */}
                 <motion.li initial={false} {...morphRow(moreOpen, rowCount - 1, rowCount)} role="none" className="mt-3 shrink-0">
-                  <div className="flex flex-col overflow-hidden rounded-[22px] bg-[#787880]/[0.12]">
-                    <div className="flex h-10 items-center justify-between px-4 text-[15px] font-[510] tracking-[-0.24px] text-[#141414]">
+                  <div className="flex flex-col overflow-hidden rounded-[22px] bg-(--db-fill-tertiary)">
+                    <div className="flex h-10 items-center justify-between px-4 type-body-medium text-(--db-label-vibrant-primary)">
                       <span>PIN</span>
                       <span className="font-[590] tabular-nums">3205</span>
                     </div>
-                    <div aria-hidden className="mx-4 h-px bg-black/[0.08]" />
-                    <button tabIndex={moreOpen ? 0 : -1} className="flex h-10 items-center px-4 text-left text-[15px] font-[510] tracking-[-0.24px] text-[#8f55e5] active:opacity-60">
+                    <div aria-hidden className="mx-4 h-px bg-(--db-divider-non-opaque)" />
+                    <button tabIndex={moreOpen ? 0 : -1} className="flex h-10 items-center px-4 text-left type-body-medium text-(--db-content-secondary) active:opacity-60">
                       Health insurance
                     </button>
                   </div>
@@ -329,14 +329,15 @@ export function TabBar({
                   <motion.span
                     layoutId="tab-selection"
                     transition={SPRING_FAST.snappy}
-                    className="absolute -inset-x-[2px] inset-y-0 rounded-full bg-[#787880]/20"
+                    className="absolute -inset-x-[2px] inset-y-0 rounded-full bg-(--db-fill-primary)"
                   />
                 )}
                                 <span className="relative flex flex-col items-center gap-[3px]">
                   <span className="relative">
-                    <Mask src={active ? t.fill : t.icon} color={color} w={28} h={28} />
+                    {/* Filled whether or not selected; the color marks the selected tab. */}
+                    <Mask src={t.fill} color={color} w={28} h={28} />
                     {dots?.[t.id] && (
-                      <span aria-hidden data-unread-dot className="absolute -right-[1px] top-[1px] size-[9px] rounded-full bg-[#ff3b30] ring-[1.5px] ring-white/80" />
+                      <span aria-hidden data-unread-dot className="absolute -right-[1px] top-[1px] size-[9px] rounded-full bg-(--db-destructive) ring-[1.5px] ring-(--db-bg-grouped-secondary)/80" />
                     )}
                   </span>
                 </span>
@@ -352,10 +353,10 @@ export function TabBar({
               className="relative flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center"
             >
               {(moreActive || moreOpen) && (
-                <motion.span layoutId="tab-selection" transition={SPRING_FAST.snappy} className="absolute -inset-x-[2px] inset-y-0 rounded-full bg-[#787880]/20" />
+                <motion.span layoutId="tab-selection" transition={SPRING_FAST.snappy} className="absolute -inset-x-[2px] inset-y-0 rounded-full bg-(--db-fill-primary)" />
               )}
               <span className="relative flex flex-col items-center gap-[3px]">
-                <Mask src={moreActive || moreOpen ? "/phone/tab-more-fill.svg" : "/phone/tab-more.svg"} color={moreActive || moreOpen ? BRAND : LABEL_VIBRANT} w={28} h={28} />
+                <Mask src="/phone/tab-more-fill.svg" color={moreActive || moreOpen ? BRAND : LABEL_VIBRANT} w={28} h={28} />
               </span>
             </button>
           )}
@@ -369,7 +370,7 @@ export function TabBar({
           <button onClick={clock.onOpen} aria-haspopup="dialog" aria-label={clock.active ? "Time clock, clocked in" : "Time clock"} className="relative flex size-full items-center justify-center">
             <span className="relative size-7">
               <Mask src="/phone/clock-stroke.svg" color={LABEL_VIBRANT} w={28} h={28} />
-              {clock.active && <span aria-hidden className="absolute -right-[1px] top-[1px] size-[9px] rounded-full bg-[#34c759] ring-[1.5px] ring-white/80" />}
+              {clock.active && <span aria-hidden className="absolute -right-[1px] top-[1px] size-[9px] rounded-full bg-(--db-green-500) ring-[1.5px] ring-(--db-bg-grouped-secondary)/80" />}
             </span>
           </button>
         </div>
@@ -379,7 +380,7 @@ export function TabBar({
         <div className="relative flex size-[54px] shrink-0 items-center justify-center">
           <GlassBacking />
           <button onClick={onAssistant} aria-haspopup="dialog" className="relative flex size-full items-center justify-center" aria-label="Assistant">
-            <img src="/phone/tab-assistant.svg" alt="" className="size-7" />
+            <img src="/phone/tab-assistant-fill.svg" alt="" className="size-7" />
           </button>
         </div>
       )}

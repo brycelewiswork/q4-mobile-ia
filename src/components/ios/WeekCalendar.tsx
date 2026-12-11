@@ -214,7 +214,7 @@ function WeekStrip({ label, workingDots }: { label: string; /** Shifts: a dot un
           height: fullH,
           visibility: panelOn ? "visible" : "hidden",
           pointerEvents: open ? "auto" : "none", // while open it catches taps meant for what it covers
-          backgroundColor: "rgba(255,255,255,0.88)",
+          backgroundColor: "color-mix(in srgb, var(--db-bg-grouped-secondary-elevated) 88%, transparent)",
           backdropFilter: "blur(24px) saturate(1.6)",
           WebkitBackdropFilter: "blur(24px) saturate(1.6)",
           willChange: "clip-path",
@@ -226,7 +226,7 @@ function WeekStrip({ label, workingDots }: { label: string; /** Shifts: a dot un
         {/* Weekday headings: fixed, shared by the strip and the month. */}
         <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-between tracking-[-0.43px]" style={{ top: LETTERS_TOP }}>
           {WEEKDAYS_SHORT.map((n, i) => (
-            <span key={n + i} className={cn("w-11 text-center text-[13px] transition-colors duration-200", !open && i === day ? "text-[#5a5666]" : "text-[#7f7f7f]")} style={{ height: LETTER_H, lineHeight: `${LETTER_H}px` }}>
+            <span key={n + i} className={cn("w-11 text-center type-body-small transition-colors duration-200", !open && i === day ? "text-(--db-label-secondary)" : "text-(--db-label-secondary)")} style={{ height: LETTER_H, lineHeight: `${LETTER_H}px` }}>
               {n[0]}
             </span>
           ))}
@@ -252,11 +252,11 @@ function WeekStrip({ label, workingDots }: { label: string; /** Shifts: a dot un
                     <Squircle
                       as="span"
                       cornerRadius={18}
-                      className={cn("flex w-11 flex-col items-center gap-1 pb-[10px] transition-colors duration-200", on ? "bg-[rgba(120,120,128,0.16)]" : "bg-transparent")}
+                      className={cn("flex w-11 flex-col items-center gap-1 pb-[10px] transition-colors duration-200", on ? "bg-(--db-fill-tertiary)" : "bg-transparent")}
                       style={{ marginTop: -PILL_UP, paddingTop: PILL_UP }}
                     >
-                      <span className={cn("text-[17px] leading-[22px] transition-colors duration-200", on ? "font-[590] text-black" : "font-[510] text-[#8e8e93]")}>{d.getDate()}</span>
-                      {workingDots && <span aria-hidden className={cn("size-[7px] rounded-full", USER_SCHEDULE[i] ? "bg-[#8f55e5]" : "bg-transparent")} />}
+                      <span className={cn("type-body-large transition-colors duration-200", on ? "font-[590] text-(--db-label-vibrant-primary)" : "font-[510] text-(--db-label-secondary)")}>{d.getDate()}</span>
+                      {workingDots && <span aria-hidden className={cn("size-[7px] rounded-full", USER_SCHEDULE[i] ? "bg-(--db-action-brand)" : "bg-transparent")} />}
                     </Squircle>
                   </button>
                 )
@@ -300,9 +300,9 @@ function WeekStrip({ label, workingDots }: { label: string; /** Shifts: a dot un
                     const on = sameDay(d, date)
                     return (
                       <button key={c} data-day onClick={() => pick(d)} tabIndex={open ? 0 : -1} aria-pressed={on} aria-label={`${WEEKDAYS_SHORT[c]} ${d.getDate()}`} className="tracking-[-0.43px]">
-                        <Squircle as="span" cornerRadius={14} className={cn("flex w-11 flex-col items-center gap-1 py-1 transition-colors duration-200", on ? "bg-[rgba(120,120,128,0.16)]" : "bg-transparent")}>
-                          <span className={cn("text-[17px] leading-[22px]", on ? "font-[590] text-black" : "font-[510]", !on && (sameDay(d, DEMO_TODAY) ? "text-[#8f55e5]" : inMonth ? "text-[#8e8e93]" : "text-[#c7c7cc]"))}>{d.getDate()}</span>
-                          {workingDots && <span aria-hidden className={cn("size-[7px] rounded-full", USER_SCHEDULE[weekdayIndex(d)] ? "bg-[#8f55e5]" : "bg-transparent")} />}
+                        <Squircle as="span" cornerRadius={14} className={cn("flex w-11 flex-col items-center gap-1 py-1 transition-colors duration-200", on ? "bg-(--db-fill-tertiary)" : "bg-transparent")}>
+                          <span className={cn("type-body-large", on ? "font-[590] text-(--db-label-vibrant-primary)" : "font-[510]", !on && (sameDay(d, DEMO_TODAY) ? "text-(--db-content-secondary)" : inMonth ? "text-(--db-label-secondary)" : "text-(--db-label-tertiary)"))}>{d.getDate()}</span>
+                          {workingDots && <span aria-hidden className={cn("size-[7px] rounded-full", USER_SCHEDULE[weekdayIndex(d)] ? "bg-(--db-action-brand)" : "bg-transparent")} />}
                         </Squircle>
                       </button>
                     )
@@ -322,16 +322,16 @@ function WeekStrip({ label, workingDots }: { label: string; /** Shifts: a dot un
         className="absolute inset-x-0 z-10 flex items-center justify-center gap-1 tracking-[-0.43px]"
       >
         {open && (
-          <button data-month-nav aria-label="Previous month" onClick={() => go(-1)} className="absolute left-1 flex size-8 items-center justify-center rounded-full text-[#8f55e5] active:bg-black/5">
+          <button data-month-nav aria-label="Previous month" onClick={() => go(-1)} className="absolute left-1 flex size-8 items-center justify-center rounded-full text-(--db-content-secondary) active:bg-(--db-fill-tertiary)">
             <IconChevronLeft size={22} stroke={2} />
           </button>
         )}
-        <p className="flex items-center gap-1 text-center text-[17px] font-[590] leading-[22px] text-[#747182]">
+        <p className="flex items-center gap-1 text-center type-body-large-emphasized text-(--db-label-secondary)">
           {open ? MONTHS[month.getMonth()] : label}
           <IconChevronDown size={16} stroke={2.5} className={cn("transition-transform duration-200", open && "rotate-180")} />
         </p>
         {open && (
-          <button data-month-nav aria-label="Next month" onClick={() => go(1)} className="absolute right-1 flex size-8 items-center justify-center rounded-full text-[#8f55e5] active:bg-black/5">
+          <button data-month-nav aria-label="Next month" onClick={() => go(1)} className="absolute right-1 flex size-8 items-center justify-center rounded-full text-(--db-content-secondary) active:bg-(--db-fill-tertiary)">
             <IconChevronRight size={22} stroke={2} />
           </button>
         )}
@@ -359,17 +359,17 @@ function MonthCalendar({ workingDots }: { workingDots?: boolean }) {
   return (
     <div className="pb-3 pt-1 tracking-[-0.43px]">
       <div className="flex items-center justify-between pb-2">
-        <button aria-label="Previous month" onClick={() => go(-1)} className="flex size-8 items-center justify-center rounded-full text-[#8f55e5] active:bg-black/5">
+        <button aria-label="Previous month" onClick={() => go(-1)} className="flex size-8 items-center justify-center rounded-full text-(--db-content-secondary) active:bg-(--db-fill-tertiary)">
           <IconChevronLeft size={22} stroke={2} />
         </button>
-        <p className="text-[17px] font-[590] leading-[22px] text-[#747182]">{`${MONTHS[month.getMonth()]} ${month.getFullYear()}`}</p>
-        <button aria-label="Next month" onClick={() => go(1)} className="flex size-8 items-center justify-center rounded-full text-[#8f55e5] active:bg-black/5">
+        <p className="type-body-large-emphasized text-(--db-label-secondary)">{`${MONTHS[month.getMonth()]} ${month.getFullYear()}`}</p>
+        <button aria-label="Next month" onClick={() => go(1)} className="flex size-8 items-center justify-center rounded-full text-(--db-content-secondary) active:bg-(--db-fill-tertiary)">
           <IconChevronRight size={22} stroke={2} />
         </button>
       </div>
       <div className="flex justify-between pb-1">
         {WEEKDAYS_SHORT.map((n, i) => (
-          <span key={n + i} className="w-11 text-center text-[13px] leading-4 text-[#7f7f7f]">{n[0]}</span>
+          <span key={n + i} className="w-11 text-center type-body-small text-(--db-label-secondary)">{n[0]}</span>
         ))}
       </div>
       {Array.from({ length: rows }, (_, r) => (
@@ -380,9 +380,9 @@ function MonthCalendar({ workingDots }: { workingDots?: boolean }) {
             const on = sameDay(d, date)
             return (
               <button key={c} onClick={() => setDate(d)} aria-pressed={on} aria-label={`${WEEKDAYS_SHORT[c]} ${d.getDate()}`}>
-                <Squircle as="span" cornerRadius={14} className={cn("flex w-11 flex-col items-center gap-1 py-1 transition-colors duration-200", on ? "bg-[rgba(120,120,128,0.16)]" : "bg-transparent")}>
-                  <span className={cn("text-[17px] leading-[22px]", on ? "font-[590] text-black" : "font-[510]", !on && (sameDay(d, DEMO_TODAY) ? "text-[#8f55e5]" : inMonth ? "text-[#8e8e93]" : "text-[#c7c7cc]"))}>{d.getDate()}</span>
-                  {workingDots && <span aria-hidden className={cn("size-[7px] rounded-full", USER_SCHEDULE[c] ? "bg-[#8f55e5]" : "bg-transparent")} />}
+                <Squircle as="span" cornerRadius={14} className={cn("flex w-11 flex-col items-center gap-1 py-1 transition-colors duration-200", on ? "bg-(--db-fill-tertiary)" : "bg-transparent")}>
+                  <span className={cn("type-body-large", on ? "font-[590] text-(--db-label-vibrant-primary)" : "font-[510]", !on && (sameDay(d, DEMO_TODAY) ? "text-(--db-content-secondary)" : inMonth ? "text-(--db-label-secondary)" : "text-(--db-label-tertiary)"))}>{d.getDate()}</span>
+                  {workingDots && <span aria-hidden className={cn("size-[7px] rounded-full", USER_SCHEDULE[c] ? "bg-(--db-action-brand)" : "bg-transparent")} />}
                 </Squircle>
               </button>
             )

@@ -104,7 +104,7 @@ export function AddShiftSheet({ loc, onClose }: { loc: Location; onClose: () => 
             first
             title="Date"
             trailing={
-              <button onClick={open("day")} aria-haspopup="menu" aria-label="Date" className="flex h-9 items-center rounded-full bg-[rgba(120,120,128,0.12)] px-4 text-[17px] leading-[22px] text-[#2c2935] active:opacity-60">
+              <button onClick={open("day")} aria-haspopup="menu" aria-label="Date" className="flex h-9 items-center rounded-full bg-(--db-fill-tertiary) px-4 type-body-large text-(--db-label-vibrant-primary) active:opacity-60">
                 <WireValue w={80}>{shortDate(day)}</WireValue>
               </button>
             }
@@ -114,7 +114,7 @@ export function AddShiftSheet({ loc, onClose }: { loc: Location; onClose: () => 
         </Card>
 
         <Card className="mt-2 p-4">
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label="Shift note" placeholder="Add a shift note..." className="block w-full resize-none bg-transparent text-[17px] leading-[22px] tracking-[-0.43px] text-[#2c2935] outline-none placeholder:text-[#b9b8c1]" />
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label="Shift note" placeholder="Add a shift note..." className="block w-full resize-none bg-transparent type-body-large text-(--db-label-vibrant-primary) outline-none placeholder:text-(--db-label-tertiary)" />
         </Card>
       </div>
 

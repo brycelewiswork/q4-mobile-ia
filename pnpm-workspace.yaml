@@ -31,5 +31,8 @@ minimumReleaseAgeExclude:
 # get a flat tree instead of the isolated one.
 nodeLinker: hoisted
 
+patchedDependencies:
+  '@blossom-carousel/core': patches/@blossom-carousel__core.patch
+
 # Don't re-verify the dependency tree before each `pnpm run <script>`.
 verifyDepsBeforeRun: false

@@ -1,0 +1,31 @@
+/*
+ * Default avatars (src/lib/avatar.ts, <Avatar>): one hue per name, pale tones of it layered into a lit gradient.
+ * Light: a near-white highlight top left, a slightly deeper corner bottom right, initials a deep shade of the same
+ * hue. A 1px white outline at 10% and a two-layer shadow (a tight contact shadow under a softer one) lift it off the card. Dark: the same layout in muted mid-tones, initials
+ * light, a faint light outline, and only a whisper of the shadow: on a dark card a heavy one reads as a smudge.
+ */
+.hash-avatar {
+  background:
+    radial-gradient(circle at 28% 22%, oklch(0.995 0.006 var(--av-h)) 0%, transparent 58%),
+    radial-gradient(circle at 78% 82%, oklch(0.91 0.042 var(--av-ha)) 0%, transparent 62%),
+    radial-gradient(circle at 85% 18%, oklch(0.945 0.032 var(--av-hb)) 0%, transparent 50%),
+    oklch(0.96 0.028 var(--av-h));
+  color: oklch(0.45 0.09 var(--av-h));
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.22),
+    0 4px 10px rgb(0 0 0 / 0.2);
+}
+.dark .ios-screen .hash-avatar,
+.ios-force-dark .hash-avatar {
+  background:
+    radial-gradient(circle at 28% 22%, oklch(0.55 0.065 var(--av-h)) 0%, transparent 55%),
+    radial-gradient(circle at 78% 82%, oklch(0.33 0.05 var(--av-ha)) 0%, transparent 62%),
+    radial-gradient(circle at 85% 18%, oklch(0.45 0.06 var(--av-hb)) 0%, transparent 50%),
+    oklch(0.41 0.055 var(--av-h));
+  color: oklch(0.95 0.03 var(--av-h));
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.16),
+    0 4px 10px rgb(0 0 0 / 0.12);
+}

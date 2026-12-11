@@ -25,13 +25,13 @@ export function LocationBadges({ messages, requests, android, className }: Count
   const item = (Icon: typeof IconMessage, n: number, label: string) => (
     <span role="img" aria-label={label} className="flex items-center gap-[3px]">
       <Icon size={16} stroke={1.75} />
-      <span className="text-[13px] font-[510] leading-4 tabular-nums">{n}</span>
+      <span className="type-body-small tabular-nums">{n}</span>
       {/* The count is one the app shows in red (unread, or waiting on a decision), so it gets the tiny red dot. */}
-      <span aria-hidden className="size-[5px] rounded-full" style={{ backgroundColor: android ? "var(--m-error)" : "#ff3b30" }} />
+      <span aria-hidden className="size-[5px] rounded-full" style={{ backgroundColor: android ? "var(--m-error)" : "var(--db-destructive)" }} />
     </span>
   )
   return (
-    <span className={cn("flex shrink-0 items-center gap-[10px]", android ? "text-m-variant" : "text-[#7f7f7f]", className)}>
+    <span className={cn("flex shrink-0 items-center gap-[10px]", android ? "text-m-variant" : "text-(--db-label-secondary)", className)}>
       {messages > 0 && item(IconMessage, messages, `${messages} unread ${messages === 1 ? "message" : "messages"}`)}
       {requests > 0 && item(IconBell, requests, `${requests} ${requests === 1 ? "request" : "requests"} waiting`)}
     </span>

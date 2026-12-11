@@ -7,33 +7,26 @@ import { persist } from "zustand/middleware"
  *
  *   employee  → employee home · Home / Money / Shifts / Chat · can work at several locations (switcher)
  *   oam       → owner/manager dashboard · Home / Shifts / Time / Chat · one location, no switcher
- *   oamna     → as oam, without the assistant: Time takes the extra slot in the bar · Home / Shifts / Time / Chat
  *   multi     → owner/manager dashboard · Home / Shifts / Time / Chat · location switcher
  */
-export type UserType = "employee" | "oam" | "oamna" | "multi"
+export type UserType = "employee" | "oam" | "multi"
 
 export const USER_TYPES: { id: UserType; label: string }[] = [
   { id: "employee", label: "Employee" },
   { id: "oam", label: "OAM" },
-  { id: "oamna", label: "OAM no assistant" },
   { id: "multi", label: "Multi-location" },
 ]
 
 /** Whether this kind of user can switch location. Only a single-location owner/manager can't. */
-export const canSwitchLocation = (t: UserType) => t !== "oam" && t !== "oamna"
-
-/** The OAM without the assistant is an OAM in every other way (notes, comments and the like treat them alike). */
-export const baseUserType = (t: UserType): UserType => (t === "oamna" ? "oam" : t)
-
-/** No assistant: the button is gone and Time takes the slot in the main navigation. */
-export const hasAssistant = (t: UserType) => t === "oam" || t === "multi"
+export const canSwitchLocation = (t: UserType) => t !== "oam"
 
 type State = { type: UserType; setType: (t: UserType) => void }
 
 const fromUrl = (): UserType | null => {
   const q = new URLSearchParams(window.location.search)
   const u = q.get("user")
-  if (u === "employee" || u === "oam" || u === "oamna" || u === "multi") return u
+  if (u === "employee" || u === "oam" || u === "multi") return u
+  if (u === "oamna") return "oam" // the retired OAM-without-assistant link
   return q.get("view") === "manager" ? "oam" : null // the old ?view=manager link
 }
 
@@ -43,7 +36,12 @@ export const useUserTypeStore = create<State>()(
     {
       name: "q4-user-type",
       // A link (?user=oam) beats whatever was saved.
-      merge: (saved, current) => ({ ...current, ...(saved as object), ...(fromUrl() ? { type: fromUrl()! } : {}) }),
+      merge: (saved, current) => {
+        const s = saved as Partial<State> | undefined
+        // "oamna" (OAM without the assistant) was retired: a saved one comes back as plain OAM.
+        const type = fromUrl() ?? ((s?.type as string) === "oamna" ? "oam" : s?.type) ?? current.type
+        return { ...current, type }
+      },
     },
   ),
 )

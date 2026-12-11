@@ -1,22 +1,30 @@
 /**
- * One color per role, the same everywhere a role is color-coded (the Shifts bar, the clock-in role tag).
- * Fixed per role, not hashed, so two roles in the same schedule never end up with near-identical colors.
+ * One color per role, the same everywhere a role is color-coded (the Shifts bar, the Roles card, the clock-in role
+ * tag). Roles take the data-viz series slots (viz-colors.css) in a fixed order within each business, so the roles
+ * you see together are always slots 1–5: the hues kept furthest apart. A gym's roles and a bakery's never share a
+ * screen, so they can reuse the same slots.
  */
-const ROLE_COLORS: Record<string, string> = {
-  "Front desk": "#2f80ed", // blue
-  "Floor lead": "#8f55e5", // purple
-  Trainer: "#f2994a", // orange
-  Maintenance: "#27ae60", // green
-  Counter: "#00a3a3", // teal
-  Baker: "#eb5757", // red
-  Barista: "#a0652a", // brown
-  "Shift lead": "#e84393", // pink
-  "General manager": "#1d3a6b", // navy
-  "Opening manager": "#8aa600", // olive
+const ROLE_SLOT: Record<string, number> = {
+  // Gyms
+  "Front desk": 1,
+  "Floor lead": 2,
+  Trainer: 3,
+  Maintenance: 4,
+  "General manager": 5,
+  // Bakeries
+  Counter: 1,
+  Baker: 2,
+  Barista: 3,
+  "Shift lead": 4,
+  "Opening manager": 5,
 }
 
-/** For a role we haven't assigned: still distinct from the above, stable per name. */
-const FALLBACK = ["#6c5ce7", "#d35400", "#16a085", "#c0392b", "#7f8c8d"]
+/** A role's slot, 1–8. A role we haven't placed takes a stable one from the back of the order (6–8). */
+export const roleSlot = (role: string) => ROLE_SLOT[role] ?? 6 + ([...role].reduce((n, c) => n + c.charCodeAt(0), 0) % 3)
 
-export const roleColor = (role: string) =>
-  ROLE_COLORS[role] ?? FALLBACK[[...role].reduce((n, c) => n + c.charCodeAt(0), 0) % FALLBACK.length]
+/** The role's color: a bar, a dot, a segment. */
+export const roleColor = (role: string) => `var(--viz-series-${roleSlot(role)})`
+/** A soft fill in the role's hue, for a tag behind text. */
+export const roleTint = (role: string) => `var(--viz-series-${roleSlot(role)}-tint)`
+/** Text on `roleTint`. */
+export const roleInk = (role: string) => `var(--viz-series-${roleSlot(role)}-ink)`

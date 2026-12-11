@@ -5,7 +5,9 @@
  */
 
 /** One bubble in a Messages thread. `me` is the person using the app. */
-export type ThreadMsg = { from: string; text: string; time: string; me?: boolean }
+/** An emoji reaction on a message: how many people left it, and whether you're one of them. */
+export type Reaction = { emoji: string; n: number; mine?: boolean }
+export type ThreadMsg = { from: string; text: string; time: string; me?: boolean; reactions?: Reaction[] }
 /** One turn with the assistant. */
 export type AssistantTurn = { role: "user" | "assistant"; text: string }
 
@@ -31,9 +33,9 @@ export const MESSAGE_CHATS: MessageChat[] = [
     time: "9:30 am",
     thread: [
       { from: "Jason Reyes", text: "Welcome to the new announcements channel. Anything everyone needs to see will land here.", time: "Mon 8:02 am" },
-      { from: "You", me: true, text: "Schedule for the week of the 21st is posted. Check your shifts and flag any conflicts by Wednesday.", time: "Tue 3:15 pm" },
+      { from: "You", me: true, text: "Schedule for the week of the 21st is posted. Check your shifts and flag any conflicts by Wednesday.", time: "Tue 3:15 pm", reactions: [{ emoji: "👍", n: 4 }, { emoji: "🙏", n: 2 }] },
       { from: "Jason Reyes", text: "Pool will be closed Thursday 6–8 am for the quarterly service.", time: "Wed 11:40 am" },
-      { from: "Jason Reyes", text: "Reminder — quarterly meeting Thursday at 4 in the studio room. Pizza on us.", time: "9:30 am" },
+      { from: "Jason Reyes", text: "Reminder — quarterly meeting Thursday at 4 in the studio room. Pizza on us.", time: "9:30 am", reactions: [{ emoji: "🎉", n: 3 }] },
     ],
   },
   {
@@ -45,7 +47,7 @@ export const MESSAGE_CHATS: MessageChat[] = [
     thread: [
       { from: "Devon Park", text: "Morning all. Locker room 2 is out of order until maintenance gets here.", time: "6:48 am" },
       { from: "You", me: true, text: "Thanks Devon. Please put a sign on the door and send members to locker room 1.", time: "6:52 am" },
-      { from: "Imani Brooks", text: "Sign is up. Two members already asked.", time: "7:05 am" },
+      { from: "Imani Brooks", text: "Sign is up. Two members already asked.", time: "7:05 am", reactions: [{ emoji: "👍", n: 1, mine: true }] },
       { from: "Kelli Moore", text: "Front desk is covered until 3, then Imani takes over.", time: "7:30 am" },
     ],
   },

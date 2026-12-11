@@ -1,0 +1,212 @@
+/*
+ * Designbase "Color - Mobile" tokens (Designbase Library, variable collection Color - Mobile), iOS Light and iOS Dark
+ * modes, read from Figma through the MCP. Names follow the Figma paths with "/" as "-":
+ *   backgrounds/grouped/secondary  ->  --db-bg-grouped-secondary
+ *   content/labels/label-secondary ->  --db-label-secondary
+ * Use them in the phone as `bg-(--db-bg-grouped-secondary)`, `text-(--db-label-primary)`, or `var(--db-…)` inline.
+ * Light is on :root; dark applies inside the phone screen only (.dark .ios-screen), so the stage around it is unaffected.
+ * Don't hand-edit values: re-read the collection from Figma.
+ */
+:root {
+  /* Backgrounds */
+  --db-bg-primary: #ffffff;
+  --db-bg-secondary: #f5f5f5;
+  --db-bg-tertiary: #ffffff;
+  --db-bg-primary-elevated: #ffffff;
+  --db-bg-secondary-elevated: #f5f5f5;
+  --db-bg-tertiary-elevated: #ffffff;
+  --db-bg-grouped-primary: #f5f5f5;
+  --db-bg-grouped-secondary: #ffffff;
+  --db-bg-grouped-tertiary: #f5f5f5;
+  --db-bg-grouped-primary-elevated: #f5f5f5;
+  --db-bg-grouped-secondary-elevated: #ffffff;
+  --db-bg-grouped-tertiary-elevated: #f5f5f5;
+  /* Actions */
+  --db-action-primary: #3b0072;
+  --db-action-primary-disabled: #3d3b464d;
+  --db-action-secondary: #a473f626;
+  --db-action-secondary-disabled: #7777771f;
+  --db-action-destructive-primary: #c00521;
+  --db-action-destructive-secondary: #ffeae8;
+  --db-action-brand: #a473f6;
+  --db-action-brand-on-grey: #a473f6;
+  /* Content */
+  --db-content-on-primary: #f9f7ff;
+  --db-content-secondary: #8f55e5;
+  --db-content-destructive-secondary: #c00521;
+  --db-content-on-destructive: #ffffff;
+  --db-label-primary: #000000;
+  --db-label-primary-soft: #3d3b46f2;
+  --db-label-secondary: #3d3b4699;
+  --db-label-tertiary: #3d3b464d;
+  --db-label-quaternary: #3d3b462e;
+  --db-label-vibrant-primary: #1b1a20;
+  --db-label-vibrant-secondary: #45444d;
+  --db-label-vibrant-tertiary: #5e5d60;
+  --db-label-vibrant-quaternary: #747474;
+  /* Dividers and fills */
+  --db-divider-opaque: #c7c7c7;
+  --db-divider-non-opaque: #0000001f;
+  --db-divider-vibrant: #e4e4e4;
+  --db-fill-primary: #77777733;
+  --db-fill-secondary: #7a7a7a29;
+  --db-fill-tertiary: #7777771f;
+  --db-fill-quaternary: #74747414;
+  --db-fill-vibrant-primary: #666667;
+  --db-fill-vibrant-secondary: #6f6f6f;
+  --db-fill-vibrant-tertiary: #777777;
+  --db-overlay: #00000033;
+  /* Feedback */
+  --db-destructive: #c00521;
+  --db-destructive-subtle-content: #c00521;
+  --db-destructive-surface: #c00521;
+  --db-destructive-surface-subtle: #ffeae8;
+  /* Grays */
+  --db-gray: #8f8f8f;
+  --db-gray-2: #aeaeae;
+  --db-gray-3: #c7c7c7;
+  --db-gray-4: #d1d1d1;
+  --db-gray-5: #e4e4e4;
+  --db-gray-6: #f2f2f2;
+  /* iOS system */
+  --db-dock-fill: #98989854;
+  --db-scroll-edge-hard: #ffffffd9;
+  --db-scroll-edge-hard-stroke: #0000000d;
+  --db-segmented-selected: #ffffff;
+  --db-switch-fill: #58be62;
+  --db-focus: #48464f;
+  --db-material-chrome: #ffffff00;
+  --db-material-thick: #ffffff57;
+  --db-material-regular: #ffffff40;
+  --db-material-thin: #ffffff0d;
+  /* Tints used for status and roles (the 50 / 100 / 500 / 600 / 700 steps) */
+  --db-green-50: #d8f3d9;
+  --db-green-100: #bdebc0;
+  --db-green-500: #00a931;
+  --db-green-600: #048e23;
+  --db-green-700: #065914;
+  --db-red-50: #ffeae8;
+  --db-red-100: #fbd6d3;
+  --db-red-500: #c00521;
+  --db-red-600: #a2000a;
+  --db-red-700: #7f0006;
+  --db-yellow-50: #faf1cb;
+  --db-yellow-100: #f7e6a2;
+  --db-yellow-500: #a38000;
+  --db-yellow-600: #7f6200;
+  --db-yellow-700: #5e4700;
+  --db-peach-50: #fff6f2;
+  --db-peach-100: #ffe7db;
+  --db-peach-500: #e9845f;
+  --db-peach-600: #d55723;
+  --db-peach-700: #b54109;
+  --db-blue-50: #ebf0f3;
+  --db-blue-100: #d2e2ef;
+  --db-blue-500: #2f8bd6;
+  --db-blue-600: #006cc8;
+  --db-blue-700: #1255a9;
+  --db-purple-50: #e9e2fd;
+  --db-purple-100: #d6c9f8;
+  --db-purple-500: #a473f6;
+  --db-purple-600: #8f55e5;
+  --db-purple-700: #6d2fbc;
+}
+
+.dark .ios-screen,
+/* Always dark, whatever the theme (My Shift: its background is the sky). */
+.ios-force-dark {
+  --db-bg-primary: #070708;
+  --db-bg-secondary: #1b1a20;
+  --db-bg-tertiary: #2c2a34;
+  --db-bg-primary-elevated: #1b1a20;
+  --db-bg-secondary-elevated: #2c2a34;
+  --db-bg-tertiary-elevated: #36333f;
+  --db-bg-grouped-primary: #070708;
+  --db-bg-grouped-secondary: #1b1a20;
+  --db-bg-grouped-tertiary: #2c2a34;
+  --db-bg-grouped-primary-elevated: #1b1a20;
+  --db-bg-grouped-secondary-elevated: #2c2a34;
+  --db-bg-grouped-tertiary-elevated: #36333f;
+  --db-action-primary: #8f55e5;
+  --db-action-primary-disabled: #3d3b464d;
+  --db-action-secondary: #a473f64d;
+  --db-action-secondary-disabled: #7777771f;
+  --db-action-destructive-primary: #c00521;
+  --db-action-destructive-secondary: #400001;
+  --db-action-brand: #c1a6fa;
+  --db-action-brand-on-grey: #b18cf8;
+  --db-content-on-primary: #f9f7ff;
+  --db-content-secondary: #c1a6fa;
+  --db-content-destructive-secondary: #e1756f;
+  --db-content-on-destructive: #ffffff;
+  --db-label-primary: #ffffff;
+  --db-label-primary-soft: #ebebebf2;
+  --db-label-secondary: #ebebebb3;
+  --db-label-tertiary: #ebebeb4d;
+  --db-label-quaternary: #ebebeb29;
+  --db-label-vibrant-primary: #f5f5f5;
+  --db-label-vibrant-secondary: #cecece;
+  --db-label-vibrant-tertiary: #b4b4b4;
+  --db-label-vibrant-quaternary: #a8a8a8;
+  --db-divider-opaque: #383642;
+  --db-divider-non-opaque: #ffffff2b;
+  --db-divider-vibrant: #1b1a20;
+  --db-fill-primary: #7a7a7a5c;
+  --db-fill-secondary: #7a7a7a52;
+  --db-fill-tertiary: #7777773d;
+  --db-fill-quaternary: #7777772e;
+  --db-fill-vibrant-primary: #959595;
+  --db-fill-vibrant-secondary: #8f8f8f;
+  --db-fill-vibrant-tertiary: #898989;
+  --db-overlay: #0000007a;
+  --db-destructive: #ff4245;
+  --db-destructive-subtle-content: #fdaaa1;
+  --db-destructive-surface: #ff4245;
+  --db-destructive-surface-subtle: #540207;
+  --db-gray: #8f8f8f;
+  --db-gray-2: #636365;
+  --db-gray-3: #48464f;
+  --db-gray-4: #3b3944;
+  --db-gray-5: #2c2a34;
+  --db-gray-6: #1d1c23;
+  --db-dock-fill: #33313d54;
+  --db-scroll-edge-hard: #0000008c;
+  --db-scroll-edge-hard-stroke: #0000001a;
+  --db-segmented-selected: #ffffff45;
+  --db-switch-fill: #69d673;
+  --db-focus: #eeeeee;
+  --db-material-chrome: #1b1a20e6;
+  --db-material-thick: #00000099;
+  --db-material-regular: #00000069;
+  --db-material-thin: #00000042;
+  --db-green-50: #e0f5e1;
+  --db-green-100: #cff0cf;
+  --db-green-500: #1ec240;
+  --db-green-600: #18a335;
+  --db-green-700: #0f8027;
+  --db-red-50: #fee7e4;
+  --db-red-100: #fbd7d3;
+  --db-red-500: #ff4245;
+  --db-red-600: #e01f2a;
+  --db-red-700: #b5101d;
+  --db-yellow-50: #fcf7e7;
+  --db-yellow-100: #fcf1d5;
+  --db-yellow-500: #dfb313;
+  --db-yellow-600: #b59212;
+  --db-yellow-700: #8a6e0a;
+  --db-peach-50: #fee8df;
+  --db-peach-100: #fed8c9;
+  --db-peach-500: #e47146;
+  --db-peach-600: #c35930;
+  --db-peach-700: #9e401a;
+  --db-blue-50: #eaedf1;
+  --db-blue-100: #d6e3f0;
+  --db-blue-500: #199cfb;
+  --db-blue-600: #1382d2;
+  --db-blue-700: #0c64a4;
+  --db-purple-50: #dbd5fb;
+  --db-purple-100: #c9bef9;
+  --db-purple-500: #8756f1;
+  --db-purple-600: #782bec;
+  --db-purple-700: #6323c5;
+}

@@ -82,10 +82,8 @@ export function nextShiftDay(loc: Location): string {
 }
 
 /** Where a location starts: clocked in from the shift start, unless its data says it isn't. */
-export const seedClock = (loc: Location): ClockState =>
-  !scheduledToday(loc) || loc.employee.accessory.title === "Not clocked in"
-    ? { status: "out" }
-    : { status: "in", clockedInAt: shiftRange(loc.employee.timeClock.shift)[0] }
+/** Everyone starts clocked out, scheduled today or not: the prototype opens before the shift, and clocking in is the user's move. */
+export const seedClock = (_loc: Location): ClockState => ({ status: "out" })
 
 export function useClock(loc: Location): ClockState {
   const stored = useTimeClockStore((s) => s.byLocation[loc.id])

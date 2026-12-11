@@ -8,12 +8,12 @@ import { useLocName } from "@/store/useViewStore"
 export function LocationHeader({ loc, className }: { loc: Location; className?: string }) {
   const name = useLocName()
   const open = useContext(OpenLocationContext)
-  const cls = `px-4 pb-1 pt-3 text-[13px] font-[590] leading-[18px] tracking-[-0.08px] text-[#7f7f7f] ${className ?? ""}`
+  const cls = `px-4 pb-1 pt-3 type-body-small-emphasized text-(--db-label-secondary) ${className ?? ""}`
   // On the Home overview a header is also the way into that location's own view.
   if (open) {
     return (
       <h3 className={cls}>
-        <button onClick={(e) => open(loc, e.currentTarget, <span className="flex items-center gap-[2px] px-4 text-[13px] font-[590] leading-[18px] text-[#7f7f7f]">{name(loc)}</span>)} className="flex items-center gap-[2px] text-left active:opacity-60">
+        <button onClick={(e) => open(loc, e.currentTarget, <span className="flex items-center gap-[2px] px-4 type-body-small-emphasized text-(--db-label-secondary)">{name(loc)}</span>)} className="flex items-center gap-[2px] text-left active:opacity-60">
           {name(loc)}
           <IconChevronRight size={13} stroke={2.5} className="shrink-0" />
         </button>

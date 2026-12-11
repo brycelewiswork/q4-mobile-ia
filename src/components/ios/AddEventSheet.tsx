@@ -28,7 +28,7 @@ export function AddEventSheet({ loc, onClose }: { loc: Location; onClose: () => 
   const open = (kind: "loc" | "day") => (e: MouseEvent<HTMLElement>) => setMenu({ kind, anchor: e.currentTarget })
   const week = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(sharedDate), i))
   const ready = wire || title.trim().length > 0
-  const field = "block w-full resize-none bg-transparent text-[17px] leading-[22px] tracking-[-0.43px] text-[#2c2935] outline-none placeholder:text-[#b9b8c1]"
+  const field = "block w-full resize-none bg-transparent type-body-large text-(--db-label-vibrant-primary) outline-none placeholder:text-(--db-label-tertiary)"
 
   return (
     <Sheet
@@ -37,13 +37,13 @@ export function AddEventSheet({ loc, onClose }: { loc: Location; onClose: () => 
       closeSide="left"
       edgeBlur={{ top: { strength: 16, steps: 5, height: 84 }, bottom: false }}
       // The toolbar title mirrors the title field below, until there is one to show.
-      titleSlot={<span className="pointer-events-none max-w-full truncate text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-[#1a1a1a]">{title.trim() || "Create event"}</span>}
+      titleSlot={<span className="pointer-events-none max-w-full truncate type-body-large-emphasized text-(--db-label-vibrant-primary)">{title.trim() || "Create event"}</span>}
       action={(dismiss) => <CheckAction ready={ready} onDone={dismiss} label="Create event" />}
     >
       <div className="flex flex-col gap-2 px-4 pb-10 pt-[10px] tracking-[-0.43px]">
         {/* The title: a centred, larger field with no header. The toolbar above mirrors it. */}
         <Card className="px-4 py-4">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Event title" placeholder="Event title" className="block w-full bg-transparent text-center text-[24px] font-[590] leading-8 tracking-[-0.26px] text-[#2c2935] outline-none placeholder:text-[#b9b8c1]" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Event title" placeholder="Event title" className="block w-full bg-transparent text-center type-headline-small text-(--db-label-vibrant-primary) outline-none placeholder:text-(--db-label-tertiary)" />
         </Card>
 
         <FormHeader title="Event details" />
@@ -52,13 +52,13 @@ export function AddEventSheet({ loc, onClose }: { loc: Location; onClose: () => 
           <ListRow
             title="Date"
             trailing={
-              <button onClick={open("day")} aria-haspopup="menu" aria-label="Date" className="flex h-9 items-center rounded-full bg-[rgba(120,120,128,0.12)] px-4 text-[17px] leading-[22px] text-[#2c2935] active:opacity-60">
+              <button onClick={open("day")} aria-haspopup="menu" aria-label="Date" className="flex h-9 items-center rounded-full bg-(--db-fill-tertiary) px-4 type-body-large text-(--db-label-vibrant-primary) active:opacity-60">
                 <WireValue w={80}>{shortDate(day)}</WireValue>
               </button>
             }
           />
           {/* The details field joins the section, under a divider. */}
-          <div className="border-t border-[#ebebeb] p-4">
+          <div className="border-t border-(--db-divider-non-opaque) p-4">
             <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={4} aria-label="Event details" placeholder="Add details for this event..." className={field} />
           </div>
         </Card>

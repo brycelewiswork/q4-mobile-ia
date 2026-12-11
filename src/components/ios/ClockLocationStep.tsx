@@ -15,14 +15,14 @@ export function ClockLocationStep({ onPick }: { onPick: (l: Location) => void })
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
       <div className="absolute inset-x-4" style={{ top: 44 }}>
-        <h3 className="text-[22px] font-[590] leading-7 tracking-[-0.26px] text-[#1a1a1a]">Where are you working?</h3>
-        <p className="mt-[2px] text-[15px] leading-5 tracking-[-0.24px] text-[#5a5666]">Choose the location you're clocking in for.</p>
+        <h3 className="type-headline-small text-(--db-label-vibrant-primary)">Where are you working?</h3>
+        <p className="mt-[2px] type-body-medium text-(--db-label-secondary)">Choose the location you're clocking in for.</p>
       </div>
-      <div className="absolute inset-x-4 overflow-hidden bg-black/[0.07]" style={{ top: 132, borderRadius: 26 }}>
+      <div className="absolute inset-x-4 overflow-hidden bg-(--db-fill-tertiary)" style={{ top: 132, borderRadius: 26 }}>
         {LOCATIONS.map((l, i) => {
           const today = scheduledToday(l)
           const hint = today ? (wire ? "Scheduled today" : `Scheduled today, ${l.employee.timeClock.shift}`) : `No shift today, next ${nextShiftDay(l)}`
-          return <ListRow key={l.id} compact first={i === 0} divider="border-black/[0.09]" chevron onClick={() => onPick(l)} title={locName(l)} subtitle={hint} />
+          return <ListRow key={l.id} compact first={i === 0} divider="border-(--db-divider-non-opaque)" chevron onClick={() => onPick(l)} title={locName(l)} subtitle={hint} />
         })}
       </div>
     </motion.div>

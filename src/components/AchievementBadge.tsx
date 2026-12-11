@@ -21,7 +21,7 @@ export function AchievementBadge({ value, tone = "purple", empty, size = 54, cla
   const t = TONES[tone]
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className={cn("shrink-0", className)}>
-      <polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill={empty ? "#dedde4" : t.fill} stroke={tone === "grey" && !empty ? "#cfcdbf" : "none"} strokeWidth="2" strokeLinejoin="round" />
+      <polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill={empty ? "var(--db-fill-primary)" : t.fill} stroke={tone === "grey" && !empty ? "#cfcdbf" : "none"} strokeWidth="2" strokeLinejoin="round" />
       {!empty && (
         <>
           {tone !== "grey" && <polygon points="50,14 53,22 61,22 55,27 57,35 50,30 43,35 45,27 39,22 47,22" fill={t.star} />}

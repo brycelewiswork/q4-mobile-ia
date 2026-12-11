@@ -22,23 +22,23 @@ export function TimeFilterSheet({ kind, loc, value, onApply, onClose }: { kind: 
   const toggle = (id: string) => setDraft((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]))
   const roles = Array.from(new Set(loc.team.map((m) => m.role)))
   const members = loc.team.filter((m) => m.name.toLowerCase().includes(query.trim().toLowerCase()))
-  const tick = (on: boolean) => (on ? <IconCheck size={22} stroke={2.5} className="text-[#8f55e5]" /> : <span className="block size-[22px]" />)
+  const tick = (on: boolean) => (on ? <IconCheck size={22} stroke={2.5} className="text-(--db-content-secondary)" /> : <span className="block size-[22px]" />)
   return (
     <Sheet
       title={TITLES[kind]}
       onClose={onClose}
       footer={(dismiss) => (
         <div className="flex gap-3 px-4 pt-3" style={{ paddingBottom: "calc(var(--safe-bottom) + 8px)" }}>
-          <button onClick={() => setDraft([])} className="h-12 flex-1 rounded-full bg-[#787880]/[0.16] text-[17px] font-[590] tracking-[-0.43px] text-black active:opacity-80">Clear</button>
-          <button onClick={() => { onApply(draft); dismiss() }} className="h-12 flex-1 rounded-full bg-[#8f55e5] text-[17px] font-[590] tracking-[-0.43px] text-white active:opacity-80">Apply</button>
+          <button onClick={() => setDraft([])} className="h-12 flex-1 rounded-full bg-(--db-fill-tertiary) type-body-large-emphasized text-(--db-label-vibrant-primary) active:opacity-80">Clear</button>
+          <button onClick={() => { onApply(draft); dismiss() }} className="h-12 flex-1 rounded-full bg-(--db-action-primary) type-body-large-emphasized text-(--db-content-on-primary) active:opacity-80">Apply</button>
         </div>
       )}
     >
       <div className="flex flex-col gap-3 px-4 pb-28 pt-2">
         {kind === "team" && (
-          <label className="flex h-11 items-center gap-2 rounded-full bg-[#767680]/[0.12] px-4 tracking-[-0.43px]">
-            <IconSearch size={20} stroke={1.75} className="shrink-0 text-[#8e8e93]" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search team members" className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-[#8e8e93]" />
+          <label className="flex h-11 items-center gap-2 rounded-full bg-(--db-fill-tertiary) px-4 tracking-[-0.43px]">
+            <IconSearch size={20} stroke={1.75} className="shrink-0 text-(--db-label-secondary)" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search team members" className="min-w-0 flex-1 bg-transparent type-body-large outline-none placeholder:text-(--db-label-vibrant-quaternary)" />
           </label>
         )}
         <Card className="overflow-hidden">

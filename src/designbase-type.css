@@ -1,0 +1,157 @@
+/*
+ * Designbase "Typography (Next)" text styles, iOS mode, read from the Designbase Library (variable collection
+ * Typography (Next), mode iOS) through the Figma MCP. One utility per "Next/…" text style: size, line height, weight
+ * and tracking together. The styles bind the static `font-weight` variables, so these use those weights (Plus Jakarta
+ * Sans is variable, 200–800, so any value renders exactly).
+ *
+ * Plain classes in the components layer (sketch.css loads outside Tailwind's entry, so `@utility` wouldn't register),
+ * so a Tailwind class beside one still wins. Use as a class: `type-body-large` (iOS Body), `type-body-medium` (Subheadline), … The `type-` prefix stays clear of
+ * Tailwind's `text-*`, so tailwind-merge never drops one beside a color. Color stays separate: add a `text-(--db-…)`.
+ * Headline/Large has no iOS value (0 in the iOS mode), so it isn't here. Don't hand-edit: re-read the collection.
+ */
+@layer components {
+
+  /* Next/display-large */
+  .type-display-large {
+    font-size: 54px;
+    line-height: 64px;
+    font-weight: 700;
+    letter-spacing: -1px;
+  }
+
+  /* Next/display-medium */
+  .type-display-medium {
+    font-size: 43px;
+    line-height: 52px;
+    font-weight: 700;
+    letter-spacing: -0.75px;
+  }
+
+  /* Next/display-small (Large Title) */
+  .type-display-small {
+    font-size: 32px;
+    line-height: 41px;
+    font-weight: 700;
+    letter-spacing: -0.45px;
+  }
+
+  /* Next/headline-medium (Title 1) */
+  .type-headline-medium {
+    font-size: 27px;
+    line-height: 34px;
+    font-weight: 700;
+    letter-spacing: -0.45px;
+  }
+
+  /* Next/headline-small (Title 2) */
+  .type-headline-small {
+    font-size: 21px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.45px;
+  }
+
+  /* Next/title-large (Title 3) */
+  .type-title-large {
+    font-size: 19px;
+    line-height: 25px;
+    font-weight: 600;
+    letter-spacing: -0.6px;
+  }
+
+  /* Next/title-medium (Headline) */
+  .type-title-medium {
+    font-size: 16px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.16px;
+  }
+
+  /* Next/title-small (Callout) */
+  .type-title-small {
+    font-size: 15px;
+    line-height: 21px;
+    font-weight: 600;
+    letter-spacing: -0.16px;
+  }
+
+  /* Next/body-large (Body) */
+  .type-body-large {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 550;
+    letter-spacing: -0.3px;
+  }
+
+  /* Next/body-large-emphasized (Body Emphasized) */
+  .type-body-large-emphasized {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  /* Next/body-medium (Subheadline) */
+  .type-body-medium {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    letter-spacing: -0.1px;
+  }
+
+  /* Next/body-medium-emphasized (Subheadline Emphasized) */
+  .type-body-medium-emphasized {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+  }
+
+  /* Next/body-small (Footnote) */
+  .type-body-small {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
+  }
+
+  /* Next/body-small-emphasized (Footnote Emphasized) */
+  .type-body-small-emphasized {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+  }
+
+  /* Next/label-large */
+  .type-label-large {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: 0.05px;
+  }
+
+  /* Next/label-medium (Caption 1) */
+  .type-label-medium {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.17px;
+  }
+
+  /* Next/label-medium-emphasized (Caption 1 Emphasized) */
+  .type-label-medium-emphasized {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.17px;
+  }
+
+  /* Next/label-small (Caption 2) */
+  .type-label-small {
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 600;
+    letter-spacing: 0.22px;
+  }
+}

@@ -1,5 +1,4 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
 
 type State = {
   /** The More menu's items, top to bottom, by id. Anything not listed (a new item) goes at the end. */
@@ -9,14 +8,11 @@ type State = {
 }
 
 export const useMoreMenuStore = create<State>()(
-  persist(
     (set) => ({
       order: [],
       setOrder: (order) => set({ order }),
       reset: () => set({ order: [] }),
     }),
-    { name: "q4-more-menu" },
-  ),
 )
 
 /** The tabs in the bar ("tab:home", ...) come first, Home always on top and the other tabs in the person's order. */

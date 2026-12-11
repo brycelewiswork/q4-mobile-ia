@@ -3,19 +3,15 @@ import { persist } from "zustand/middleware"
 import { LOCATIONS } from "@/data/locations"
 
 /**
- * How the prototype is shown. Two independent switches on the bar above the phone:
- *
- *   detail   → "full" is the finished-looking design; "structure" is the leadership cut: titles, card
- *              titles and navigation stay, everything else becomes empty boxes and list skeletons.
- *   platform → "ios" or "android". Android is only built as the structure cut, so picking it
- *              implies structure.
+ * How the prototype is shown. This version is the Full design on iOS only: the Structure cut and the Android
+ * version are gone (their switches removed), so `detail` and `platform` are fixed at "full" and "ios". The types stay
+ * so links and saved settings from older versions still parse; the store clamps them back.
  */
 export type Detail = "full" | "structure"
 
-/** The Full design is only switched on locally: the deployed site shows the Structure cut alone. */
 /** This version ships on phones in portrait only: the tablet and landscape views are off (and their controls hidden) until the larger IA redo. */
 export const TABLET_ENABLED = false
-export const FULL_ENABLED = import.meta.env.DEV || import.meta.env.VITE_FULL === "1"
+export const FULL_ENABLED = true
 export type Platform = "ios" | "android"
 /** The screen it's shown on: a phone or a tablet, held upright or on its side. */
 export type Device = "phone" | "tablet"
@@ -58,7 +54,7 @@ const fromUrl = (): Partial<Pick<State, "detail" | "platform" | "device" | "orie
 export const useViewStore = create<State>()(
   persist(
     (set) => ({
-      detail: "structure",
+      detail: "full",
       platform: "ios",
       device: "phone",
       orientation: "portrait",
@@ -66,26 +62,26 @@ export const useViewStore = create<State>()(
       setView: (view) => set({ view }),
       notes: false,
       setNotes: (notes) => set({ notes }),
-      setDetail: (detail) => set({ detail: FULL_ENABLED ? detail : "structure" }),
+      setDetail: () => set({ detail: "full" }),
       setDevice: (device) => set({ device: TABLET_ENABLED ? device : "phone" }),
       setOrientation: (orientation) => set({ orientation: TABLET_ENABLED ? orientation : "portrait" }),
-      setPlatform: (platform) => set({ platform, ...(platform === "android" ? { detail: "structure" as const } : {}) }),
+      setPlatform: () => set({ platform: "ios" }),
     }),
     {
       name: "q4-view",
       // A link (?detail=structure&platform=android&device=tablet&orientation=landscape) beats whatever was saved.
       merge: (saved, current) => {
         const merged = { ...current, ...(saved as object), ...fromUrl() }
-        // A saved choice or a ?detail=full link can't turn Full on where it's disabled.
         const clamped = TABLET_ENABLED ? merged : { ...merged, device: "phone" as const, orientation: "portrait" as const }
-        return FULL_ENABLED ? clamped : { ...clamped, detail: "structure" as const }
+        // A saved choice or an old ?detail=structure / ?platform=android link can't bring back the removed versions.
+        return { ...clamped, detail: "full" as const, platform: "ios" as const }
       },
     },
   ),
 )
 
-/** True when screens should render the pared-down structure cut. */
-export const useStructure = () => useViewStore((s) => s.detail === "structure" || s.platform === "android")
+/** The Structure cut is gone: always false. Kept so screens' structure branches compile until they're cleaned out. */
+export const useStructure = () => false
 
 /**
  * How to print a location's name. The structure cut drops the real business names for "Location 1",

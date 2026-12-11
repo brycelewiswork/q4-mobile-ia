@@ -1,23 +1,19 @@
 import { createContext, useContext, type ReactNode } from "react"
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
 import { LOCATIONS, type Location } from "@/data/locations"
 
 type LocationState = {
-  /** The one selected location. It is also the last one used: it persists, so the app opens where the person left off. */
+  /** The one selected location. Not saved: a reload starts from the default, like the rest of the prototype. */
   locationId: string
   setLocation: (id: string) => void
 }
 
 /** The one location switcher. Every page below Home reads its content through this, and shows exactly one location. */
 export const useLocationStore = create<LocationState>()(
-  persist(
     (set) => ({
       locationId: LOCATIONS[0].id,
       setLocation: (locationId) => set({ locationId }),
     }),
-    { name: "q4-location" },
-  ),
 )
 
 export function useLocation(): Location {

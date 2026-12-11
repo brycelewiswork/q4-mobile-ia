@@ -3,7 +3,7 @@ import { ANON, useStructure } from "@/store/useViewStore"
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { AnimatePresence, animate, motion, useMotionValue } from "motion/react"
 import { IconCheck, IconCreditCard, IconPencil } from "@tabler/icons-react"
-import { LiquidGlass } from "@/components/ui/liquid-glass"
+import { IosGlass } from "@/components/ios/IosGlass"
 import { IconStarFilled } from "@tabler/icons-react"
 import { Card, Chevron } from "@/components/ios/list"
 import { ACHIEVEMENTS, ACHIEVEMENTS_MORE, AchievementBadge } from "@/components/AchievementBadge"
@@ -28,13 +28,13 @@ function ShoutoutCard({ loc, onOpen }: { loc: Location; onOpen: () => void }) {
   const s = loc.profile.shoutout
   const wire = useStructure()
   // The marks are big and mostly transparent: texture, not text.
-  const mark = "pointer-events-none absolute select-none font-[Georgia,'Times_New_Roman',serif] text-[120px] font-bold leading-none text-[#8f55e5]/[0.16]"
+  const mark = "pointer-events-none absolute select-none font-[Georgia,'Times_New_Roman',serif] text-[120px] font-bold leading-none text-(--db-content-secondary)/[0.16]"
   return (
     <button onClick={onOpen} aria-label="Open shoutouts" className="block w-full text-left active:opacity-80">
     <Card className="relative flex h-[228px] flex-col overflow-hidden p-5 tracking-[-0.43px]">
       <span aria-hidden className={`${mark} -left-1 top-[18px]`}>“</span>
       <span aria-hidden className={`${mark} -bottom-[52px] right-1`}>”</span>
-      <p className="relative text-[13px] font-[590] leading-[18px] text-[#747182]">Shoutouts</p>
+      <p className="relative type-body-small-emphasized text-(--db-label-secondary)">Shoutouts</p>
       <div className="relative flex min-h-0 flex-1 flex-col justify-center gap-3 px-2">
         {wire ? (
           <>
@@ -43,8 +43,8 @@ function ShoutoutCard({ loc, onOpen }: { loc: Location; onOpen: () => void }) {
           </>
         ) : (
           <>
-            <p className="line-clamp-6 text-[17px] font-[510] leading-[22px] text-[#2c2935]">{s.quote.replace(/^[“"]\s*|\s*[”"]$/g, "")}</p>
-            <p className="text-right text-[15px] font-[590] leading-5 text-[#7440d1]">{s.author}</p>
+            <p className="line-clamp-6 type-body-large text-(--db-label-vibrant-primary)">{s.quote.replace(/^[“"]\s*|\s*[”"]$/g, "")}</p>
+            <p className="text-right type-title-small text-(--db-content-secondary)">{s.author}</p>
           </>
         )}
       </div>
@@ -58,15 +58,15 @@ function AchievementsCard({ onOpen }: { onOpen: () => void }) {
   return (
     <button onClick={onOpen} aria-label="Open achievements" className="block w-full text-left active:opacity-80">
       <Card className="flex h-[228px] flex-col overflow-hidden p-4 tracking-[-0.43px]">
-        <p className="text-[14px] leading-5 text-[#2c2935]">Achievements</p>
+        <p className="type-body-medium text-(--db-label-vibrant-primary)">Achievements</p>
         <div className="flex flex-1 items-center justify-between">
           {ACHIEVEMENTS.map((a) => (
             <AchievementBadge key={a.name} value={a.count} tone={a.tone} empty={wire} size={56} />
           ))}
           <AchievementBadge value={`${ACHIEVEMENTS_MORE}+`} tone="grey" empty={wire} size={56} />
         </div>
-        <div className="flex h-11 items-center justify-between border-t border-black/10 pt-1 text-[#8f55e5]">
-          {wire ? <Bar w={120} h={12} /> : <span className="text-[17px] font-[590] leading-[22px]">See all achievements</span>}
+        <div className="flex h-11 items-center justify-between border-t border-(--db-divider-non-opaque) pt-1 text-(--db-content-secondary)">
+          {wire ? <Bar w={120} h={12} /> : <span className="type-body-large-emphasized">See all achievements</span>}
           <Chevron />
         </div>
       </Card>
@@ -79,14 +79,14 @@ function StatsCard({ loc, onOpen }: { loc: Location; onOpen: () => void }) {
   const wire = useStructure()
   const Stat = ({ value, label }: { value: ReactNode; label: string }) => (
     <div>
-      {wire ? <Bar w={44} h={14} className="mb-[3px] mt-[3px]" /> : <div className="text-[18px] font-[590] leading-5 text-[#2c2935]">{value}</div>}
-      <p className="text-[14px] leading-5 text-[#747182]">{label}</p>
+      {wire ? <Bar w={44} h={14} className="mb-[3px] mt-[3px]" /> : <div className="type-title-large text-(--db-label-vibrant-primary)">{value}</div>}
+      <p className="type-body-medium text-(--db-label-secondary)">{label}</p>
     </div>
   )
   return (
     <button onClick={onOpen} aria-label="Open stats" className="block w-full text-left active:opacity-80">
     <Card className="flex h-[228px] flex-col gap-1 overflow-hidden p-4 tracking-[-0.43px]">
-      <p className="text-[14px] leading-5 text-[#2c2935]">Stats</p>
+      <p className="type-body-medium text-(--db-label-vibrant-primary)">Stats</p>
       <div className="flex min-h-0 flex-1">
         <div className="flex flex-1 flex-col justify-between">
           <Stat value={s.onTime} label="On-time rate" />
@@ -99,7 +99,7 @@ function StatsCard({ loc, onOpen }: { loc: Location; onOpen: () => void }) {
               <span className="flex items-center gap-[2px]">
                 <span className="flex items-baseline gap-[2px]">
                   {s.rating}
-                  <span className="text-[15px] text-[#928fa0]">/5</span>
+                  <span className="type-body-medium text-(--db-label-secondary)">/5</span>
                 </span>
                 <IconStarFilled size={12} />
               </span>
@@ -207,7 +207,7 @@ function Carousel({ pages }: { pages: { key: string; label: string; node: ReactN
             >
               <span
                 className="block size-2 rounded-full transition-colors duration-200"
-                style={{ backgroundColor: i === page ? "#1a1a1a" : "#ccccd0" }}
+                style={{ backgroundColor: i === page ? "var(--db-label-vibrant-primary)" : "var(--db-fill-primary)" }}
               />
             </button>
           ))}
@@ -227,13 +227,13 @@ function RowGroup({ rows, onOpen }: { rows: Row[]; onOpen: (p: PageId) => void }
   return (
     <Card className="overflow-hidden">
       {rows.map((r, i) => (
-        <button key={r.label} onClick={() => onOpen(r.page)} className="flex h-[52px] w-full items-center pr-4 text-left active:bg-black/[0.04]">
+        <button key={r.label} onClick={() => onOpen(r.page)} className="flex h-[52px] w-full items-center pr-4 text-left active:bg-(--db-fill-tertiary)">
           <span className="flex size-[52px] shrink-0 items-center justify-center pr-2">
             {typeof r.icon === "string" ? <img src={r.icon} alt="" className="size-5" /> : r.icon}
           </span>
-          <span className={cn("flex h-full min-w-0 flex-1 items-center gap-4 tracking-[-0.43px]", i > 0 && "border-t border-[#ebebeb]")}>
-            <span className="flex-1 truncate text-[17px] leading-[22px] text-[#2c2935]">{r.label}</span>
-            {r.trailing && <span className="text-[17px] leading-[22px] text-[#5a5666]">{r.trailing}</span>}
+          <span className={cn("flex h-full min-w-0 flex-1 items-center gap-4 tracking-[-0.43px]", i > 0 && "border-t border-(--db-divider-non-opaque)")}>
+            <span className="flex-1 truncate type-body-large text-(--db-label-vibrant-primary)">{r.label}</span>
+            {r.trailing && <span className="type-body-large text-(--db-label-secondary)">{r.trailing}</span>}
             <Chevron />
           </span>
         </button>
@@ -250,7 +250,7 @@ const ACCOUNT_ROWS: Row[] = [
 ]
 
 const BILLING_ROWS: Row[] = [
-  { icon: <IconCreditCard size={20} stroke={1.75} color="#8F55E5" />, label: "Billing", trailing: "Plus · Monthly", page: "billing" },
+  { icon: <IconCreditCard size={20} stroke={1.75} color="var(--db-content-secondary)" />, label: "Billing", trailing: "Plus · Monthly", page: "billing" },
   { icon: "/phone/row-bell.svg", label: "Notifications & Alerts", page: "notifications" },
 ]
 
@@ -276,7 +276,7 @@ function Root({ loc, onOpen }: { loc: Location; onOpen: (p: PageId) => void }) {
   return (
       <div className="flex flex-col gap-4">
         <Card className="py-1">
-          <button onClick={() => onOpen("account")} className="flex h-[68px] w-full items-center px-4 text-left active:bg-black/[0.04]">
+          <button onClick={() => onOpen("account")} className="flex h-[68px] w-full items-center px-4 text-left active:bg-(--db-fill-tertiary)">
             <div className="flex size-[68px] shrink-0 items-center justify-center pr-2">
               <div
                 className="flex size-[60px] items-center justify-center rounded-full bg-gradient-to-b from-[#beacff] to-[#937ee2] text-[30px] font-bold tracking-[-0.54px] text-white"
@@ -286,8 +286,8 @@ function Root({ loc, onOpen }: { loc: Location; onOpen: (p: PageId) => void }) {
               </div>
             </div>
             <div className="min-w-0 flex-1 pl-2 tracking-[-0.43px]">
-              <p className="text-[17px] leading-[22px] text-[#2c2935]">{wire ? ANON.name : "Bryce Lewis"}</p>
-              <p className="truncate text-[15px] leading-5 text-[#5a5666]">{wire ? ANON.email : "blewis@joinhomebase.com"}</p>
+              <p className="type-body-large text-(--db-label-vibrant-primary)">{wire ? ANON.name : "Bryce Lewis"}</p>
+              <p className="truncate type-body-medium text-(--db-label-secondary)">{wire ? ANON.email : "blewis@joinhomebase.com"}</p>
             </div>
             <Chevron />
           </button>
@@ -303,10 +303,10 @@ function Root({ loc, onOpen }: { loc: Location; onOpen: (p: PageId) => void }) {
           {ACTIONS.map((a) => (
             <button
               key={a.label}
-              className="flex min-w-0 flex-1 flex-col items-center gap-[3px] rounded-full bg-white px-[17px] py-2 active:bg-black/[0.04]"
+              className="flex min-w-0 flex-1 flex-col items-center gap-[3px] rounded-full bg-(--db-bg-grouped-secondary) px-[17px] py-2 active:bg-(--db-fill-tertiary)"
             >
               <img src={a.icon} alt="" className="size-5" />
-              <span className="whitespace-nowrap text-[11px] font-[510] tracking-[-0.43px] text-[#8f55e5]">{wire && a.label.startsWith("Refer") ? "Refer a friend" : a.label}</span>
+              <span className="whitespace-nowrap type-label-small text-(--db-content-secondary)">{wire && a.label.startsWith("Refer") ? "Refer a friend" : a.label}</span>
             </button>
           ))}
         </div>
@@ -314,7 +314,7 @@ function Root({ loc, onOpen }: { loc: Location; onOpen: (p: PageId) => void }) {
         {/* Footer: the logo, small, then the version and legal links as quiet subtext. */}
         <div className="flex flex-col items-center gap-3 pb-4 pt-6">
           <img src="/phone/logo-h.png" alt="Homebase" className="h-7 w-auto" />
-          <p className="flex items-center gap-2 text-[13px] leading-[18px] tracking-[-0.08px] text-[#928fa0]">
+          <p className="flex items-center gap-2 type-body-small text-(--db-label-secondary)">
             <span>Version 5.22 (5271)</span>
             <span aria-hidden>•</span>
             <button className="active:opacity-60">Terms &amp; privacy</button>
@@ -361,7 +361,7 @@ export function ProfileSheet({ loc, inline, initialPage, onClose }: { loc: Locat
       onBack={page ? () => go({ page: page === "personal" || page === "experience" || page === "education" || page === "certifications" || page === "tax" || page === "bank" ? "account" : null, dir: "pop" }) : undefined}
       action={
         page && PAGES[page].action === "edit" ? (
-          <LiquidGlass mode="small" accent="#8f55e5" radius={999} className="absolute right-4 top-4 flex size-11 items-center justify-center">
+          <IosGlass size="small" accent="#8f55e5" radius={999} className="absolute right-4 top-4 flex size-11 items-center justify-center">
             <button
               onClick={() => setEditing((e) => !e)}
               aria-label={editing ? "Done editing" : "Edit"}
@@ -369,7 +369,7 @@ export function ProfileSheet({ loc, inline, initialPage, onClose }: { loc: Locat
             >
               {editing ? <IconCheck size={24} stroke={2.25} /> : <IconPencil size={22} stroke={2} />}
             </button>
-          </LiquidGlass>
+          </IosGlass>
         ) : undefined
       }
       resetKey={page ?? "root"}
@@ -387,7 +387,7 @@ export function ProfileSheet({ loc, inline, initialPage, onClose }: { loc: Locat
           transition={{ duration: 0.38, ease: EASE.apple }}
           // Full sheet width INCLUDING the 16px side padding, so -100% / 100% is genuinely
           // off-screen. Opaque, so the page underneath never shows through mid-slide.
-          className="relative min-h-full bg-[#f3f2f6] px-4"
+          className="relative min-h-full bg-(--db-bg-grouped-primary) px-4"
         >
           {Page ? (
             <Page loc={loc} editing={editing} arg={arg} query={teamQuery} onOpen={(p, a) => go({ page: p, dir: "push", arg: a })} />

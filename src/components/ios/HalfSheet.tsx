@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { animate, motion, type MotionValue, useMotionValue, useTransform } from "motion/react"
 import { IconX } from "@tabler/icons-react"
 import { EdgeBlur, type EdgeBlurConfig } from "@/components/ios/EdgeBlur"
-import { LiquidGlass } from "@/components/ui/liquid-glass"
+import { IosGlass } from "@/components/ios/IosGlass"
 
 /** The sheet's screen-sized layer. Menus portal into it so they aren't clipped by (or nested in) the sheet surface. */
 export const OverlayRoot = createContext<HTMLElement | null>(null)
@@ -201,11 +201,11 @@ export function HalfSheet({
           y: slideY,
           touchAction: "none",
           // Figma "medium" glass: white lighten fill + hairline sides + soft deep shadow.
-          backgroundColor: "rgba(255,255,255,0.78)",
+          backgroundColor: "color-mix(in srgb, var(--db-bg-grouped-secondary-elevated) 78%, transparent)",
           backdropFilter: "blur(24px) saturate(1.6)",
           WebkitBackdropFilter: "blur(24px) saturate(1.6)",
           boxShadow:
-            "1.25px 0 0 -0.75px #dbdbdb, -1.25px 0 0 -0.75px #dbdbdb, 0 0 0 0.5px #dbdbdb, 0 8px 48px rgba(0,0,0,0.25)",
+            "1.25px 0 0 -0.75px var(--db-divider-non-opaque), -1.25px 0 0 -0.75px var(--db-divider-non-opaque), 0 0 0 0.5px var(--db-divider-non-opaque), 0 8px 48px rgba(0,0,0,0.25)",
         }}
         className="absolute select-none overflow-hidden"
       >
@@ -223,18 +223,18 @@ export function HalfSheet({
           <div className="absolute inset-0">{typeof children === "function" ? children(close) : children}</div>
           {edgeBlur && <EdgeBlur {...edgeBlur} radius={TO.radiusTop} />}
           <div className="absolute inset-x-0 top-0 z-10 flex justify-center pt-[6px]">
-            <div className="h-1 w-[60px] rounded-full bg-[#c3c3c6]" />
+            <div className="h-1 w-[60px] rounded-full bg-(--db-fill-primary)" />
           </div>
           {/* Figma: toolbar buttons start at y=16, title text at y=29. */}
           <div className="relative z-10 flex items-start justify-end px-4 pt-4">
-            <LiquidGlass mode="small" radius={999} className="flex size-11 items-center justify-center">
-              <button onClick={() => close()} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+            <IosGlass size="small" radius={999} className="flex size-11 items-center justify-center">
+              <button onClick={() => close()} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
                 <IconX size={24} stroke={2} />
               </button>
-            </LiquidGlass>
+            </IosGlass>
             {!hideTitle && (
 
-              <h2 className="pointer-events-none absolute inset-x-0 top-[29px] text-center text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-[#1a1a1a]">
+              <h2 className="pointer-events-none absolute inset-x-0 top-[29px] text-center type-body-large-emphasized text-(--db-label-vibrant-primary)">
                 {title}
               </h2>
             )}

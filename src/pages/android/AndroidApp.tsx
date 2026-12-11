@@ -50,7 +50,7 @@ import { ABar, ACard, ASideSheet, AChip, AChips, AFab, AIconButton, AList, ALine
 import { shortMoney } from "@/components/WireBars"
 import { LocationBadges, useCounts } from "@/components/LocationBadges"
 import { COMPANIES, LOCATIONS, USER_SCHEDULE, nextShiftAt, shortLocationName, type Location, type Message } from "@/data/locations"
-import { canSwitchLocation, hasAssistant, useUserTypeStore } from "@/store/useUserTypeStore"
+import { canSwitchLocation, useUserTypeStore } from "@/store/useUserTypeStore"
 import { ExpandSurface, boxOf, type Box } from "@/components/ExpandSurface"
 import { CustomizeSheet, MoreMenu, type MoreItem } from "@/pages/android/AndroidMore"
 import { AddWidgetsBody, DashboardEditContext, DashboardWidget } from "@/components/DashboardEdit"
@@ -495,6 +495,17 @@ const Section = ({ title, action, onAction, headerAnno, children }: { title: str
   </section>
 )
 
+/** A list in a tonal card whose own title, with a chevron, opens the whole list (Task Manager, Manager Log). */
+const TitledList = ({ title, onOpen, rows, trailing }: { title: string; onOpen: () => void; rows: number; trailing?: boolean }) => (
+  <section className="bg-m-container overflow-hidden rounded-[16px]">
+    <button onClick={onOpen} className="text-m-on-surface flex min-h-12 w-full items-center gap-1 px-4 pt-3 text-left text-[16px] font-medium leading-6 active:opacity-60">
+      {title}
+      <IconChevronRight size={18} stroke={2} className="text-m-variant" aria-hidden />
+    </button>
+    <AList rows={rows} avatar={false} trailing={trailing} onRow={onOpen} />
+  </section>
+)
+
 /** Two columns for a wide screen (tablet landscape): a fixed-width side and a flexible side, each scrolling on its own. */
 function SplitCols({ left, right }: { left: ReactNode; right: ReactNode }) {
   const col = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden overflow-y-auto px-4 pb-6"
@@ -604,8 +615,8 @@ function HomeEmployee({ split, onOpen }: { split?: boolean; onOpen: (p: PageSpec
         <ACard title="Shiftmates" h={112} onClick={() => onOpen(SHIFTMATES)} className="flex-1" />
       </div>
       <Section title="Events"><AList rows={3} avatar={false} trailing /></Section>
-      <Section title="Task Manager" action="See all" onAction={() => onOpen(TASKS)}><AList rows={3} avatar={false} trailing onRow={() => onOpen(TASKS)} /></Section>
-      <Section title="Manager Log" action="See all" onAction={() => onOpen(LOG)}><AList rows={2} avatar={false} onRow={() => onOpen(LOG)} /></Section>
+      <TitledList title="Task Manager" onOpen={() => onOpen(TASKS)} rows={3} trailing />
+      <TitledList title="Manager Log" onOpen={() => onOpen(LOG)} rows={2} />
     </>
   )
   if (split) return <SplitCols left={<div className="flex flex-col gap-3">{hero}</div>} right={<div className="flex flex-col gap-3">{rest}</div>} />
@@ -714,8 +725,8 @@ function HomeManager({ split, onOpen, onEdit }: { split?: boolean; onOpen: (p: P
     <>
       <DashboardWidget id="week"><Section title="My Week"><WeekSkeleton card /></Section></DashboardWidget>
       <DashboardWidget id="review"><Section title="Needs Review"><AList rows={3} avatar={false} trailing /></Section></DashboardWidget>
-      <DashboardWidget id="tasks"><Section title="Task Manager" action="See all" onAction={() => onOpen(TASKS)}><AList rows={3} avatar={false} trailing onRow={() => onOpen(TASKS)} /></Section></DashboardWidget>
-      <DashboardWidget id="log"><Section title="Manager Log" action="See all" onAction={() => onOpen(LOG)}><AList rows={2} avatar={false} onRow={() => onOpen(LOG)} /></Section></DashboardWidget>
+      <DashboardWidget id="tasks"><TitledList title="Task Manager" onOpen={() => onOpen(TASKS)} rows={3} trailing /></DashboardWidget>
+      <DashboardWidget id="log"><TitledList title="Manager Log" onOpen={() => onOpen(LOG)} rows={2} /></DashboardWidget>
       <DashboardWidget id="events"><Section title="Events"><AList rows={3} avatar={false} trailing /></Section></DashboardWidget>
     </>
   )
@@ -1956,9 +1967,7 @@ export function AndroidApp() {
 
   // Beside a rail the assistant starts a new chat; the rail lists the past ones.
   const newChat = () => setChat((c) => ({ n: (c?.n ?? 0) + 1 }))
-  // The OAM without the assistant has no button for it: Time takes that slot in the bar.
-  const noAssistant = !hasAssistant(userType)
-  const assistant = employee || noAssistant ? undefined : newChat
+  const assistant = employee ? undefined : newChat
   const unread = scope.reduce((n, l) => n + l.messages.filter((m) => m.unread).length, 0)
 
   // The More menu's items, in the person's own order (Customize, from the top row of the menu).
@@ -2078,7 +2087,7 @@ export function AndroidApp() {
         onClock={openClock}
         onProfile={() => open(ACCOUNT)}
       />
-      {!rail && <NavBar tabs={noAssistant && !employee ? tabs : tabs.filter((t) => t !== "time")} tab={extra ? null : tab} onTab={goTab} unread={unread} onAssistant={assistant} more={{ items: moreItems, header: { avatar: <Avatar size={28} />, name: ANON.name, onProfile: () => { setStack([]); setLocOpen(null); setExtra("profile") }, onSettings: () => { setStack([]); setLocOpen(null); setExtra("settings") } }, onSelect: onMoreSelect }} />}
+      {!rail && <NavBar tabs={tabs.filter((t) => t !== "time")} tab={extra ? null : tab} onTab={goTab} unread={unread} onAssistant={assistant} more={{ items: moreItems, header: { avatar: <Avatar size={28} />, name: ANON.name, onProfile: () => { setStack([]); setLocOpen(null); setExtra("profile") }, onSettings: () => { setStack([]); setLocOpen(null); setExtra("settings") } }, onSelect: onMoreSelect }} />}
       {fab && (
         <div data-anno="fab" className="absolute right-4 z-20" style={{ bottom: 24 }}>
           {fab}

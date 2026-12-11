@@ -1,8 +1,10 @@
 import { useLocName } from "@/store/useViewStore"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { presence, presenceLine } from "@/data/presence"
+import { useNowHours } from "@/lib/useNowHours"
 import { AnimatePresence, motion } from "motion/react"
 import { IconCheck, IconPlus } from "@tabler/icons-react"
-import { LiquidGlass } from "@/components/ui/liquid-glass"
+import { IosGlass } from "@/components/ios/IosGlass"
 import { SPRING_FAST } from "@/lib/motion"
 import { COMPANIES, LOCATIONS, nextShiftAt, shortLocationName, type Location } from "@/data/locations"
 import { shortMoney } from "@/components/WireBars"
@@ -17,14 +19,15 @@ export function LocationMenuRowBody({ l }: { l: Location }) {
   const locName = useLocName()
   const employee = useUserTypeStore((s) => s.type) === "employee"
   const counts = useCounts([l])
+  const now = useNowHours()
   // An employee sees their own side of each location, not its numbers: when they next work there, and anything waiting.
   if (employee) {
     const next = nextShiftAt(l.id)
     return (
       <span className="flex w-full items-center gap-3 text-left tracking-[-0.43px]">
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[17px] leading-[22px] text-black">{wire ? locName(l) : shortLocationName(l)}</span>
-          {wire ? <span aria-hidden className="mt-[5px] block h-2 w-[45%] rounded-full bg-[#dedde4]" /> : <span className="truncate text-[13px] leading-4 text-[#7f7f7f]">{next ? `Next shift ${next}` : "No shifts this week"}</span>}
+          <span className="truncate type-body-large text-(--db-label-vibrant-primary)">{wire ? locName(l) : shortLocationName(l)}</span>
+          {wire ? <span aria-hidden className="mt-[5px] block h-2 w-[45%] rounded-full bg-(--db-fill-primary)" /> : <span className="truncate type-body-small text-(--db-label-secondary)">{next ? `Next shift ${next}` : "No shifts this week"}</span>}
         </span>
         <LocationBadges {...counts} />
       </span>
@@ -33,20 +36,28 @@ export function LocationMenuRowBody({ l }: { l: Location }) {
   return (
     <span className="flex w-full items-center gap-3 text-left tracking-[-0.43px]">
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[17px] leading-[22px] text-black">{wire ? locName(l) : shortLocationName(l)}</span>
-        <span className="flex items-center justify-between gap-2 text-[13px] leading-4 text-[#7f7f7f]">
+        <span className="truncate type-body-large text-(--db-label-vibrant-primary)">{wire ? locName(l) : shortLocationName(l)}</span>
+        <span className="flex items-center justify-between gap-2 type-body-small text-(--db-label-secondary)">
           {wire ? (
             <span aria-hidden className="mt-[5px] flex items-center gap-2">
-              <span className="block h-2 w-8 rounded-full bg-[#dedde4]" />
-              <span className="block h-2 w-14 rounded-full bg-[#dedde4]" />
+              <span className="block h-2 w-8 rounded-full bg-(--db-fill-primary)" />
+              <span className="block h-2 w-14 rounded-full bg-(--db-fill-primary)" />
             </span>
           ) : (
+            l.noPos ? (
+              // No POS, so no sales or labor %: who's here instead, the dot red while anyone is late.
+              <span className="flex items-center gap-[6px]">
+                <span aria-hidden className="size-[7px] rounded-full" style={{ backgroundColor: presence(l, now).late.length ? "var(--db-destructive)" : "var(--db-green-500)" }} />
+                {presenceLine(l, now)}
+              </span>
+            ) : (
             <span className="flex items-center gap-[6px]">
-              <span className="font-[590] text-black">{shortMoney(l.sales)}</span>
+              <span className="font-[590] text-(--db-label-vibrant-primary)">{shortMoney(l.sales)}</span>
               <span aria-hidden>·</span>
-              <span aria-hidden className="size-[7px] rounded-full" style={{ backgroundColor: l.laborPct < 15 ? "#12a53b" : "#d0161f" }} />
+              <span aria-hidden className="size-[7px] rounded-full" style={{ backgroundColor: l.laborPct < 15 ? "var(--db-green-500)" : "var(--db-destructive)" }} />
               {l.laborPct}% labor
             </span>
+            )
           )}
           <LocationBadges {...counts} />
         </span>
@@ -101,7 +112,7 @@ export function LocationMenu({ open, onClose, onAddLocation, anchorEl, onPickLoc
             className={anchorEl && pos ? "absolute" : "absolute left-4 w-[calc(100%-32px)] max-w-[420px]"}
             onPointerDown={(e) => e.stopPropagation()}
           >
-            <LiquidGlass mode="medium" radius={34} className="py-[10px]">
+            <IosGlass size="medium" radius={34} className="py-[10px]">
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -110,21 +121,21 @@ export function LocationMenu({ open, onClose, onAddLocation, anchorEl, onPickLoc
               >
               {single && (
                 <>
-                  <div className="flex min-h-[52px] items-center gap-[13px] py-1 pl-[25px] pr-5 tracking-[-0.43px] text-black">
+                  <div className="flex min-h-[52px] items-center gap-[13px] py-1 pl-[25px] pr-5 tracking-[-0.43px] text-(--db-label-vibrant-primary)">
                     <span className="flex w-[18px] shrink-0 justify-center"><IconCheck size={20} stroke={2.5} /></span>
-                    <span className="truncate text-[17px] leading-[22px]">{wire ? "Location 1" : LOCATIONS[0].name}</span>
+                    <span className="truncate type-body-large">{wire ? "Location 1" : LOCATIONS[0].name}</span>
                   </div>
                   {onAddLocation && (
-                    <button onClick={() => { onAddLocation(); window.setTimeout(onClose, 120) }} className="mt-1 flex h-11 w-full items-center gap-[13px] border-t border-black/[0.08] pl-[25px] pr-5 text-left tracking-[-0.43px] text-[#8f55e5] active:bg-black/5">
+                    <button onClick={() => { onAddLocation(); window.setTimeout(onClose, 120) }} className="mt-1 flex h-11 w-full items-center gap-[13px] border-t border-(--db-divider-non-opaque) pl-[25px] pr-5 text-left tracking-[-0.43px] text-(--db-content-secondary) active:bg-(--db-fill-tertiary)">
                       <span className="flex w-[18px] shrink-0 justify-center"><IconPlus size={20} stroke={2.5} /></span>
-                      <span className="text-[17px] font-[590] leading-[22px]">Add location</span>
+                      <span className="type-body-large-emphasized">Add location</span>
                     </button>
                   )}
                 </>
               )}
               {!single && COMPANIES.map((c, ci) => (
-                <div key={c.name} role="group" aria-label={wire ? `Company ${ci + 1}` : c.name} className={ci > 0 ? "mt-1 border-t border-black/[0.08] pt-1" : undefined}>
-                  <div className="px-[25px] pb-0.5 pt-1.5 text-[13px] font-[590] leading-[18px] tracking-[-0.08px] text-[#7f7f7f]">{wire ? `Company ${ci + 1}` : c.name}</div>
+                <div key={c.name} role="group" aria-label={wire ? `Company ${ci + 1}` : c.name} className={ci > 0 ? "mt-1 border-t border-(--db-divider-non-opaque) pt-1" : undefined}>
+                  <div className="px-[25px] pb-0.5 pt-1.5 type-body-small-emphasized text-(--db-label-secondary)">{wire ? `Company ${ci + 1}` : c.name}</div>
                   {c.locations.map((l) => {
                     const selected = l.id === locationId
                     return (
@@ -137,7 +148,7 @@ export function LocationMenu({ open, onClose, onAddLocation, anchorEl, onPickLoc
                           onPickLocation?.(l)
                           window.setTimeout(onClose, 120)
                         }}
-                        className="flex min-h-[52px] w-full items-center gap-[13px] py-1 pl-[25px] pr-5 text-left tracking-[-0.43px] text-black active:bg-black/5"
+                        className="flex min-h-[52px] w-full items-center gap-[13px] py-1 pl-[25px] pr-5 text-left tracking-[-0.43px] text-(--db-label-vibrant-primary) active:bg-(--db-fill-tertiary)"
                       >
                         <span className="flex w-[18px] shrink-0 justify-center">
                           {selected && <IconCheck size={20} stroke={2.5} />}
@@ -149,7 +160,7 @@ export function LocationMenu({ open, onClose, onAddLocation, anchorEl, onPickLoc
                 </div>
               ))}
               </motion.div>
-            </LiquidGlass>
+            </IosGlass>
           </motion.div>
         </div>
       )}

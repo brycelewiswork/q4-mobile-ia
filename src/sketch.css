@@ -1,8 +1,152 @@
 /* Sketch-owned. Loads after the base stylesheet, so these win over base tokens. */
+@import "./designbase-mobile.css";
+@import "./designbase-type.css";
 @import "./ios-dark.css";
 @import "./android.css";
+@import "./viz-colors.css";
+@import "./avatar.css";
 
-/* System font stack, so the phone frames read as iOS. */
+/* Plus Jakarta Sans everywhere (loaded in index.html). Headings read --font-heading, which follows this. */
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro', 'SF Pro Text', system-ui, 'DM Sans Variable', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+/*
+ * Phone color tokens. New phone surfaces use these (`bg-(--ios-card)`, `text-(--ios-label)`) instead of
+ * literal hex, so dark mode comes with them. Light values are the Figma ones; dark values match the
+ * palette ios-dark.css maps the older literal classes to (#1c1c1e page, #252527 card, #f5f5f7 text).
+ */
+:root {
+  --ios-dot: #6b6b6b;
+  --ios-dot-blend: hard-light;
+  --ios-greeting: #290052;
+  --ios-card-edge: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.04);
+  --ios-accent-ink: #731fe2;
+  --ios-accent-soft: rgb(132 67 245 / 0.15);
+  --ios-accent-strong: #24054e;
+  --ios-on-accent-strong: #efecfe;
+  --ios-bubble-user: #e9e2fd;
+  --ios-bubble-ai: #777777;
+  --ios-bubble-ai-blend: hard-light;
+  --ios-good: #1f7a35;
+  --ios-good-soft: #d8f3d9;
+  --ios-good-ink: #065914;
+  --ios-warn: #a35a00;
+  --ios-warn-soft: #ffecc7;
+  --ios-warn-ink: #7a4300;
+  --ios-bad-soft: #fbd6d3;
+  --ios-bad-ink: #7f0006;
+  /* Update icon tiles (Figma 405:40022): a top-left to bottom-right gradient, the same in dark mode, like an app icon. */
+  --ios-tile-cyan-from: #32a0cb;
+  --ios-tile-cyan-to: #006ba5;
+  --ios-tile-purple-from: #8f55e5;
+  --ios-tile-purple-to: #6b3fc4;
+  --ios-tile-green-from: #77d27f;
+  --ios-tile-green-to: #00a931;
+  --ios-tile-red-from: #ff6b5e;
+  --ios-tile-red-to: #d7261b;
+  /* Peach (Figma color/light/peach/500 and /200): shift days and the Shifts card's mini timeline. */
+  --ios-peach-soft: #ffd1bf;
+  /* Figma divider/non-opaque: the hairline above a card's summary sentence. */
+}
+.dark .ios-screen,
+.ios-force-dark {
+  --ios-dot: rgb(255 255 255 / 0.3);
+  --ios-dot-blend: normal;
+  --ios-greeting: #d9c8ff;
+  --ios-card-edge: 0 0 0 0.5px rgb(255 255 255 / 0.08);
+  --ios-accent-ink: #c9b0ff;
+  --ios-accent-soft: rgb(143 85 229 / 0.3);
+  --ios-accent-strong: #8443f5;
+  --ios-on-accent-strong: #fff;
+  --ios-bubble-user: #3b2a63;
+  --ios-bubble-ai: rgb(255 255 255 / 0.1);
+  --ios-bubble-ai-blend: normal;
+  --ios-good: #5fd17e;
+  --ios-good-soft: rgb(52 199 89 / 0.2);
+  --ios-good-ink: #8ee6a6;
+  --ios-warn: #ffb066;
+  --ios-warn-soft: rgb(255 159 10 / 0.2);
+  --ios-warn-ink: #ffc980;
+  --ios-bad-soft: rgb(255 59 48 / 0.22);
+  --ios-bad-ink: #ff9a92;
+  --ios-peach-soft: rgb(233 132 95 / 0.35);
+}
+
+/* The --ios-* names with a Designbase Color - Mobile equivalent alias it. Declared on .ios-screen too, so each alias
+   resolves against the screen's (dark) values rather than the page root's. */
+:root,
+.ios-screen,
+.ios-force-dark {
+  --ios-page: var(--db-bg-grouped-primary);
+  --ios-page-plain: var(--db-bg-grouped-primary);
+  --ios-card: var(--db-bg-grouped-secondary);
+  --ios-label: var(--db-label-vibrant-primary);
+  --ios-label-secondary: var(--db-label-secondary);
+  --ios-label-muted: var(--db-label-secondary);
+  --ios-label-tertiary: var(--db-label-secondary);
+  --ios-content-primary: var(--db-label-vibrant-primary);
+  --ios-brand: var(--db-content-secondary);
+  --ios-accent: var(--db-content-secondary);
+  --ios-placeholder: var(--db-label-vibrant-quaternary);
+  --ios-fill: var(--db-fill-tertiary);
+  --ios-danger: var(--db-destructive);
+  /* Resolved here, once, so it never follows the surface. Use --db-divider-non-opaque for hairlines. */
+  --ios-divider: var(--db-divider-non-opaque);
+  --ios-dot-active: var(--db-label-vibrant-primary);
+  --ios-peach: var(--db-peach-500);
+}
+
+/* The stage behind the device (StageBackdrop): over the drifting mesh, a wash that darkens toward the bottom, and a
+   fine dot grid that strengthens toward the bottom too. */
+:root {
+  --stage-shade: rgb(24 24 30 / 0.22);
+  --stage-dot: rgb(44 41 53 / 0.16);
+}
+.dark {
+  --stage-shade: rgb(0 0 0 / 0.7);
+  --stage-dot: rgb(255 255 255 / 0.08);
+}
+.stage-shade {
+  background: linear-gradient(to bottom, transparent 10%, var(--stage-shade));
+}
+.stage-dots {
+  background-image: radial-gradient(circle at center, var(--stage-dot) 0.9px, transparent 1.4px);
+  background-size: 14px 14px;
+  background-position: center;
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.35), #000);
+}
+
+/* Dividers follow the surface they sit on. Every hairline in the phone reads --db-divider-non-opaque; each surface
+   sets it. On a white card it's lighter than Designbase's (12% black, 17% white); straight on the gray page that same
+   line nearly vanishes, so gray gets a stronger one. A surface is a grouped background class, glass, or
+   `data-surface="gray" | "card"` (FullPage sets it from its `bg`). The nearest surface wins, so a card on the gray page
+   resets it for its own rows. */
+:root {
+  --divider-on-card: rgb(0 0 0 / 0.08);
+  --divider-on-gray: rgb(0 0 0 / 0.13);
+  --db-divider-non-opaque: var(--divider-on-card);
+}
+.dark .ios-screen,
+.ios-force-dark {
+  --divider-on-card: rgb(255 255 255 / 0.11);
+  --divider-on-gray: rgb(255 255 255 / 0.15);
+}
+.ios-force-dark,
+.bg-\(--db-bg-grouped-secondary\),
+.bg-\(--ios-card\),
+[data-liquid-glass],
+[data-surface="card"] {
+  --db-divider-non-opaque: var(--divider-on-card);
+}
+.bg-\(--db-bg-grouped-primary\),
+.bg-\(--db-bg-grouped-tertiary\),
+.bg-\(--ios-page\),
+.bg-\(--ios-page-plain\),
+[data-surface="gray"] {
+  --db-divider-non-opaque: var(--divider-on-gray);
+}
+/* The screen is the gray page too; Designbase's dark block sets the divider on it with a stronger selector. */
+.dark .ios-screen {
+  --db-divider-non-opaque: var(--divider-on-gray);
 }

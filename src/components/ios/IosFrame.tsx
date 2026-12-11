@@ -1,12 +1,13 @@
 import type { CSSProperties, ReactNode } from "react"
 import { DeviceShell } from "@/components/DeviceShell"
 import { DeviceControls } from "@/components/DeviceControls"
+import { StageSideControls } from "@/components/ios/StageSideControls"
 import { SCREENS, oriented, useMediaQuery } from "@/lib/device"
 import { useViewStore } from "@/store/useViewStore"
 
 /** SF Pro on Apple platforms (Mac + the phone this is previewed on). */
-export const IOS_FONT =
-  '-apple-system, BlinkMacSystemFont, "SF Pro", "SF Pro Text", system-ui, sans-serif'
+/** The whole phone is set in Plus Jakarta Sans (loaded in index.html, every weight 200–800). */
+export const IOS_FONT = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif'
 
 /** The iPhone bezel art bleeds past the screen: 450×920 total (aspect 1350/2760). */
 const PHONE_ART = { w: 450, h: 920 } as const
@@ -17,7 +18,7 @@ const PAD_RADIUS = 56
 function StatusBarPhone() {
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-40 flex h-[62px] items-center px-[9px] pt-[2.333px] text-[#2c2935]"
+      className="pointer-events-none absolute inset-x-0 top-0 z-40 flex h-[62px] items-center px-[9px] pt-[2.333px] text-(--db-label-vibrant-primary)"
       style={{ fontFamily: IOS_FONT }}
     >
       <div className="flex flex-1 items-center justify-center pr-[6px]">
@@ -39,7 +40,7 @@ function Island() {
 function StatusBarPad() {
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-40 flex h-6 items-center justify-between px-7 pt-[3px] text-[#2c2935]"
+      className="pointer-events-none absolute inset-x-0 top-0 z-40 flex h-6 items-center justify-between px-7 pt-[3px] text-(--db-label-vibrant-primary)"
       style={{ fontFamily: IOS_FONT }}
     >
       <span className="flex items-baseline gap-2 text-[15px] font-[590] leading-5">
@@ -70,7 +71,7 @@ export function IosFrame({ children, header, footer }: { children: ReactNode; /*
   if (narrow && !tablet && !land) {
     return (
       <div
-        className="ios-screen relative h-svh w-full overflow-hidden bg-[#f3f2f6]"
+        className="ios-screen relative h-svh w-full overflow-hidden bg-(--db-bg-grouped-primary)"
         style={
           {
             fontFamily: IOS_FONT,
@@ -102,7 +103,7 @@ export function IosFrame({ children, header, footer }: { children: ReactNode; /*
       <DeviceShell
         box={box}
         screen={{ x: PAD_BEZEL, y: PAD_BEZEL, ...size, radius: spec.radius }}
-        screenClass="ios-screen bg-[#f3f2f6]"
+        screenClass="ios-screen bg-(--db-bg-grouped-primary)"
         screenStyle={screenStyle}
         header={header}
       controls={<DeviceControls />}
@@ -133,10 +134,11 @@ export function IosFrame({ children, header, footer }: { children: ReactNode; /*
     <DeviceShell
       box={box}
       screen={{ x: (box.w - size.w) / 2, y: (box.h - size.h) / 2, ...size, radius: spec.radius }}
-      screenClass={land ? "bg-[#f3f2f6]" : "ios-screen bg-[#f3f2f6]"}
+      screenClass={land ? "bg-(--db-bg-grouped-primary)" : "ios-screen bg-(--db-bg-grouped-primary)"}
       screenStyle={land ? {} : screenStyle}
       header={header}
       controls={<DeviceControls />}
+      side={land ? undefined : <StageSideControls />}
       footer={footer}
       art={
         // The shadow: a transparent box the size of the phone body (measured from the bezel art: 432 × 902 at 9, 9,
@@ -176,7 +178,7 @@ export function IosFrame({ children, header, footer }: { children: ReactNode; /*
       {land ? (
         // The phone has no landscape layout: the portrait screen is turned a quarter-turn to sit in the frame.
         <div
-          className="ios-screen absolute overflow-hidden bg-[#f3f2f6]"
+          className="ios-screen absolute overflow-hidden bg-(--db-bg-grouped-primary)"
           style={{ ...screenStyle, width: spec.w, height: spec.h, left: (size.w - spec.w) / 2, top: (size.h - spec.h) / 2, transform: "rotate(-90deg)" } as CSSProperties}
         >
           {children}

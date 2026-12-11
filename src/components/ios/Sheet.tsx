@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { animate, motion, useMotionValue, useTransform } from "motion/react"
 import { IconChevronLeft, IconX } from "@tabler/icons-react"
-import { LiquidGlass } from "@/components/ui/liquid-glass"
+import { IosGlass } from "@/components/ios/IosGlass"
 import { EdgeBlur, type EdgeBlurConfig } from "@/components/ios/EdgeBlur"
 import { OverlayRoot } from "@/components/ios/HalfSheet"
 import { SPRING_FAST } from "@/lib/motion"
@@ -175,22 +175,22 @@ export function Sheet({
   }, [y, inline, dismiss])
 
   const closeButton = (
-    <LiquidGlass
-      mode="small"
+    <IosGlass
+      size="small"
       radius={999}
       className={`absolute top-4 flex size-11 items-center justify-center ${closeSide === "left" ? "left-4" : "right-4"}`}
     >
-      <button onClick={dismiss} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+      <button onClick={dismiss} aria-label="Close" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
         <IconX size={24} stroke={2} />
       </button>
-    </LiquidGlass>
+    </IosGlass>
   )
 
   if (inline) {
     return (
       <div ref={setLayer} className="absolute inset-0 z-[45] overflow-hidden">
         <OverlayRoot.Provider value={layer}>
-          <motion.div ref={sheetRef} role="dialog" aria-label={title} style={{ x }} className="absolute inset-0 select-none bg-[#f3f2f6]">
+          <motion.div ref={sheetRef} role="dialog" aria-label={title} style={{ x }} className="absolute inset-0 select-none bg-(--db-bg-grouped-primary)">
             <div
               ref={scrollRef}
               className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden absolute inset-0 overflow-y-auto overflow-x-hidden overscroll-contain"
@@ -204,14 +204,14 @@ export function Sheet({
               {titleSlot ? (
                 <div className="absolute inset-x-[72px] top-4 flex h-11 items-center justify-center">{titleSlot}</div>
               ) : (
-                <h2 className="pointer-events-none absolute inset-x-0 top-[29px] text-center text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-[#1a1a1a]">{title}</h2>
+                <h2 className="pointer-events-none absolute inset-x-0 top-[29px] text-center type-body-large-emphasized text-(--db-label-vibrant-primary)">{title}</h2>
               )}
               {onBack && (
-                <LiquidGlass mode="small" radius={999} className="absolute left-4 top-4 flex size-11 items-center justify-center">
-                  <button onClick={onBack} aria-label="Back" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+                <IosGlass size="small" radius={999} className="absolute left-4 top-4 flex size-11 items-center justify-center">
+                  <button onClick={onBack} aria-label="Back" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
                     <IconChevronLeft size={24} stroke={2} />
                   </button>
-                </LiquidGlass>
+                </IosGlass>
               )}
               {closeSide === "left" ? (
                 <>
@@ -238,7 +238,7 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         style={{ y, top: "var(--safe-top)", boxShadow: "0 15px 37.5px rgba(0,0,0,0.18)" }}
-        className="absolute inset-x-0 bottom-0 select-none rounded-t-[38px] bg-[#f3f2f6]"
+        className="absolute inset-x-0 bottom-0 select-none rounded-t-[38px] bg-(--db-bg-grouped-primary)"
       >
         {/* The clip only wraps the scroller. Edge blur sits OUTSIDE it: a masked
             backdrop-filter inside an overflow-hidden rounded ancestor loses its mask. */}
@@ -257,21 +257,21 @@ export function Sheet({
         {footer && <div className="absolute inset-x-0 bottom-0 z-10">{typeof footer === "function" ? footer(dismiss) : footer}</div>}
         <div data-sheet-handle className="absolute inset-x-0 top-0 z-20 h-[70px] touch-none">
             <div className="flex justify-center pt-[6px]">
-              <div className="h-1 w-[60px] rounded-full bg-[#c3c3c6]" />
+              <div className="h-1 w-[60px] rounded-full bg-(--db-fill-primary)" />
             </div>
             {titleSlot ? (
               <div className="absolute inset-x-[72px] top-4 flex h-11 items-center justify-center">{titleSlot}</div>
             ) : (
-              <h2 className="pointer-events-none absolute inset-x-0 top-[29px] text-center text-[17px] font-[590] leading-[22px] tracking-[-0.43px] text-[#1a1a1a]">
+              <h2 className="pointer-events-none absolute inset-x-0 top-[29px] text-center type-body-large-emphasized text-(--db-label-vibrant-primary)">
                 {title}
               </h2>
             )}
             {onBack && (
-              <LiquidGlass mode="small" radius={999} className="absolute left-4 top-4 flex size-11 items-center justify-center">
-                <button onClick={onBack} aria-label="Back" className="flex size-9 items-center justify-center rounded-full text-[#141414]">
+              <IosGlass size="small" radius={999} className="absolute left-4 top-4 flex size-11 items-center justify-center">
+                <button onClick={onBack} aria-label="Back" className="flex size-9 items-center justify-center rounded-full text-(--db-label-vibrant-primary)">
                   <IconChevronLeft size={24} stroke={2} />
                 </button>
-              </LiquidGlass>
+              </IosGlass>
             )}
             {closeSide === "left" ? (
               <>

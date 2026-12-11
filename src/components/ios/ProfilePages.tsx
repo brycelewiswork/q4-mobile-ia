@@ -13,13 +13,13 @@ import { usePersonStore, type Person } from "@/store/usePersonStore"
 import { ACHIEVEMENTS, ACHIEVEMENTS_MORE, AchievementBadge } from "@/components/AchievementBadge"
 import { cn } from "@/lib/utils"
 
-const ROUNDED = 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif'
+const ROUNDED = '"Plus Jakarta Sans", -apple-system, system-ui, sans-serif'
 
 /** Shoutouts: what teammates have said about you here, newest first. The quote leads; the author and when sit quietly beneath. */
 function Shoutouts({ loc }: PageProps) {
   const wire = useStructure()
   const all = [{ ...loc.profile.shoutout, when: "Today" }, ...loc.profile.moreShoutouts]
-  const mark = "pointer-events-none absolute select-none font-[Georgia,'Times_New_Roman',serif] text-[84px] font-bold leading-none text-[#8f55e5]/[0.16]"
+  const mark = "pointer-events-none absolute select-none font-[Georgia,'Times_New_Roman',serif] text-[84px] font-bold leading-none text-(--db-content-secondary)/[0.16]"
   return (
     <div className="flex flex-col gap-3 pb-6 tracking-[-0.43px]">
       {all.map((s, i) =>
@@ -29,10 +29,10 @@ function Shoutouts({ loc }: PageProps) {
           <Card key={i} className="relative overflow-hidden p-5">
             <span aria-hidden className={`${mark} -left-1 top-[6px]`}>“</span>
             <span aria-hidden className={`${mark} -bottom-[38px] right-1`}>”</span>
-            <p className="relative px-2 text-[17px] font-[510] leading-[22px] text-[#2c2935]">{s.quote.replace(/^[“"]\s*|\s*[”"]$/g, "")}</p>
+            <p className="relative px-2 type-body-large text-(--db-label-vibrant-primary)">{s.quote.replace(/^[“"]\s*|\s*[”"]$/g, "")}</p>
             <p className="relative flex items-baseline justify-end gap-2 px-2 pt-3 text-right">
-              <span className="text-[15px] font-[590] leading-5 text-[#7440d1]">{s.author}</span>
-              <span className="text-[13px] leading-[18px] text-[#8e8e93]">{s.when}</span>
+              <span className="type-title-small text-(--db-content-secondary)">{s.author}</span>
+              <span className="type-body-small text-(--db-label-secondary)">{s.when}</span>
             </p>
           </Card>
         ),
@@ -91,14 +91,14 @@ function Stats({ loc }: PageProps) {
       ) : (
         <div className="flex gap-3">
           <Card className="flex-1 p-4">
-            <p className="text-[15px] font-[510] leading-5 text-[#2c2935]">On-time rate</p>
-            <p className="text-[34px] font-bold leading-[41px] text-[#2c2935]" style={{ fontFamily: ROUNDED }}>{s.onTime}</p>
+            <p className="type-body-medium text-(--db-label-vibrant-primary)">On-time rate</p>
+            <p className="type-display-small text-(--db-label-vibrant-primary)" style={{ fontFamily: ROUNDED }}>{s.onTime}</p>
           </Card>
           <Card className="flex-1 p-4">
-            <p className="text-[15px] font-[510] leading-5 text-[#2c2935]">Rating</p>
-            <p className="flex items-center gap-1 text-[34px] font-bold leading-[41px] text-[#2c2935]" style={{ fontFamily: ROUNDED }}>
+            <p className="type-body-medium text-(--db-label-vibrant-primary)">Rating</p>
+            <p className="flex items-center gap-1 type-display-small text-(--db-label-vibrant-primary)" style={{ fontFamily: ROUNDED }}>
               {s.rating}
-              <IconStarFilled size={20} className="text-[#8f55e5]" />
+              <IconStarFilled size={20} className="text-(--db-content-secondary)" />
             </p>
           </Card>
         </div>
@@ -139,15 +139,15 @@ function TimeOff({ loc }: PageProps) {
   return (
     <div className="flex flex-col gap-4">
       <Card className="p-4 tracking-[-0.43px]">
-        <p className="text-[14px] leading-5 text-[#2c2935]">Balance</p>
-        <p className="text-[34px] font-bold leading-[41px] text-[#2c2935]" style={{ fontFamily: ROUNDED }}>{t.balance}</p>
-        <p className="text-[14px] leading-5 text-[#747182]">{t.plan}</p>
-        <p className="text-[14px] leading-5 text-[#747182]">{t.accrual}</p>
+        <p className="type-body-medium text-(--db-label-vibrant-primary)">Balance</p>
+        <p className="type-display-small text-(--db-label-vibrant-primary)" style={{ fontFamily: ROUNDED }}>{t.balance}</p>
+        <p className="type-body-medium text-(--db-label-secondary)">{t.plan}</p>
+        <p className="type-body-medium text-(--db-label-secondary)">{t.accrual}</p>
       </Card>
       <div>
         <GroupLabel>Upcoming</GroupLabel>
         <Card className="overflow-hidden">
-          {t.upcoming.length === 0 && <p className="p-4 text-[17px] leading-[22px] tracking-[-0.43px] text-[#999]">Nothing booked</p>}
+          {t.upcoming.length === 0 && <p className="p-4 type-body-large text-(--db-label-secondary)">Nothing booked</p>}
           {t.upcoming.map((u, i) => (
             <ListRow key={u.range} first={i === 0} title={u.range} trailing={u.status} />
           ))}
@@ -192,7 +192,7 @@ const NEXT: Record<Availability["kind"], Availability> = {
 
 function AvailabilityValue({ a }: { a: Availability }) {
   if (useStructure()) return <WireValue>{null}</WireValue>
-  if (a.kind === "available") return <span className="text-[#2c2935]">Available</span>
+  if (a.kind === "available") return <span className="text-(--db-label-vibrant-primary)">Available</span>
   if (a.kind === "all-day") return <span>All day</span>
   return (
     <span className="flex items-center gap-1">
@@ -224,10 +224,10 @@ function Account({ loc, onOpen }: PageProps) {
                 <Cell
                   key={d}
                   onClick={editing ? () => setDays((all) => all.map((v, j) => (j === i ? NEXT[v.kind] : v))) : undefined}
-                  className={cn("flex min-w-0 flex-col items-center gap-1 px-1 py-4 text-center", i > 0 && "border-l border-[#ebebeb]", editing && "active:bg-black/[0.04]")}
+                  className={cn("flex min-w-0 flex-col items-center gap-1 px-1 py-4 text-center", i > 0 && "border-l border-(--db-divider-non-opaque)", editing && "active:bg-(--db-fill-tertiary)")}
                 >
-                  <span className="text-[15px] font-[590] leading-5 text-[#2c2935]">{d.slice(0, 3)}</span>
-                  <span className="flex flex-col items-center text-[13px] leading-[18px] text-[#5a5666]">
+                  <span className="type-title-small text-(--db-label-vibrant-primary)">{d.slice(0, 3)}</span>
+                  <span className="flex flex-col items-center type-body-small text-(--db-label-secondary)">
                     <AvailabilityValue a={days[i]} />
                   </span>
                 </Cell>
@@ -273,8 +273,8 @@ function Account({ loc, onOpen }: PageProps) {
               subtitle={l.employee.timeClock.role}
               trailing={
                 <span className="flex flex-col items-end gap-[2px]">
-                  <span className="text-[17px] leading-[22px] text-black"><WireValue w={64}>{l.employee.rate}</WireValue></span>
-                  <span className="text-[15px] leading-5 text-[#8e8e93]"><WireValue w={44}>{`PIN ${l.profile.pin}`}</WireValue></span>
+                  <span className="type-body-large text-(--db-label-vibrant-primary)"><WireValue w={64}>{l.employee.rate}</WireValue></span>
+                  <span className="type-body-medium text-(--db-label-secondary)"><WireValue w={44}>{`PIN ${l.profile.pin}`}</WireValue></span>
                 </span>
               }
             />
@@ -288,7 +288,7 @@ function Account({ loc, onOpen }: PageProps) {
           <ListRow first chevron onClick={() => onOpen?.("experience")} title="Experience" />
           <ListRow chevron onClick={() => onOpen?.("education")} title="Education" />
           <ListRow chevron onClick={() => onOpen?.("certifications")} title="Certifications" />
-          <button className="flex h-[52px] w-full items-center border-t border-[#ebebeb] px-4 text-left text-[17px] leading-[22px] tracking-[-0.43px] text-[#8f55e5] active:bg-black/[0.04]">
+          <button className="flex h-[52px] w-full items-center border-t border-(--db-divider-non-opaque) px-4 text-left type-body-large text-(--db-content-secondary) active:bg-(--db-fill-tertiary)">
             Export to PDF...
           </button>
         </Card>
@@ -296,7 +296,7 @@ function Account({ loc, onOpen }: PageProps) {
 
       <div>
         <Card>
-          <button className="flex h-[52px] w-full items-center px-4 text-left text-[17px] leading-[22px] tracking-[-0.43px] text-[#ff2428] active:bg-black/[0.04]">
+          <button className="flex h-[52px] w-full items-center px-4 text-left type-body-large text-(--db-destructive) active:bg-(--db-fill-tertiary)">
             Sign Out
           </button>
         </Card>
@@ -336,7 +336,7 @@ function Field({
             onChange={(e) => person.set({ [k]: e.target.value })}
             aria-label={label}
             placeholder="--"
-            className="w-[190px] bg-transparent text-right text-[17px] leading-[22px] tracking-[-0.43px] text-[#5a5666] outline-none placeholder:text-[#928fa0]"
+            className="w-[190px] bg-transparent text-right type-body-large text-(--db-label-secondary) outline-none placeholder:text-(--db-label-vibrant-quaternary)"
           />
         ) : (
           <span className="flex items-center gap-1">
@@ -363,7 +363,7 @@ function PersonalInformation({ editing }: PageProps) {
 
       <Card className="overflow-hidden">
         <Field editing={editing} first label="Phone" k="phone" />
-        <Field editing={editing} label="Email" k="email" extra={<IconCircleCheckFilled size={17} className="text-[#5a5666]" />} />
+        <Field editing={editing} label="Email" k="email" extra={<IconCircleCheckFilled size={17} className="text-(--db-label-secondary)" />} />
         <Field editing={editing} label="Home address" k="address" />
         <Field editing={editing} label="Emergency contact" k="emergencyName" />
         <Field editing={editing} label="Emergency phone" k="emergencyPhone" />
@@ -381,7 +381,7 @@ function ResumeSection({ editing, label, k, add }: { editing?: boolean; label: s
         <Field editing={editing} first label={label} k={k} />
       </Card>
       <Card className="overflow-hidden">
-        <ListRow first chevron onClick={() => undefined} title={add} titleClassName="text-[#8f55e5]" />
+        <ListRow first chevron onClick={() => undefined} title={add} titleClassName="text-(--db-content-secondary)" />
       </Card>
     </div>
   )
@@ -402,7 +402,7 @@ function Team({ loc, query = "" }: PageProps) {
   const people = pool
     .filter((m) => !q || m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q))
     .sort((a, b) => a.name.localeCompare(b.name))
-  const circle = "flex size-9 shrink-0 items-center justify-center rounded-full bg-[rgba(120,120,128,0.16)] text-[#8f55e5] active:opacity-60"
+  const circle = "flex size-9 shrink-0 items-center justify-center rounded-full bg-(--db-fill-tertiary) text-(--db-content-secondary) active:opacity-60"
 
   return (
     // Bottom padding clears the pinned search bar.
@@ -413,7 +413,7 @@ function Team({ loc, query = "" }: PageProps) {
             <span className="flex items-center gap-2">
               {scope === "all" ? "All locations" : locName(loc)}
               {/* SF Symbol line.3.horizontal.decrease: three lines, each shorter, centered. */}
-              <span aria-hidden className="block h-4 w-5 bg-[#141414]" style={{ maskImage: "url(/phone/sf-filter.svg)", WebkitMaskImage: "url(/phone/sf-filter.svg)", maskSize: "100% 100%", WebkitMaskSize: "100% 100%", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />
+              <span aria-hidden className="block h-4 w-5 bg-(--db-label-vibrant-primary)" style={{ maskImage: "url(/phone/sf-filter.svg)", WebkitMaskImage: "url(/phone/sf-filter.svg)", maskSize: "100% 100%", WebkitMaskSize: "100% 100%", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />
             </span>
           </GlassChip>
           <ContextMenu
@@ -430,21 +430,21 @@ function Team({ loc, query = "" }: PageProps) {
         </div>
       )}
       {wire ? <WireList rows={8} trailing /> : <Card className="overflow-hidden">
-        {people.length === 0 && <p className="p-4 text-[17px] leading-[22px] tracking-[-0.43px] text-[#999]">No one matches</p>}
+        {people.length === 0 && <p className="p-4 type-body-large text-(--db-label-secondary)">No one matches</p>}
         {people.map((m, i) => (
           <div key={m.key} className="flex items-center gap-3 pl-4 pr-4">
             <span className="relative shrink-0">
               <Initials name={m.name} size={44} />
               {m.status === "on" && (
-                <span aria-label="Clocked in" className="absolute -bottom-[2px] -right-[2px] flex size-[16px] items-center justify-center rounded-[5px] bg-[#34c759] ring-2 ring-white">
+                <span aria-label="Clocked in" className="absolute -bottom-[2px] -right-[2px] flex size-[16px] items-center justify-center rounded-[5px] bg-(--db-green-500) ring-2 ring-(--db-bg-grouped-secondary)">
                   <IconClockFilled size={10} className="text-white" />
                 </span>
               )}
             </span>
-            <div className={cn("flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-3 tracking-[-0.43px]", i > 0 && "border-t border-[#ebebeb]")}>
+            <div className={cn("flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-3 tracking-[-0.43px]", i > 0 && "border-t border-(--db-divider-non-opaque)")}>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[17px] leading-[22px] text-black">{m.name}</p>
-                <p className="truncate text-[15px] leading-5 text-[#7f7f7f]">{`${m.role} • ${m.seen}`}</p>
+                <p className="truncate type-body-large text-(--db-label-vibrant-primary)">{m.name}</p>
+                <p className="truncate type-body-medium text-(--db-label-secondary)">{`${m.role} • ${m.seen}`}</p>
               </div>
               {m.phone && (
                 <button aria-label={`Call ${m.name}`} className={circle}>
@@ -482,9 +482,9 @@ function Payroll({ loc }: PageProps) {
   return (
     <div className="flex flex-col gap-4">
       <Card className="p-4 tracking-[-0.43px]">
-        <p className="text-[14px] leading-5 text-[#2c2935]">Next payday</p>
-        <p className="text-[34px] font-bold leading-[41px] text-[#2c2935]" style={{ fontFamily: ROUNDED }}>{p.nextPayday}</p>
-        <p className="text-[14px] leading-5 text-[#747182]">{`Pay period ${p.period}`}</p>
+        <p className="type-body-medium text-(--db-label-vibrant-primary)">Next payday</p>
+        <p className="type-display-small text-(--db-label-vibrant-primary)" style={{ fontFamily: ROUNDED }}>{p.nextPayday}</p>
+        <p className="type-body-medium text-(--db-label-secondary)">{`Pay period ${p.period}`}</p>
       </Card>
       <div className="flex gap-4 tracking-[-0.43px]">
         {[
@@ -492,8 +492,8 @@ function Payroll({ loc }: PageProps) {
           { label: "Gross pay", value: p.gross },
         ].map((c) => (
           <Card key={c.label} className="flex-1 p-3">
-            <p className="text-[14px] leading-5 text-[#2c2935]">{c.label}</p>
-            <p className="text-[22px] font-bold text-[#2c2935]" style={{ fontFamily: ROUNDED }}>{c.value}</p>
+            <p className="type-body-medium text-(--db-label-vibrant-primary)">{c.label}</p>
+            <p className="type-headline-small text-(--db-label-vibrant-primary)" style={{ fontFamily: ROUNDED }}>{c.value}</p>
           </Card>
         ))}
       </div>
@@ -542,7 +542,7 @@ function Locations({ arg }: PageProps) {
             <SectionHeader action={isEditing ? "Done" : "Edit"} onAction={() => setEditing(isEditing ? null : l.id)}>
               {locName(l)}
             </SectionHeader>
-            <Card className={cn("overflow-hidden transition-shadow duration-500", flash === l.id && "ring-2 ring-[#8f55e5]")}>
+            <Card className={cn("overflow-hidden transition-shadow duration-500", flash === l.id && "ring-2 ring-(--db-action-primary)")}>
               <ListRow first title="PIN" trailing={<WireValue w={56}>{l.profile.pin}</WireValue>} />
               <ListRow title="Mobile app clock-in" trailing={<Switch disabled={!isEditing} checked={get(l.id).mobile} onChange={(v) => set(l.id, { mobile: v })} label={`Mobile app clock-in, ${locName(l)}`} />} />
               <ListRow title="Geofence" trailing={<Switch disabled={!isEditing} checked={get(l.id).geofence} onChange={(v) => set(l.id, { geofence: v })} label={`Geofence, ${locName(l)}`} />} />
@@ -554,10 +554,10 @@ function Locations({ arg }: PageProps) {
       {multi && (
         <section>
           <SectionHeader>
-            <span className="text-[#b9b8c1]">{wire ? `Location ${LOCATIONS.length + 1}` : "Homebase Admin"}</span>
+            <span className="text-(--db-label-tertiary)">{wire ? `Location ${LOCATIONS.length + 1}` : "Homebase Admin"}</span>
           </SectionHeader>
           <Card className="overflow-hidden">
-            <ListRow first title={<span className="text-[#b9b8c1]">You no longer work here</span>} />
+            <ListRow first title={<span className="text-(--db-label-tertiary)">You no longer work here</span>} />
           </Card>
         </section>
       )}

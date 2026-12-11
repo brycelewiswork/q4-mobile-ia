@@ -1,4 +1,5 @@
 import { Fragment } from "react"
+import { Reactable } from "@/components/ios/Reactions"
 import type { Message } from "@/data/locations"
 import { cn } from "@/lib/utils"
 
@@ -23,11 +24,22 @@ export function ChatThread({ m, className }: { m: Message; className?: string })
         const newSender = !prev || prev.from !== t.from
         return (
           <Fragment key={i}>
-            {showDay && d && <p className="pb-1 pt-3 text-center text-[13px] leading-[18px] text-[#7f7f7f]">{d}</p>}
+            {showDay && d && <p className="pb-1 pt-3 text-center type-body-small text-(--db-label-secondary)">{d}</p>}
             <div className={cn("flex flex-col", t.me ? "items-end" : "items-start", newSender && i > 0 && "pt-2")}>
-              {group && !t.me && newSender && <span className="px-3 pb-[2px] text-[12px] leading-4 text-[#7f7f7f]">{t.from}</span>}
-              <p className={cn("max-w-[78%] whitespace-pre-line rounded-[20px] px-4 py-[8px] text-[17px] leading-[22px]", t.me ? "bg-[#8f55e5] text-white" : "bg-[#ececf0] text-black")}>{t.text}</p>
-              <span className="px-3 pt-[2px] text-[11px] leading-[14px] text-[#a2a2a8]">{clock}</span>
+              {group && !t.me && newSender && <span className="px-3 pb-[2px] type-label-medium text-(--db-label-secondary)">{t.from}</span>}
+              <Reactable
+                label={t.text}
+                mine={!!t.me}
+                initial={t.reactions}
+                wrapClassName="max-w-[78%]"
+                bubbleClassName={cn(
+                  "whitespace-pre-line rounded-[20px] px-4 py-[8px] type-body-large",
+                  t.me ? "bg-(--db-action-primary) text-(--db-content-on-primary)" : "bg-(--db-fill-tertiary) text-(--db-label-vibrant-primary)",
+                )}
+              >
+                {t.text}
+              </Reactable>
+              <span className="px-3 pt-[2px] type-label-small text-(--db-label-secondary)">{clock}</span>
             </div>
           </Fragment>
         )

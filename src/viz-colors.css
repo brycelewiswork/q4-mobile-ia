@@ -1,0 +1,203 @@
+/*
+ * Data-visualization colors. New scales alongside Designbase's (designbase-mobile.css is untouched): eight hues spread
+ * evenly around the wheel, each a value scale with Designbase's step names (50, 100, … 700) plus 300 and 400.
+ * Every hue sits at the same OKLCH lightness per step, so no hue shouts over another; chroma is each hue's sRGB
+ * maximum, capped (50 .035, 100 .07, 300 .17, 400 .19, 500 .20, 600 .19, 700 .16).
+ *   Step  50 L .955 · 100 L .905 · 300 L .76 · 400 L .68 · 500 L .62 · 600 L .54 · 700 L .45
+ *
+ * Three layers. Use the top two in components; the ramps are for building them.
+ * 1. Ramps          --viz-<hue>-<step>, the same values in light and dark.
+ * 2. Series         --viz-series-1 … 8: the categorical order, for anything with several series (roles, locations).
+ *                   Slot N is always the same hue; light and dark each pick their own step from that hue's ramp.
+ *                   Each slot has -tint (a fill behind text) and -ink (text on that tint).
+ * 3. Widgets        --viz-<widget>: one hue per single-series widget, so each widget reads as itself on Home.
+ *    Locations      --viz-location-<id>: one hue per location, chosen to stay apart in any order.
+ *
+ * Validated with the dataviz skill's validate_palette.js (OKLab ΔE ×100, Machado 2009 CVD simulation):
+ *   light on #ffffff   — band, chroma, contrast all pass; worst adjacent CVD ΔE 10.8, normal-vision 23.9
+ *   dark  on #1b1a20   — band, chroma, contrast all pass; worst adjacent CVD ΔE 10.6, normal-vision 23.7
+ * Adjacent pairs only: no five of these hues stay apart all-pairs for colorblind readers, so anything that puts
+ * series side by side in a varying order (a stacked bar sorted by size) keeps its 2px gaps and a labeled legend.
+ *
+ * Status is not here: good / over / bad keep --ios-good, --ios-peach and --ios-bad, and never stand in for a series.
+ */
+:root {
+  /* purple, OKLCH hue 298 */
+  --viz-purple-50: #f2edfe;
+  --viz-purple-100: #e3d9ff;
+  --viz-purple-300: #bc9cfe;
+  --viz-purple-400: #a878fc;
+  --viz-purple-500: #9762ec;
+  --viz-purple-600: #7f4ccc;
+  --viz-purple-700: #6239a0;
+  /* blue, OKLCH hue 252 */
+  --viz-blue-50: #e6f1fe;
+  --viz-blue-100: #cae2fe;
+  --viz-blue-300: #73b5ff;
+  --viz-blue-400: #389bfe;
+  --viz-blue-500: #0587f0;
+  --viz-blue-600: #046fc7;
+  --viz-blue-700: #01569c;
+  /* teal, OKLCH hue 195 */
+  --viz-teal-50: #d6f8f7;
+  --viz-teal-100: #a8efee;
+  --viz-teal-300: #10caca;
+  --viz-teal-400: #00aeae;
+  --viz-teal-500: #0c9999;
+  --viz-teal-600: #017f7f;
+  --viz-teal-700: #036262;
+  /* green, OKLCH hue 150 */
+  --viz-green-50: #e0f7e4;
+  --viz-green-100: #bfedc8;
+  --viz-green-300: #4fce74;
+  --viz-green-400: #07b655;
+  --viz-green-500: #03a14a;
+  --viz-green-600: #02853c;
+  --viz-green-700: #04672d;
+  /* amber, OKLCH hue 75 */
+  --viz-amber-50: #feedd7;
+  --viz-amber-100: #fcdaac;
+  --viz-amber-300: #eba002;
+  --viz-amber-400: #ca8907;
+  --viz-amber-500: #b37903;
+  --viz-amber-600: #946406;
+  --viz-amber-700: #734c02;
+  /* orange, OKLCH hue 42 */
+  --viz-orange-50: #ffece4;
+  --viz-orange-100: #fed6c6;
+  --viz-orange-300: #fe8e62;
+  --viz-orange-400: #f46622;
+  --viz-orange-500: #dd5403;
+  --viz-orange-600: #b84402;
+  --viz-orange-700: #8f3403;
+  /* rose, OKLCH hue 12 */
+  --viz-rose-50: #feebec;
+  --viz-rose-100: #fed3d7;
+  --viz-rose-300: #ff8798;
+  --viz-rose-400: #f55a79;
+  --viz-rose-500: #e44065;
+  --viz-rose-600: #c32851;
+  --viz-rose-700: #991b3d;
+  /* pink, OKLCH hue 345 */
+  --viz-pink-50: #fee9f4;
+  --viz-pink-100: #fed0e9;
+  --viz-pink-300: #fb80ca;
+  --viz-pink-400: #e65fb3;
+  --viz-pink-500: #d446a1;
+  --viz-pink-600: #b53087;
+  --viz-pink-700: #8e2269;
+
+  /* Series: the categorical order. Purple leads (the brand); the order is the one that keeps every neighbor apart. */
+  --viz-series-1: var(--viz-purple-400);
+  --viz-series-1-tint: var(--viz-purple-100);
+  --viz-series-1-ink: var(--viz-purple-700);
+  --viz-series-2: var(--viz-orange-400);
+  --viz-series-2-tint: var(--viz-orange-100);
+  --viz-series-2-ink: var(--viz-orange-700);
+  --viz-series-3: var(--viz-teal-500);
+  --viz-series-3-tint: var(--viz-teal-100);
+  --viz-series-3-ink: var(--viz-teal-700);
+  --viz-series-4: var(--viz-rose-600);
+  --viz-series-4-tint: var(--viz-rose-100);
+  --viz-series-4-ink: var(--viz-rose-700);
+  --viz-series-5: var(--viz-blue-600);
+  --viz-series-5-tint: var(--viz-blue-100);
+  --viz-series-5-ink: var(--viz-blue-700);
+  --viz-series-6: var(--viz-green-500);
+  --viz-series-6-tint: var(--viz-green-100);
+  --viz-series-6-ink: var(--viz-green-700);
+  --viz-series-7: var(--viz-pink-400);
+  --viz-series-7-tint: var(--viz-pink-100);
+  --viz-series-7-ink: var(--viz-pink-700);
+  --viz-series-8: var(--viz-amber-500);
+  --viz-series-8-tint: var(--viz-amber-100);
+  --viz-series-8-ink: var(--viz-amber-700);
+
+  /* Locations: fixed per location, gyms cool and bakeries warm. Their own four hues, not a run of series slots: the
+     Locations chart stacks by hours, so any two can touch, and only these four stay apart all-pairs in both modes
+     (worst CVD ΔE 10.6 light / 9.7 dark, normal-vision 15.8 / 16.7). They also miss the hues of the widgets that share
+     the multi-location home (Shifts purple, Earnings green, Ideas pink). */
+  --viz-location-montgomery: var(--viz-teal-500);
+  --viz-location-harbor: var(--viz-blue-600);
+  --viz-location-east44: var(--viz-amber-500);
+  --viz-location-elm: var(--viz-rose-600);
+
+  /* Widgets: one hue each. */
+  /* Schedule: the home card's bars and the timeline's (when shifts aren't colored by role), the same blue in both.
+     Designbase's own blue-500, a softer cerulean than the system blue it replaced. */
+  --viz-schedule: var(--db-blue-500);
+  --viz-schedule-tint: var(--db-blue-100);
+  --viz-schedule-ink: var(--db-blue-700);
+  --viz-schedule-bar: var(--viz-schedule);
+  /* A shift that isn't on the clock: the same blue, paled into the card. */
+  --viz-schedule-soft: color-mix(in srgb, var(--viz-schedule) 30%, var(--db-bg-grouped-secondary));
+  /* Labor Percentage: days and weeks under target */
+  --viz-labor: var(--viz-teal-500);
+  --viz-labor-tint: var(--viz-teal-100);
+  --viz-labor-ink: var(--viz-teal-700);
+  /* Team Health: signals in their usual range */
+  --viz-team: var(--viz-blue-600);
+  --viz-team-tint: var(--viz-blue-100);
+  --viz-team-ink: var(--viz-blue-700);
+  /* Earnings: the pay-period bar */
+  --viz-earnings: var(--viz-green-500);
+  --viz-earnings-tint: var(--viz-green-100);
+  --viz-earnings-ink: var(--viz-green-700);
+  /* Sales: the week's pace bar on a location. One color for sales everywhere, not the location's own. */
+  --viz-sales: var(--viz-blue-600);
+  /* Ideas from the Assistant: the coverage chart */
+  --viz-ideas: var(--viz-pink-400);
+  --viz-ideas-tint: var(--viz-pink-100);
+  --viz-ideas-ink: var(--viz-pink-700);
+}
+
+/* Dark: each hue's own dark step (inside the band for the dark card, #1b1a20), tints as a wash, inks from the light end. */
+.dark .ios-screen,
+.ios-force-dark {
+  --viz-series-1: var(--viz-purple-500);
+  --viz-series-1-tint: color-mix(in srgb, var(--viz-purple-500) 24%, transparent);
+  --viz-series-1-ink: var(--viz-purple-300);
+  --viz-series-2: var(--viz-orange-400);
+  --viz-series-2-tint: color-mix(in srgb, var(--viz-orange-400) 24%, transparent);
+  --viz-series-2-ink: var(--viz-orange-300);
+  --viz-series-3: var(--viz-teal-400);
+  --viz-series-3-tint: color-mix(in srgb, var(--viz-teal-400) 24%, transparent);
+  --viz-series-3-ink: var(--viz-teal-300);
+  --viz-series-4: var(--viz-rose-500);
+  --viz-series-4-tint: color-mix(in srgb, var(--viz-rose-500) 24%, transparent);
+  --viz-series-4-ink: var(--viz-rose-300);
+  --viz-series-5: var(--viz-blue-500);
+  --viz-series-5-tint: color-mix(in srgb, var(--viz-blue-500) 24%, transparent);
+  --viz-series-5-ink: var(--viz-blue-300);
+  --viz-series-6: var(--viz-green-500);
+  --viz-series-6-tint: color-mix(in srgb, var(--viz-green-500) 24%, transparent);
+  --viz-series-6-ink: var(--viz-green-300);
+  --viz-series-7: var(--viz-pink-400);
+  --viz-series-7-tint: color-mix(in srgb, var(--viz-pink-400) 24%, transparent);
+  --viz-series-7-ink: var(--viz-pink-300);
+  --viz-series-8: var(--viz-amber-400);
+  --viz-series-8-tint: color-mix(in srgb, var(--viz-amber-400) 24%, transparent);
+  --viz-series-8-ink: var(--viz-amber-300);
+  --viz-schedule: var(--db-blue-500);
+  --viz-schedule-tint: color-mix(in srgb, var(--db-blue-500) 24%, transparent);
+  --viz-schedule-ink: color-mix(in srgb, var(--db-blue-500) 60%, white);
+  --viz-schedule-bar: var(--viz-schedule);
+  --viz-schedule-soft: color-mix(in srgb, var(--viz-schedule) 35%, var(--db-bg-grouped-secondary));
+  --viz-labor: var(--viz-teal-400);
+  --viz-labor-tint: color-mix(in srgb, var(--viz-teal-400) 24%, transparent);
+  --viz-labor-ink: var(--viz-teal-300);
+  --viz-team: var(--viz-blue-500);
+  --viz-team-tint: color-mix(in srgb, var(--viz-blue-500) 24%, transparent);
+  --viz-team-ink: var(--viz-blue-300);
+  --viz-earnings: var(--viz-green-500);
+  --viz-earnings-tint: color-mix(in srgb, var(--viz-green-500) 24%, transparent);
+  --viz-earnings-ink: var(--viz-green-300);
+  --viz-sales: var(--viz-blue-500);
+  --viz-ideas: var(--viz-pink-400);
+  --viz-ideas-tint: color-mix(in srgb, var(--viz-pink-400) 24%, transparent);
+  --viz-ideas-ink: var(--viz-pink-300);
+  --viz-location-montgomery: var(--viz-teal-400);
+  --viz-location-harbor: var(--viz-blue-500);
+  --viz-location-east44: var(--viz-amber-400);
+  --viz-location-elm: var(--viz-rose-500);
+}
