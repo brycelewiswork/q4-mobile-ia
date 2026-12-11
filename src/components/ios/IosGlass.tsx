@@ -74,6 +74,38 @@ const FILLS: Record<"small" | "medium" | "clear", Record<Tone, Op[]>> = {
 
 const LUM = [0.3, 0.59, 0.11] // the CSS / W3C compositing luminosity weights
 
+/** One op on one gray level, the same math as its SVG primitive, clamped like a blend. */
+function grayOp({ k, c, a }: Op, x: number, ch: number) {
+  const lc = LUM[0] * c[0] + LUM[1] * c[1] + LUM[2] * c[2]
+  const y =
+    k === "lighten" ? (1 - a) * x + a * Math.max(x, c[ch])
+    : k === "darken" ? (1 - a) * x + a * Math.min(x, c[ch])
+    : k === "luminosity" ? x + a * (lc - x)
+    : k === "dodge" ? x + a * c[ch]
+    : k === "burn" ? x + c[ch] - 1
+    : (1 - a) * x + a * c[ch]
+  return Math.min(1, Math.max(0, y))
+}
+
+/**
+ * The fills as one flat color, for browsers that drop the SVG filter in backdrop-filter (Safari and every iOS
+ * browser: WebKit reads only -webkit-backdrop-filter, which is the blur, so the glass came out clear). Runs the
+ * ops on a black and a white backdrop and fits a straight line, x → (1 − α)·x + α·color: exact for normal, dodge,
+ * burn and luminosity on gray, close for lighten and darken.
+ */
+function flatFill(ops: Op[]) {
+  const run = (x: number, ch: number) => ops.reduce((v, op) => grayOp(op, v, ch), x)
+  const lo = [0, 1, 2].map((ch) => run(0, ch))
+  const hi = [0, 1, 2].map((ch) => run(1, ch))
+  const alpha = Math.min(1, Math.max(0, 1 - (hi[0] - lo[0] + hi[1] - lo[1] + hi[2] - lo[2]) / 3))
+  if (alpha < 0.01) return "transparent"
+  const rgb = lo.map((v) => Math.round(Math.min(1, v / alpha) * 255))
+  return `rgb(${rgb.join(" ")} / ${alpha.toFixed(3)})`
+}
+
+/** Chromium runs SVG filters inside backdrop-filter; WebKit (Safari, and every browser on iOS) and Firefox don't. */
+const svgBackdrop = typeof navigator !== "undefined" && /chrome|chromium|edg/i.test(navigator.userAgent) && !/firefox/i.test(navigator.userAgent)
+
 /** One op → one SVG filter primitive. Each primitive's output is clamped to 0–1, like a blend. */
 function primitive(op: Op, key: number) {
   const { k, c, a } = op
@@ -228,7 +260,13 @@ export function IosGlass({
         ref={glass.ref}
         aria-hidden
         className={layer}
-        style={{ ...glass.style, borderRadius: rounding, backdropFilter: `${glass.style.backdropFilter} url(#${fillId})` }}
+        style={{
+          ...glass.style,
+          borderRadius: rounding,
+          backdropFilter: `${glass.style.backdropFilter} url(#${fillId})`,
+          // Where the filter can't run, the same fills as one flat color over the plain blur.
+          ...(svgBackdrop ? null : { backgroundColor: flatFill(ops) }),
+        }}
       >
         <svg aria-hidden width="0" height="0" className="absolute">
           <filter id={fillId} colorInterpolationFilters="sRGB">
