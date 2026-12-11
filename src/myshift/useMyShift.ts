@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { DEMO_TODAY } from "@/lib/dates"
 import { LOCATIONS, type Location } from "@/data/locations"
 import { roleColor } from "@/lib/roleColor"
 import { currency, dayMonth, fullDate, hoursMinutes, shift as shiftPhrase, time, weekday } from "./phrasing"
@@ -38,7 +39,6 @@ const COMPLETION_MS = 800
 /** The first reveal waits this long, as the Swift waits for the shift's details. */
 const REVEAL_MS = 450
 
-const PHOTOS = ["/phone/mate-1.jpg", "/phone/mate-2.jpg", "/phone/mate-3.jpg", "/phone/mate-4.jpg"]
 const hourLabel = (h: number) => time(atHour(h))
 
 /** Who else is on today at this location, from the sketch's schedule, around the employee's shift. */
@@ -56,8 +56,7 @@ function coworkersOf(loc: Location, now: Date): { on: Location["schedule"]; late
 export function shiftmatesFor(loc: Location, now: Date): ShiftmatesViewState {
   const { on, later } = coworkersOf(loc, now)
   const mine = scheduledShift(loc)
-  let photo = 0
-  const person = (s: Location["schedule"][number], id: number) => ({ id, name: s.who, role: s.role, start: hourLabel(s.start), end: hourLabel(s.end), avatarURL: photo < PHOTOS.length ? PHOTOS[photo++] : undefined })
+  const person = (s: Location["schedule"][number], id: number) => ({ id, name: s.who, role: s.role, start: hourLabel(s.start), end: hourLabel(s.end) })
   return {
     you: { id: 0, name: "Bryce Lewis", role: loc.employee.timeClock.role, start: mine && time(mine.start), end: mine && time(mine.end), avatarURL: "/phone/avatar.jpg" },
     onTheClock: on.map((s, i) => person(s, i + 1)),
@@ -151,7 +150,7 @@ export function useMyShift(loc: Location, extras: MyShiftExtras, opts: { onChang
   const { on, later: laterMates } = coworkersOf(loc, now)
   const coworkers: Person[] = [...on, ...laterMates].map((s, i) => {
     const [firstName, ...rest] = s.who.split(" ")
-    return { id: i + 1, firstName, lastName: rest.join(" ") || undefined, avatarURL: i < PHOTOS.length ? PHOTOS[i] : undefined }
+    return { id: i + 1, firstName, lastName: rest.join(" ") || undefined }
   })
 
   const multi = LOCATIONS.length > 1 && !!opts.onChangeLocation
@@ -343,9 +342,8 @@ function nextShiftOf(loc: Location): NextShift | undefined {
   for (let k = 1; k <= 7; k++) {
     const s = week[(todayIndex + k) % 7]
     if (!s) continue
-    const day = new Date()
-    day.setHours(0, 0, 0, 0)
-    day.setDate(day.getDate() + k)
+    // From the sketch's today, not the computer's, so the date agrees with Home's schedule.
+    const day = new Date(DEMO_TODAY.getFullYear(), DEMO_TODAY.getMonth(), DEMO_TODAY.getDate() + k)
     const start = new Date(day.getTime() + s.start * 3_600_000)
     const end = new Date(day.getTime() + s.end * 3_600_000)
     return { day: dayMonth(start), hours: `${time(start)} to ${time(end)}`, role: loc.employee.timeClock.role, location: loc.name, start, end, locationCity: coordinatesFor(loc).city }

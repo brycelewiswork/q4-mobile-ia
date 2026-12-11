@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { create } from "zustand"
 import type { Location } from "@/data/locations"
+import { DEMO_TODAY } from "@/lib/dates"
 import { NOW_MIN, useTimeClockStore } from "@/store/useTimeClockStore"
 import type { BreakRule, CurrentShift, TakenBreak } from "./moment"
 import type { MyShiftLaunchAction } from "./types"
@@ -17,11 +18,9 @@ import type { MyShiftLaunchAction } from "./types"
 // MARK: - Clock
 
 const LOADED_AT = Date.now()
-const startOfToday = () => {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d
-}
+// The sketch's today (Wednesday, Oct 14), not the computer's: otherwise the heading reads "Clock in for Friday"
+// on a real Friday while Home and the schedule say it's Wednesday.
+const startOfToday = () => new Date(DEMO_TODAY.getFullYear(), DEMO_TODAY.getMonth(), DEMO_TODAY.getDate())
 const ANCHOR = startOfToday().getTime() + NOW_MIN * 60_000
 
 export const useSimClockStore = create<{ offset: number; skip: (minutes: number) => void; reset: () => void }>((set) => ({

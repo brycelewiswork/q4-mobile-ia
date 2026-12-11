@@ -507,10 +507,7 @@ export function MoneyPage(_props: { loc?: Location }) {
   )
 }
 
-const MATE_PHOTOS = ["/phone/mate-1.jpg", "/phone/mate-2.jpg", "/phone/mate-3.jpg", "/phone/mate-4.jpg"]
-
 function MessageAvatar({ m }: { m: Message }) {
-  const wire = useStructure()
   if (m.kind !== "dm") {
     const Icon = m.kind === "announcement" ? IconSpeakerphone : m.kind === "team" ? IconUsersGroup : IconUsers
     return (
@@ -519,8 +516,7 @@ function MessageAvatar({ m }: { m: Message }) {
       </span>
     )
   }
-  // The structure cut keeps initials: photos are for the full cut.
-  if (m.photo !== undefined && !wire) return <img src={MATE_PHOTOS[m.photo % 4]} alt="" className="size-11 shrink-0 rounded-full object-cover object-top" />
+  // Every person gets the hashed avatar; the old stock photos are gone.
   return <Avatar name={m.title} size={44} label="" />
 }
 

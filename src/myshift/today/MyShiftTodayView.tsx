@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils"
+import { Avatar as HashAvatar } from "@/components/ios/Avatar"
 import type { MyShiftTodayViewState } from "../types"
 import { FG, MaterialCard, TYPE } from "../ui"
 import { MyShiftTasksCard } from "./MyShiftTasksCard"
@@ -45,12 +46,5 @@ function NoteCard({ note }: { note: Note }) {
  * `feedbackAccentSurface` (purple50), `surface` (white) and `actionBrand` (purple600), held on an always-dark page.
  */
 function Avatar({ name }: { name: string }) {
-  return (
-    <span
-      aria-hidden
-      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#dbd3fc] text-[12px] leading-[18px] font-bold text-[#731fe2] inset-ring-1 inset-ring-white"
-    >
-      {name.charAt(0).toUpperCase()}
-    </span>
-  )
+  return <HashAvatar name={name} size={24} label="" />
 }

@@ -161,3 +161,5 @@ sync.
 - A data card's corner chart is its subpage's hero chart in small. When the page's hero changes, change the card's chart in the same edit.
 - No sparkle icons, and no generic stand-ins either: an icon says what its own content is about (a hire gets a person-plus, a pay change gets money, a cleaning cheer a spray bottle). Pick per item, not one icon for a whole category.
 - Purple (brand) means tappable. A label that isn't a link gets gray or another hue (the For You eyebrows use peach-700, 5.2:1 on their card), never purple.
+- People are drawn with `<Avatar>` (the hashed gradient) everywhere, My Shift and Messages included. No stock photos (`/phone/mate-*.jpg`); only the signed-in person keeps `/phone/avatar.jpg`.
+- Dates come from `DEMO_TODAY` (Wednesday, Oct 14), never `new Date()`: the real date made the clock-in heading read "Friday" on a real Friday while Home said Wednesday.

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { Avatar as HashAvatar } from "@/components/ios/Avatar"
 import { AnimatePresence, motion } from "motion/react"
 import { IconHeart, IconHeartFilled } from "@tabler/icons-react"
 import { IosGlass } from "@/components/ios/IosGlass"
@@ -213,6 +214,8 @@ export type CheerAvatarSize = keyof typeof AVATAR
  */
 export function CheerAvatar({ name, avatarURL, size }: { name: string; avatarURL?: string; size: CheerAvatarSize }) {
   const a = AVATAR[size]
+  // Without a photo: the app's hashed avatar, the same face this person has on every other screen.
+  if (!avatarURL) return <HashAvatar name={name} size={a.size} label="" />
   const initials = name
     .trim()
     .split(/\s+/)

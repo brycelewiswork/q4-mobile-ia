@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Avatar as HashAvatar } from "@/components/ios/Avatar"
 import { useResetState } from "@/store/useResetStore"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { IconX } from "@tabler/icons-react"
@@ -135,6 +136,8 @@ const initials = (name: string) =>
 function Avatar({ person }: { person: ShiftmatesPerson }) {
   const [failed, setFailed] = useState(false)
   const showsPhoto = person.avatarURL && !failed
+  // Teammates without a photo get the app's hashed avatar, the same face they have on every other screen.
+  if (!showsPhoto) return <HashAvatar name={person.name} size={AVATAR} label="" />
   return (
     <span
       className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-full"

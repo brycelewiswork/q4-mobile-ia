@@ -1,4 +1,5 @@
 import { IconChevronRight } from "@tabler/icons-react"
+import { Avatar as HashAvatar } from "@/components/ios/Avatar"
 import { cn } from "@/lib/utils"
 import type { Person } from "../types"
 import { FG, TYPE, useMyShiftHandler } from "../ui"
@@ -53,11 +54,6 @@ export function ShiftmatesSummaryView({ coworkers }: { coworkers: Person[] }) {
  * initials, a 1pt `surface` (white) border. Literal light values, since the page's tokens are forced dark.
  */
 function SmallAvatar({ person }: { person: Person }) {
-  const initial = (person.firstName[0] ?? "").toLocaleUpperCase()
-  return (
-    <span aria-hidden className="relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e9e2fd] text-[12px] leading-[18px] font-bold tracking-[0.72px] text-[#8f55e5]">
-      {person.avatarURL ? <img src={person.avatarURL} alt="" className="absolute inset-0 size-full object-cover" /> : initial}
-      <span className="absolute inset-0 rounded-full inset-ring-1 inset-ring-white" />
-    </span>
-  )
+  if (person.avatarURL) return <img src={person.avatarURL} alt="" aria-hidden className="size-6 shrink-0 rounded-full object-cover" />
+  return <HashAvatar name={[person.firstName, person.lastName].filter(Boolean).join(" ")} size={24} label="" />
 }
