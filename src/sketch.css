@@ -150,3 +150,9 @@
 .dark .ios-screen {
   --db-divider-non-opaque: var(--divider-on-gray);
 }
+
+/* Under the app's own screen: if iOS ever shows past it (a Home Screen web app's viewport runs short), it's the page color, not white. */
+html,
+body {
+  background-color: var(--db-bg-grouped-primary);
+}
