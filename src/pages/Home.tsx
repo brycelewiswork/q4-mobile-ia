@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useFollowDeviceOnce } from "@/lib/theme"
 import { useElasticScroll } from "@/hooks/useElasticScroll"
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react"
@@ -73,12 +73,11 @@ import { ShiftsCard } from "@/components/ios/ShiftsCard"
 import { Carousel } from "@/components/ios/Carousel"
 import { SchedulePage } from "@/components/ios/SchedulePage"
 import { HomeGradient, HomeHeader } from "@/components/ios/HomeHeader"
-import { GET_MORE_EMPLOYEE, GET_MORE_OAM, posItem, type GetMoreItem } from "@/data/getMore"
+import { GET_MORE_OAM, posItem, type GetMoreItem } from "@/data/getMore"
 import { useGetMoreStore } from "@/store/useGetMoreStore"
 import { AddWidgetsSheet } from "@/components/ios/AddWidgetsSheet"
 import { ChatPage, ConversationPage, MessagesSplit, MoneyPage, ShiftsPage, TimePage, type ConvoRow } from "@/pages/TabPages"
-import { barFill, LABOR_TARGET } from "@/data/labor"
-import { HOUR_LABELS, LOCATIONS, MULTI_HEADER, nextShiftAnywhere, nextShiftCard, myMonthShifts, shortLocationName, eventsByDay, recentLog, upcomingTasks, weekPace, type Location, type ScheduledShift, type SegmentId } from "@/data/locations"
+import { HOUR_LABELS, LOCATIONS, MULTI_HEADER, nextShiftAnywhere, nextShiftCard, myMonthShifts, shortLocationName, eventsByDay, recentLog, upcomingTasks, type Location, type ScheduledShift, type SegmentId } from "@/data/locations"
 import { OpenLocationContext, ScopeContext, useLocation, useLocationStore, useScope } from "@/store/useLocationStore"
 import { Initials, ListRow, SELF_TINT, UpDownChevron } from "@/components/ios/list"
 import { ANON, useLocName, useLocTitle, useStructure, useViewStore } from "@/store/useViewStore"
@@ -655,7 +654,6 @@ function LocationView({ loc, from, clone, matches, employee, onClosed, onOpenShi
       radius={matches ? 34 : undefined}
       matches={matches}
       renderMatch={(key) => <LocationHeroPiece loc={loc} piece={key} />}
-      resize={["bars"]}
       cardClass="bg-(--db-bg-grouped-secondary)"
       pageClass="bg-(--db-bg-grouped-primary)"
       onClosed={onClosed}
@@ -704,8 +702,8 @@ function LocationHero({ loc, scrollY }: { loc: Location; scrollY: MotionValue<nu
           {loc.summary}
         </motion.p>
       </div>
-      {/* The same inline Sales and Labor row the OAM home has under its subtitle. */}
-      {loc.noPos ? <WhoIsHere loc={loc} /> : <WeekSnapshot loc={loc} />}
+      {/* Without a POS, who's here today stands in for the sales the card showed. */}
+      {loc.noPos && <WhoIsHere loc={loc} />}
     </header>
   )
 }
@@ -735,8 +733,6 @@ function LocationHeroPiece({ loc, piece }: { loc: Location; piece: string }) {
           {Math.abs(loc.salesChange).toFixed(1)}%
         </span>
       )
-    case "bars":
-      return <PaceBar l={loc} />
     default:
       return null
   }
@@ -1042,75 +1038,8 @@ function PresenceCardBody({ l }: { l: Location }) {
 }
 
 /**
- * The week so far as one bar: sales filled in (a neutral gray, the same as the labor meter beside it, so neither pulls focus) against the whole week's plan, with a tick where
- * the plan says it should be by today. Fills its box, so the card's bar can grow into the location page's.
- */
-function PaceBar({ l }: { l: Location }) {
-  const p = weekPace(l)
-  return (
-    <span className="relative block size-full" aria-hidden>
-      <span className="absolute inset-0 overflow-hidden rounded-full bg-(--db-fill-tertiary)">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (p.sold / p.plan) * 100)}%`, ...SNAPSHOT_FILL }} />
-      </span>
-      <span className="absolute -inset-y-[5px] w-[3px] -translate-x-1/2 rounded-full bg-(--db-label-vibrant-primary)" style={{ left: `${(p.expected / p.plan) * 100}%` }} />
-    </span>
-  )
-}
-
-/** The fill for the week bars (sales pace and labor): one neutral gray for both, so the numbers carry the read. */
-const SNAPSHOT_FILL: CSSProperties = { backgroundColor: "var(--db-label-secondary)" }
-/** Over target is the one state that should pull focus: labor takes the Labor widget's hatched peach, its color and
- *  pattern both saying "over". */
-const SNAPSHOT_FILL_OVER: CSSProperties = barFill({ pct: Infinity })
-
-/** Labor as a share of sales on a 0–25% meter, the target ticked. Gray like the sales bar beside it; hatched peach over target. */
-const LABOR_SCALE = 25
-function LaborMeter({ pct }: { pct: number }) {
-  return (
-    <span className="relative block h-1.5 w-full" aria-hidden>
-      <span className="absolute inset-0 overflow-hidden rounded-full bg-(--db-fill-tertiary)">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (pct / LABOR_SCALE) * 100)}%`, ...(pct > LABOR_TARGET ? SNAPSHOT_FILL_OVER : SNAPSHOT_FILL) }} />
-      </span>
-      <span className="absolute -inset-y-[5px] w-[3px] -translate-x-1/2 rounded-full bg-(--db-label-vibrant-primary)" style={{ left: `${(LABOR_TARGET / LABOR_SCALE) * 100}%` }} />
-    </span>
-  )
-}
-
-/**
- * The location page's snapshot of the week, two questions side by side: is it on pace for the plan, and is labor in
- * line for those sales. The pace bar is what the card's bar grows into.
- */
-function WeekSnapshot({ loc }: { loc: Location }) {
-  const p = weekPace(loc)
-  // The OAM home (under its subtitle) and a location's page share it: each label and its figure on one line, the figure
-  // pushed right, both at the label's size; the bar under it. No target line: an over-target bar says so in its own color.
-  const figure = (label: string, value: string) => (
-    <span className="flex items-baseline justify-between gap-2 type-body-small-emphasized">
-      <span className="text-(--db-label-secondary)">{label}</span>
-      <span className="tabular-nums text-(--db-label-vibrant-primary)">{value}</span>
-    </span>
-  )
-  return (
-    <div className="grid grid-cols-2 gap-6">
-      <div className="flex min-w-0 flex-col">
-        {figure("Sales", money(p.sold))}
-        <span data-match-to="bars" className="my-1.5 block h-1.5 w-full">
-          <LocationHeroPiece loc={loc} piece="bars" />
-        </span>
-      </div>
-      <div className="flex min-w-0 flex-col">
-        {figure("Labor", `${p.laborPct}%`)}
-        <span className="my-1.5 block">
-          <LaborMeter pct={p.laborPct} />
-        </span>
-      </div>
-    </div>
-  )
-}
-
-/**
  * The overview's Locations carousel (Figma 400:35264): one glass card per location with today's sales, the change on
- * the same day last week, and the week so far. A card opens its location; the title opens the full list.
+ * the same day last week, and labor. A card opens its location; the title opens the full list.
  */
 function LocationCarousel({ scope, onOpenAll }: { scope: Location[]; onOpenAll?: () => void }) {
   const open = useContext(OpenLocationContext)
@@ -1150,9 +1079,8 @@ function LocationCarousel({ scope, onOpenAll }: { scope: Location[]; onOpenAll?:
                         {Math.abs(l.salesChange).toFixed(1)}%
                       </span>
                     </span>
-                    <span data-match="bars" className="mb-1 block h-1 w-full">
-                      <PaceBar l={l} />
-                    </span>
+                    {/* Labor beside today's sales, said in words: the same line the full Locations list shows. */}
+                    <span className="max-w-full truncate type-body-medium text-(--db-label-secondary)">{l.laborPct}% labor</span>
                     </>
                   )}
                 </>
@@ -1228,6 +1156,9 @@ function GetMore({ items, inGap }: { items: GetMoreItem[]; /** The page spaces i
   )
 }
 
+/** Home's For You section (the Assistant's ideas). Switched off on every home at leadership's request; flip to bring it back. */
+const SHOW_FOR_YOU = false
+
 function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts, onOpenNextShift, onOpenMyShiftsPage, onOpenInbox, onOpenNote, inboxChatOpen, onMessage }: { /** The Schedule card's message button: a conversation with someone who's late. */ onMessage?: (p: ScheduledShift) => void; /** An Inbox chat is covering Home: changes it caused wait to play until it closes. */ inboxChatOpen?: boolean; /** The header's "things need your review" link. */ onOpenInbox?: () => void; /** An update opens its Inbox note. */ onOpenNote?: (t: InboxTarget) => void; /** The Shifts card opens today's timeline. */ onOpenShifts?: () => void; /** Your own Next Shift card: a sheet about just that shift, as on the employee home. */ onOpenNextShift?: (shift: NextShift) => void; /** Your own Shifts card opens My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** Customize the dashboard: an Edit button at the top right of the page. */ onEdit?: () => void }) {
   const homeTop = useScrollTopStore((s) => s.home)
   const wire = useStructure()
@@ -1250,14 +1181,11 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
   const hero = (
     <>
       {/* The Edit button that opened Customize Dashboard is off the page for now; `onEdit` and the editing mode stay for when it returns. */}
-      {/* The OAM home's week at a glance sits in its heading, right under the subtitle (sales against a usual week,
-          labor against target); only with a POS to read sales from. */}
       {!bare && (
         <HomeHeader
           header={all ? MULTI_HEADER : loc.header.manager}
           persona={all ? "multi" : "manager"}
           onOpenInbox={onOpenInbox}
-          below={oam && !loc.noPos ? <WeekSnapshot loc={loc} /> : undefined}
         />
       )}
 
@@ -1284,6 +1212,13 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
 
       {inboxTop && <InboxTopCard loc={loc} onOpen={onOpenInbox} onOpenItem={onOpenNote} />}
 
+      {/* Updates (Figma 405:39946): the OAM home (its one location) and the multi-location home (every location's, each
+          named), not a location opened from it. -16: Updates carries the gap after it, so it can fold the gap away with
+          its last update. */}
+      <DashboardWidget id="updates" skip={(!oam && !all) || bare || inboxTop} className="-mb-4">
+        <UpdatesStack scope={all ? scope : [loc]} onOpen={onOpenNote} onOpenInbox={onOpenInbox} onMessage={onMessage} />
+      </DashboardWidget>
+
       <DashboardWidget id="locations" skip={scope.length < 2}>
         <LocationCarousel scope={scope} onOpenAll={() => onOpenPage("locations")} />
       </DashboardWidget>
@@ -1293,11 +1228,6 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
         <StatusWidget scope={scope} />
       </DashboardWidget>
 
-      {/* Updates (Figma 405:39946): the OAM home only, not the multi-location home or a location opened from it. */}
-      {/* -16: Updates carries the gap after it, so it can fold the gap away with its last update. */}
-      <DashboardWidget id="updates" skip={!oam || bare || inboxTop} className="-mb-4">
-        <UpdatesStack loc={loc} onOpen={onOpenNote} onOpenInbox={onOpenInbox} onMessage={onMessage} />
-      </DashboardWidget>
 
       {/* Schedule, Labor Percentage and Manager Log sit together under Today (the OAM home, a location view). */}
       {today ? (
@@ -1345,8 +1275,9 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
         <ManagerLogWidget scope={scope} onOpen={() => onOpenPage("log")} />
       </DashboardWidget>
 
-      {/* -16: Ideas carries the gap after it, so it can fold the gap away with its last idea. */}
-      <DashboardWidget id="ideas" skip={bare || inboxTop || !assistantOn} className={wire ? undefined : "-mb-4"}>
+      {/* -16: Ideas carries the gap after it, so it can fold the gap away with its last idea. Off on every home for now
+          (SHOW_FOR_YOU); the code stays so it can come back. */}
+      <DashboardWidget id="ideas" skip={!SHOW_FOR_YOU || bare || inboxTop || !assistantOn} className={wire ? undefined : "-mb-4"}>
         {wire ? <SuggestionSection title="For You" items={[]} wire /> : <AssistantIdeas ideas={all ? MULTI_ASSISTANT_IDEAS : ASSISTANT_IDEAS} location={all ? "each location" : shortLocationName(loc)} onOpen={onOpenNote} hold={inboxChatOpen} />}
       </DashboardWidget>
 
@@ -1379,7 +1310,7 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
   if (bare) return <div data-stagger-children className="flex flex-col gap-4">{hero}{rest}</div>
   if (split) return <SplitScroll locationId={key} onScroll={onScroll} gap="gap-4" left={hero} right={rest} />
   return (
-    <ScreenScroll locationId={key} onScroll={onScroll} top={54} className="gap-4" backdrop={<HomeGradient height={oam && !loc.noPos ? 455 : undefined} />} scrollToTop={homeTop}>
+    <ScreenScroll locationId={key} onScroll={onScroll} top={54} className="gap-4" backdrop={<HomeGradient />} scrollToTop={homeTop}>
       {hero}
       {rest}
     </ScreenScroll>
@@ -1627,7 +1558,7 @@ function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage, onTimeOff, 
       <Intro step={0}>
       <QuickActions
         actions={[
-          { label: "Get Cash", Icon: IconCoinFilled, onClick: () => onOpenPage("earnings") },
+          { label: "Cash Out", Icon: IconCoinFilled, onClick: () => onOpenPage("earnings") },
           { label: "Time off", Icon: IconCalendarPlus, onClick: onTimeOff },
           // No availability page on Home yet.
           { label: "Availability", Icon: IconCalendarWeekFilled },
@@ -1652,8 +1583,7 @@ function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage, onTimeOff, 
 
         {/* Tasks live in My Shift now (the time clock's Today section), and Manager Log is for managers: neither is on the employee home. */}
 
-        {/* Last on the page. Home only, not a location view. */}
-        {!bare && <GetMore items={GET_MORE_EMPLOYEE} />}
+        {/* No "Get more" here: the only employee upsell was Cash Out, which the quick action already opens. */}
       </Intro>
     </>
   )

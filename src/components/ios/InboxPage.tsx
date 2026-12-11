@@ -80,7 +80,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 /**
  * Figma's InboxList variants (406:41547):
  * - request: bold name running into the sentence, "location • details" under it, decline / approve buttons.
- * - unread: bold line, a blue dot past the button. - attention: the line in red. - read: the line in secondary gray.
+ * - unread: bold line, a purple dot past the button. - attention: the line in red. - read: the line in secondary gray.
  */
 type Variant = "request" | "unread" | "attention" | "read"
 
@@ -321,7 +321,7 @@ function InboxRow({ row, onOpen, onDelete }: { row: Row; onOpen: (t: InboxTarget
               </>
             )}
             {row.action && <ActionPill action={row.action} agent={row.agent} />}
-            {row.variant === "unread" && <img src="/phone/inbox-unread-dot.svg" alt="Unread" className="size-4" />}
+            {row.variant === "unread" && <span role="img" aria-label="Unread" className="flex size-4 items-center justify-center"><span className="size-2 rounded-full bg-(--db-purple-500)" /></span>}
           </div>
         </div>
       </motion.div>
@@ -357,7 +357,7 @@ function ActionPill({ action, agent }: { action: { label: string; run: () => voi
         transition={agent ? { duration: DURATION.instant, ease: EASE.easeOut } : { duration: DURATION.fast, delay: 0.14 }}
         className="absolute inset-y-0 right-0 flex items-center active:opacity-60"
       >
-        <span ref={label} className="px-[14px] whitespace-nowrap type-body-large-emphasized text-(--ios-accent)">
+        <span ref={label} className="px-[14px] whitespace-nowrap type-body-large-emphasized text-(--db-label-primary)">
           {action.label}
         </span>
       </motion.button>

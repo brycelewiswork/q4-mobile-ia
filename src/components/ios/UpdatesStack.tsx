@@ -1,4 +1,3 @@
-import { HomeSectionTitle } from "@/components/ios/list"
 import { useResetState } from "@/store/useResetStore"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
@@ -38,6 +37,9 @@ const SPRING = { type: "spring", ...SPRING_FAST.smooth } as const
 const SHADOW: ShadowLayer[] = [{ x: 0, y: 4, blur: 12, spread: -7, color: "#000000", opacity: 25 }]
 
 type TileKind = UpdateKind | "late"
+
+/** How many updates the stack holds at most. */
+const MAX_SHOWN = 4
 const TILE: Record<TileKind, { from: string; to: string }> = {
   late: { from: "var(--ios-tile-red-from)", to: "var(--ios-tile-red-to)" },
   payroll: { from: "var(--ios-tile-cyan-from)", to: "var(--ios-tile-cyan-to)" },
@@ -71,13 +73,15 @@ function UpdateTile({ kind }: { kind: TileKind }) {
   )
 }
 
-type StackItem = { kind: TileKind; title: string; detail: string; update?: Location["updates"][number]; late?: ScheduledShift }
+/** `key` is unique across locations (two locations can have the same update); `loc` is whose it is. */
+type StackItem = { key: string; loc: Location; kind: TileKind; title: string; detail: string; update?: Location["updates"][number]; late?: ScheduledShift }
 
-export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
-  loc: Location
+export function UpdatesStack({ scope, onOpen, onOpenInbox, onMessage }: {
+  /** One location (the OAM home), or every location (the multi-location home), each update then naming its location. */
+  scope: Location[]
   /** Opens an update's Inbox note. */
   onOpen?: (t: InboxTarget) => void
-  /** The Inbox button under the fanned-out stack. */
+  /** The See More button under the stack, to the whole Inbox. */
   onOpenInbox?: () => void
   /** Opens a conversation with whoever is late. With it, the stack leads with them: the one update that can't wait. */
   onMessage?: (p: ScheduledShift) => void
@@ -86,12 +90,20 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
   const [gone, setGone] = useResetState<string[]>(() => [])
   // The same late person the Schedule card counts, on top so they're seen and messaged without opening anything.
   const now = useNowHours()
-  const late = onMessage ? rightNow(loc.schedule, now).late[0] : undefined
+  const many = scope.length > 1
+  const where = (l: Location, detail: string) => (many ? `${shortLocationName(l)} · ${detail}` : detail)
+  const lateAt = onMessage ? scope.map((l) => ({ l, p: rightNow(l.schedule, now).late[0] })).find((x) => x.p) : undefined
+  // The most pressing few only: whoever is late, then the rest by urgency (ties keep the locations' own order). See More
+  // has everything else. Capped before dismissals, so closing one doesn't pull another in.
   const all: StackItem[] = [
-    ...(late ? [{ kind: "late" as const, title: `${late.who} is late`, detail: `Shift started at ${clock(late.start)}`, late }] : []),
-    ...loc.updates.map((u) => ({ kind: u.kind, title: u.title, detail: u.detail, update: u })),
+    ...(lateAt ? [{ key: `${lateAt.l.id}-late`, loc: lateAt.l, kind: "late" as const, title: `${lateAt.p.who} is late`, detail: where(lateAt.l, `Shift started at ${clock(lateAt.p.start)}`), late: lateAt.p }] : []),
+    ...scope.flatMap((l) => l.updates.map((u) => ({ key: `${l.id}-${u.title}`, loc: l, kind: u.kind, title: u.title, detail: where(l, u.detail), update: u }))),
   ]
-  const updates = all.filter((u) => !gone.includes(u.title))
+    .map((u: StackItem, i) => ({ u, i, rank: u.late ? 0 : (u.update?.urgency ?? 3) }))
+    .sort((x, y) => x.rank - y.rank || x.i - y.i)
+    .slice(0, MAX_SHOWN)
+    .map((x) => x.u)
+  const updates = all.filter((u) => !gone.includes(u.key))
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(358)
@@ -102,10 +114,11 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  // A new location starts folded, with all its updates back.
-  const [shownFor, setShownFor] = useState(loc.id)
-  if (shownFor !== loc.id) {
-    setShownFor(loc.id)
+  // A new location (or set of them) starts folded, with all its updates back.
+  const scopeKey = scope.map((l) => l.id).join()
+  const [shownFor, setShownFor] = useState(scopeKey)
+  if (shownFor !== scopeKey) {
+    setShownFor(scopeKey)
     setOpen(false)
     setGone([])
   }
@@ -133,9 +146,9 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
     return () => document.removeEventListener("click", away, true)
   }, [open])
 
-  const clearAll = () => setGone(all.map((u) => u.title))
-  const dismiss = (title: string) => {
-    setGone((g) => [...g, title])
+  const clearAll = () => setGone(all.map((u) => u.key))
+  const dismiss = (key: string) => {
+    setGone((g) => [...g, key])
     if (n <= 2) setOpen(false)
   }
 
@@ -150,32 +163,22 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
       inert={!n}
       className="flex flex-col"
     >
-          {/* pr-0: Clear lines up with the cards' right edge, not 16pt in from it. */}
-          <HomeSectionTitle
-            className="pr-0"
-            trailing={
-              <AnimatePresence initial={false}>
-                {open && (
-                  <motion.div
-                    key="less"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={SPRING}
-                  >
-                    <IosGlass size="small" radius={999}>
-                      {/* Clears every update; the section folds away and the page below rises into its place. */}
-                      <button onClick={clearAll} className="flex h-8 items-center px-3 type-title-small text-(--ios-label) active:opacity-60">
-                        Clear
-                      </button>
-                    </IosGlass>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            }
-          >
-            Inbox
-          </HomeSectionTitle>
+          {/* Where the section title was: no title now, just the space above the stack, with Clear at its right once the
+              stack fans out (lined up with the cards' right edge). */}
+          <div className="flex h-8 items-center justify-end mb-2">
+            <AnimatePresence initial={false}>
+              {open && (
+                <motion.div key="clear" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={SPRING}>
+                  <IosGlass size="small" radius={999}>
+                    {/* Clears every update; the section folds away and the page below rises into its place. */}
+                    <button onClick={clearAll} className="relative flex h-8 items-center px-3 type-title-small text-(--ios-label) active:opacity-60 after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
+                      Clear
+                    </button>
+                  </IosGlass>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           <motion.div
             ref={box}
@@ -194,7 +197,7 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
                 const closable = closableRow && !u.late
                 return (
                   <motion.div
-                    key={`${loc.id}-${u.title}`}
+                    key={u.key}
                     initial={false}
                     animate={place(i)}
                     exit={{ opacity: 0, scale: 0.96, transition: { duration: DURATION.fast, ease: EASE.standard } }}
@@ -208,7 +211,7 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
                         onClick={() => {
                           if (folded) setOpen(true)
                           else if (u.late) onMessage?.(u.late)
-                          else if (u.update) onOpen?.({ kind: "note", id: updateNote(loc, u.update).id, note: updateNote(loc, u.update), location: shortLocationName(loc) })
+                          else if (u.update) onOpen?.({ kind: "note", id: updateNote(u.loc, u.update).id, note: updateNote(u.loc, u.update), location: shortLocationName(u.loc) })
                         }}
                         aria-label={folded ? `${n} updates. ${updates[0].title}. Show all` : undefined}
                         aria-expanded={folded ? false : undefined}
@@ -248,7 +251,7 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
                         initial={false}
                         animate={{ opacity: closable ? 1 : 0 }}
                         transition={{ duration: closable ? DURATION.normal : DURATION.fast, delay: closable && open ? 0.12 : 0, ease: EASE.standard }}
-                        onClick={() => dismiss(u.title)}
+                        onClick={() => dismiss(u.key)}
                         aria-label={`Dismiss ${u.title}`}
                         tabIndex={closable ? undefined : -1}
                         aria-hidden={closable ? undefined : true}
@@ -278,29 +281,15 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
             </AnimatePresence>
           </motion.div>
 
-          {/* Fanned out, the stack ends with a way to the whole Inbox, centered under it. It opens and closes its height
-              with the stack, so the page below moves rather than jumps. */}
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                key="inbox"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ height: SPRING, opacity: { duration: DURATION.fast, ease: EASE.standard } }}
-                className="flex justify-center"
-              >
-                {/* A 32pt pill, the size of Clear, in a 44pt hit area. */}
-                <div className="pt-2.5">
-                  <button onClick={onOpenInbox} className="flex h-11 items-center active:opacity-60">
-                    <IosGlass size="small" radius={999}>
-                      <span className="flex h-8 items-center px-3 type-title-small text-(--ios-label)">Inbox</span>
-                    </IosGlass>
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* The stack always ends with a way to the whole Inbox, centered under it, folded or not. A 32pt pill in a 44pt
+              hit area. */}
+          <div className="flex justify-center pt-2.5">
+            <button onClick={onOpenInbox} className="flex h-11 items-center active:opacity-60">
+              <IosGlass size="small" radius={999}>
+                <span className="flex h-8 items-center px-3 type-title-small text-(--ios-label)">See More</span>
+              </IosGlass>
+            </button>
+          </div>
     </motion.section>
   )
 }

@@ -73,10 +73,8 @@ export type HomeHeader = { title: string; subtitle: string; /** The part of the 
 
 /** The heading on the all-locations Home (Multi-location). */
 export const MULTI_HEADER: HomeHeader = {
-  title: "Smooth sailing this Wednesday",
-  subtitle: "Labor is on target at 2 of 4 locations. 7 things need your review.",
-  strong: "7 things need your review",
-  inbox: true,
+  title: "Labor is in good shape",
+  subtitle: "Montgomery and Harbor Point are both well under target this week.",
 }
 
 /** What an update is about: picks its icon tile. */
@@ -149,7 +147,8 @@ export type Location = {
   review: { title: string; detail: string }[]
   /** The OAM home's Updates stack (Figma 405:39946), newest first: the first one is the card on top. */
   /** The OAM home's Updates: copies of Inbox notes. `note` names the Inbox note it opens (its title), when it has one. */
-  updates: { kind: UpdateKind; title: string; detail: string; note?: string }[]
+  /** `urgency`: 1 needs you today, 2 needs you soon, 3 is good to know. Home's stack leads with the most urgent. */
+  updates: { kind: UpdateKind; title: string; detail: string; note?: string; urgency: 1 | 2 | 3 }[]
   myWeek: { day: string; time: string; role: string }[]
 
   // Requests (bell). Team + business ones need a decision; "mine" are the user's own.
@@ -240,7 +239,7 @@ export const LOCATIONS: Location[] = [
     company: "Crunch Fitness",
     name: "Crunch Fitness - Montgomery",
     address: "1420 Montgomery St, San Francisco, CA",
-    summary: "Sales are a little behind a usual week, but labor is well under target. Maya hasn’t clocked in for her 11:30.",
+    summary: "Labor is well under target this week, with room to grow sales into the weekend.",
     storeHours: { open: 5, close: 23 },
     schedule: [
       // A big gym, open 5a to 11p: openers at the desk, trainers through the day, a heavy evening crew. Maya hasn't clocked in.
@@ -257,7 +256,7 @@ export const LOCATIONS: Location[] = [
       shift("Sam Okafor", "Front desk", 17, 23, [20, 20.5]),
     ],
     header: {
-      manager: { title: "Smooth sailing this Wednesday", subtitle: "Your labor is trending close to target. 3 tasks and you’re clear.", strong: "3 tasks" },
+      manager: { title: "Labor is right where you want it", subtitle: "Hours are well under target this week, leaving room for the weekend." },
       employee: { title: "Good morning, Bryce", subtitle: "You’re on the clock with a break and lunch left. Off at 2pm.", strong: "Off at 2pm" },
     },
     unread: 3,
@@ -306,9 +305,9 @@ export const LOCATIONS: Location[] = [
       traffic: { actual: [38, 44, 51, 47, 63, 82, 90, 61], planned: [40, 46, 50, 50, 60, 80, 88, 65] },
     },
     updates: [
-      { kind: "payroll", title: "Payroll is ready for your approval", detail: "No outstanding timecards", note: "Payroll ready" },
-      { kind: "schedule", title: "Next week's schedule is published", detail: "18 shifts, 2 still open" },
-      { kind: "hiring", title: "3 new applicants for Front Desk", detail: "Applied in the last day" },
+      { kind: "payroll", title: "Payroll is ready for your approval", detail: "No outstanding timecards", note: "Payroll ready", urgency: 1 },
+      { kind: "schedule", title: "Next week's schedule is published", detail: "18 shifts, 2 still open", urgency: 2 },
+      { kind: "hiring", title: "3 new applicants for Front Desk", detail: "Applied in the last day", urgency: 3 },
     ],
     review: [],
     myWeek: [
@@ -411,7 +410,7 @@ export const LOCATIONS: Location[] = [
     company: "Crunch Fitness",
     name: "Crunch Fitness - Harbor Point",
     address: "2 Harbor Point Rd, Stamford, CT",
-    summary: "A quiet week with labor well under target. The front desk is one person deep until the evening crew.",
+    summary: "A calm week with labor well under target. The evening crew takes the front desk tonight.",
     storeHours: { open: 5, close: 22 },
     schedule: [
       // A smaller gym with a thin midday: one person at the desk at a time, a trainer or two. Sam hasn't clocked in.
@@ -425,7 +424,7 @@ export const LOCATIONS: Location[] = [
       shift("Ben Ortiz", "Trainer", 17, 21),
     ],
     header: {
-      manager: { title: "A light Wednesday", subtitle: "Labor is running under target. 3 timesheets need your review.", strong: "3 timesheets need your review", inbox: true },
+      manager: { title: "A calm week at Harbor Point", subtitle: "Labor is well under target, and the evening crew takes the front desk tonight." },
       employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at Harbor Point today. Your next shift is Saturday at 8am.", strong: "Saturday at 8am" },
     },
     unread: 12,
@@ -474,9 +473,9 @@ export const LOCATIONS: Location[] = [
       traffic: { actual: [58, 71, 86, 79, 92, 118, 127, 84], planned: [50, 60, 70, 70, 80, 95, 100, 70] },
     },
     updates: [
-      { kind: "payroll", title: "Payroll is ready for your approval", detail: "2 timecards need review", note: "Payroll ready" },
-      { kind: "schedule", title: "Saturday is short one person", detail: "Floor lead shift still open" },
-      { kind: "hiring", title: "Interview today at 3:00 PM", detail: "Maya Ortiz for Trainer" },
+      { kind: "payroll", title: "Payroll is ready for your approval", detail: "2 timecards need review", note: "Payroll ready", urgency: 1 },
+      { kind: "schedule", title: "Saturday is short one person", detail: "Floor lead shift still open", urgency: 1 },
+      { kind: "hiring", title: "Interview today at 3:00 PM", detail: "Maya Ortiz for Trainer", urgency: 2 },
     ],
     review: [
       { title: "Late clock-in", detail: "Alex R. · 22 min" },
@@ -583,7 +582,7 @@ export const LOCATIONS: Location[] = [
     company: "Downtown Bakery",
     name: "Downtown Bakery - East 44th St.",
     address: "215 E 44th St, New York, NY",
-    summary: "Labor is over target this week, mostly from the afternoons. Everyone on today has clocked in.",
+    summary: "Leo Park joins the team Monday, and next week’s schedule draft is ready.",
     storeHours: { open: 6, close: 21 },
     schedule: [
       // A bakery that starts before dawn: bakers at 4, the counter fills for the morning rush, a short close. Everyone's in.
@@ -598,7 +597,7 @@ export const LOCATIONS: Location[] = [
       shift("Leo Chen", "Counter", 14, 19.5, [17, 17.25]),
     ],
     header: {
-      manager: { title: "A busy Wednesday at the counter", subtitle: "Labor is running a little over target. 2 things need your review.", strong: "2 things need your review", inbox: true },
+      manager: { title: "Leo Park starts Monday", subtitle: "His offer is accepted, and next week’s schedule draft is ready to build around him." },
       employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at East 44th St. today. Your next shift is Tuesday at 12pm.", strong: "Tuesday at 12pm" },
     },
     unread: 0,
@@ -646,9 +645,9 @@ export const LOCATIONS: Location[] = [
       traffic: { actual: [22, 27, 31, 29, 36, 48, 52, 33], planned: [25, 30, 33, 32, 40, 50, 55, 38] },
     },
     updates: [
-      { kind: "schedule", title: "Schedule draft is ready", detail: "Built from last week's hours", note: "Schedule draft" },
-      { kind: "payroll", title: "Payday is Friday", detail: "Direct deposits are on track" },
-      { kind: "hiring", title: "Offer accepted", detail: "Leo Park starts Monday", note: "Offer accepted" },
+      { kind: "schedule", title: "Schedule draft is ready", detail: "Built from last week's hours", note: "Schedule draft", urgency: 2 },
+      { kind: "payroll", title: "Payday is Friday", detail: "Direct deposits are on track", urgency: 3 },
+      { kind: "hiring", title: "Offer accepted", detail: "Leo Park starts Monday", note: "Offer accepted", urgency: 3 },
     ],
     review: [
       { title: "Timesheet edit", detail: "Priya N. · Tue" },
@@ -745,7 +744,7 @@ export const LOCATIONS: Location[] = [
     company: "Downtown Bakery",
     name: "Downtown Bakery - Elm Street",
     address: "48 Elm St, New York, NY",
-    summary: "Ten people on today, the most afternoon hours of your bakeries. Nora hasn’t clocked in for her 11am.",
+    summary: "Ten people on today, the biggest afternoon crew of your bakeries. Payroll is ready to approve.",
     storeHours: { open: 6.5, close: 22 },
     schedule: [
       // The same menu as East 44th but more people on, mostly 1 to 5pm (the For You comparison). Nora hasn't clocked in.
@@ -761,7 +760,7 @@ export const LOCATIONS: Location[] = [
       shift("Hugo Bauer", "Shift lead", 13, 20, [17, 17.5]),
     ],
     header: {
-      manager: { title: "A steady Wednesday on Elm", subtitle: "Ten people on the schedule today. 3 tasks and you’re clear.", strong: "3 tasks" },
+      manager: { title: "A full team on Elm Street", subtitle: "Ten people are on today, the biggest afternoon crew of your bakeries." },
       employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at Elm Street today. Your next shift is Thursday at 7am.", strong: "Thursday at 7am" },
     },
     unread: 2,
@@ -809,9 +808,9 @@ export const LOCATIONS: Location[] = [
       traffic: { actual: [22, 27, 31, 29, 36, 48, 52, 33], planned: [25, 30, 33, 32, 40, 50, 55, 38] },
     },
     updates: [
-      { kind: "payroll", title: "Payroll is ready for your approval", detail: "1 missed clock-out to fix", note: "Payroll ready" },
-      { kind: "schedule", title: "2 time off requests this week", detail: "Thursday and Saturday" },
-      { kind: "schedule", title: "Shift swap completed", detail: "Imani and Owen traded Saturday" },
+      { kind: "payroll", title: "Payroll is ready for your approval", detail: "1 missed clock-out to fix", note: "Payroll ready", urgency: 1 },
+      { kind: "schedule", title: "2 time off requests this week", detail: "Thursday and Saturday", urgency: 2 },
+      { kind: "schedule", title: "Shift swap completed", detail: "Imani and Owen traded Saturday", urgency: 3 },
     ],
     review: [
       { title: "Timesheet edit", detail: "Priya N. · Tue" },

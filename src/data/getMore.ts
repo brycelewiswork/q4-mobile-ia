@@ -1,7 +1,6 @@
 /**
- * "Get more from Homebase": features this business isn't using yet, at the bottom of every home. Same shape as the
- * Assistant's ideas (a title, one line on what it does for you, one button), with a set for managers and one for
- * employees. Only genuine upsells: paid features or products someone isn't using yet, never a setting or a free
+ * "Get more from Homebase": features this business isn't using yet, at the bottom of the manager homes. Same shape as the
+ * Assistant's ideas (a title, one line on what it does for you, one button), for owners and managers. Only genuine upsells: paid features or products someone isn't using yet, never a setting or a free
  * feature they already have (shift reminders and trades don't count). Placeholder copy.
  */
 export type GetMoreItem = { id: string; title: string; detail: string; action: string }
@@ -22,9 +21,4 @@ export const posItem = (location?: string): GetMoreItem => ({
 export const GET_MORE_OAM: GetMoreItem[] = [
   { id: "hr", title: "Stay on top of labor law", detail: "HR & Compliance tracks break rules, overtime and required forms, with HR experts on call.", action: "See HR & Compliance" },
   { id: "benefits", title: "Offer health benefits", detail: "Give your team health, dental and vision plans, with the deductions run through payroll.", action: "See benefits" },
-]
-
-/** Employees: not much to sell, so just Cash Out. */
-export const GET_MORE_EMPLOYEE: GetMoreItem[] = [
-  { id: "cash-out", title: "Get paid before payday", detail: "Take some of what you've earned now", action: "See Cash Out" },
 ]

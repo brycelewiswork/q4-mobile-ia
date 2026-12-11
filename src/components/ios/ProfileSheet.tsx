@@ -257,7 +257,7 @@ const BILLING_ROWS: Row[] = [
 const ACTIONS = [
   { icon: "/phone/act-safety.svg", label: "Health Insurance" },
   { icon: "/phone/act-gift.svg", label: "Refer for $100" },
-  { icon: "/phone/act-money.svg", label: "Cash out" },
+  { icon: "/phone/act-money.svg", label: "Cash Out" },
 ]
 
 // ---------------------------------------------------------------------------

@@ -6,7 +6,6 @@ import {
   IconBellRingingFilled,
   IconBriefcaseFilled,
   IconCashRegister,
-  IconCashBanknoteFilled,
   IconCoinFilled,
   IconCurrencyDollar,
   IconX,
@@ -25,7 +24,6 @@ const ICONS: Record<string, { tile: Tile; Icon: ComponentType<{ size?: number; s
   payroll: { tile: "cyan", Icon: IconCurrencyDollar },
   hiring: { tile: "green", Icon: IconBriefcaseFilled },
   tips: { tile: "purple", Icon: IconCoinFilled },
-  "cash-out": { tile: "cyan", Icon: IconCashBanknoteFilled },
   reminders: { tile: "purple", Icon: IconBellRingingFilled },
   trades: { tile: "green", Icon: IconArrowsExchange },
 }

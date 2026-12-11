@@ -1412,7 +1412,7 @@ function SettingsPage({ onOpen }: { onOpen: (p: PageSpec) => void }) {
         {[
           ["Insurance", IconHeartbeat],
           ["Refer a friend", IconGift],
-          ["Cash out", IconCash],
+          ["Cash Out", IconCash],
         ].map(([label, Icon]) => {
           const I = Icon as typeof IconGift
           return (
