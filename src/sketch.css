@@ -151,8 +151,24 @@
   --db-divider-non-opaque: var(--divider-on-gray);
 }
 
-/* Under the app's own screen: if iOS ever shows past it (a Home Screen web app's viewport runs short), it's the page color, not white. */
+/* Under the app's own screen: if iOS ever shows past it, it's the page color, not white. */
 html,
 body {
   background-color: var(--db-bg-grouped-primary);
+}
+
+/*
+ * Home Screen web app on iOS 26 (viewport-fit=cover + black-translucent): the viewport starts one status bar short and
+ * nothing is drawn past it, leaving a band at the bottom (WebKit 301108). Once the page itself is at least as tall as the
+ * screen, iOS gives it the full viewport. 100vh is the full screen there; the min() caps the growth at one top inset, so
+ * an opaque status bar (no inset) adds nothing. Browser tabs never match, and keep their own heights.
+ */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body {
+    height: 100vh;
+  }
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
+  }
 }

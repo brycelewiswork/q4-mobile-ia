@@ -65,21 +65,17 @@ export function IosFrame({ children, header, footer }: { children: ReactNode; /*
   const device = useViewStore((s) => s.device)
   const orientation = useViewStore((s) => s.orientation)
   const narrow = useMediaQuery("(max-width: 500px)")
-  // Opened from the Home Screen (no browser bars). iOS sets navigator.standalone; others match the display mode.
-  const standalone = useMediaQuery("(display-mode: standalone)") || (typeof navigator !== "undefined" && "standalone" in navigator && navigator.standalone === true)
   const land = orientation === "landscape"
   const tablet = device === "tablet"
 
   if (narrow && !tablet && !land) {
     return (
       <div
-        // A Home Screen web app with a translucent status bar starts the page under the status bar but reports every viewport
-        // height (svh, vh, a fixed inset-0) as the screen less the status bar, leaving a status-bar-tall strip at the bottom.
-        // screen.height is the one number it gets right, so standalone sizes from that; a browser tab keeps the viewport.
-        className="ios-screen fixed inset-x-0 top-0 overflow-hidden bg-(--db-bg-grouped-primary)"
+        // Fills the viewport. In a Home Screen web app, iOS 26 starts that viewport one status bar short (WebKit 301108) and
+        // draws nothing past it, however tall this is; the fix is on the page root in sketch.css, which gets the full screen.
+        className="ios-screen fixed inset-0 overflow-hidden bg-(--db-bg-grouped-primary)"
         style={
           {
-            height: standalone ? `${screen.height}px` : "100svh",
             fontFamily: IOS_FONT,
             "--safe-top": "max(env(safe-area-inset-top), 20px)",
             "--safe-bottom": "max(env(safe-area-inset-bottom), 12px)",
