@@ -6,7 +6,7 @@ import { FullPage } from "@/components/ios/FullPage"
 import { Card, SectionHeader } from "@/components/ios/list"
 import { ShiftTimeline } from "@/components/ios/ShiftTimeline"
 import { IosGlass } from "@/components/ios/IosGlass"
-import type { Location } from "@/data/locations"
+import type { Location, ScheduledShift } from "@/data/locations"
 import { DEMO_TODAY, MONTHS, WEEKDAYS, weekdayIndex } from "@/lib/dates"
 import { DURATION, EASE } from "@/lib/motion"
 import { roleInk, roleTint } from "@/lib/roleColor"
@@ -42,6 +42,84 @@ const SECTIONS: { id: Phase; label: string }[] = [
   { id: "later", label: "Coming in later" },
 ]
 const phaseOf = (r: { start: number; end: number }, now: number): Phase => (now >= r.end ? "done" : now >= r.start ? "on" : "later")
+
+/** "12 am", "1 pm": the hour a bar starts at. */
+const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h % 24 >= 12 ? "pm" : "am"}`
+
+/** People on the clock in each hour of the day, midnight to midnight: anyone working any part of it, breaks left out. */
+function peopleByHour(shifts: ScheduledShift[]) {
+  return Array.from({ length: 24 }, (_, h) =>
+    shifts.filter((s) => {
+      // The shift's worked stretches: its span with the breaks cut out.
+      const cuts = [...s.breaks].sort((a, b) => a.start - b.start)
+      let from = s.start
+      for (const b of [...cuts, { start: s.end, end: s.end }]) {
+        if (Math.min(b.start, h + 1) > Math.max(from, h)) return true
+        from = b.end
+      }
+      return false
+    }).length,
+  )
+}
+
+/**
+ * The day's staffing at a glance, above the list and on the page itself (no card): a bar per hour from midnight to
+ * midnight, as tall as the number of people on the clock, read against a people axis. No title or summary: the page
+ * already says what it is.
+ */
+function StaffingByHour({ shifts }: { shifts: ScheduledShift[] }) {
+  const counts = peopleByHour(shifts)
+  const max = Math.max(1, ...counts)
+  // A round top for the axis: the next multiple of 5 (or of 2 for a small crew), with a tick halfway.
+  const step = max > 4 ? 5 : 2
+  const top = Math.ceil(max / step) * step
+  const ticks = [top, top / 2, 0]
+  return (
+    <section className="mb-2 pt-2">
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <div
+            role="img"
+            aria-label={`People on the clock by hour. ${counts.map((c, h) => `${hourLabel(h)}: ${c}`).join(", ")}`}
+            className="relative flex h-16 items-end gap-[2px]"
+          >
+            {ticks.map((t) => (
+              <span key={t} aria-hidden className="absolute inset-x-0 h-px bg-(--db-divider-non-opaque) opacity-50" style={{ top: `${100 - (t / top) * 100}%` }} />
+            ))}
+            {counts.map((c, h) => (
+              <span
+                key={h}
+                className="relative flex-1 rounded-t-[4px] bg-(--db-purple-600)"
+                style={{ height: `${(c / top) * 100}%` }}
+              />
+            ))}
+          </div>
+          {/* Every six hours, each label centered on the hour it names; 12a ends the day at the right edge. */}
+          <div aria-hidden className="relative mt-1.5 h-4 type-body-small text-(--db-label-secondary)">
+            {[
+              { at: 6, label: "6a" },
+              { at: 12, label: "12p" },
+              { at: 18, label: "6p" },
+            ].map(({ at, label }) => (
+              <span key={at} className="absolute top-0 -translate-x-1/2 whitespace-nowrap" style={{ left: `${(at / 24) * 100}%` }}>
+                {label}
+              </span>
+            ))}
+            <span className="absolute right-0 top-0 whitespace-nowrap">12a</span>
+          </div>
+        </div>
+        {/* People: the y-axis, on the right, labels level with their gridlines. */}
+        <div aria-hidden className="relative h-16 w-4 shrink-0 type-body-small tabular-nums text-(--db-label-secondary)">
+          {ticks.map((t) => (
+            <span key={t} className="absolute left-0 -translate-y-1/2 leading-none" style={{ top: `${100 - (t / top) * 100}%` }}>
+              {t}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
 
 /**
  * The day's schedule at a location, pushed over the app from Home's Shifts card: a timeline with a column per shift
@@ -110,6 +188,7 @@ export function SchedulePage({ loc, date = DEMO_TODAY, onBack }: { loc: Location
             <ShiftTimeline shifts={rows} now={now} showNow={isToday} storeHours={loc.storeHours} roleColors={roleColors} blocks={blocks} onFocus={setFocused} />
           ) : (
             <div className="pb-6">
+              <StaffingByHour shifts={loc.schedule} />
               {sections.map(({ id, label, rows: group }) => {
                 if (!group.length) return null
                 return (

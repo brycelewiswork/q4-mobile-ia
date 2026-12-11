@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useElasticScroll } from "@/hooks/useElasticScroll"
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react"
-import { IconBell, IconInbox, IconCheck, IconChevronRight, IconX, IconCurrencyDollar, IconCalendarEvent, IconCalendarPlus, IconDots, IconCalendarWeekFilled, IconCoinFilled, IconChecklist, IconPigMoney, IconChevronLeft, IconSettings, IconCoin, IconCalendarClock, IconHeadset, IconStar, IconNotebook, IconReportMoney, IconUserPlus, IconPlus, IconSearch, IconUsers, IconSelector, IconUser, IconWalk, IconBookFilled, IconCashBanknoteFilled, IconUserSearch } from "@tabler/icons-react"
+import { IconCheck, IconChevronRight, IconX, IconCurrencyDollar, IconCalendarEvent, IconCalendarPlus, IconDots, IconCalendarWeekFilled, IconCoinFilled, IconChecklist, IconPigMoney, IconChevronLeft, IconSettings, IconCoin, IconCalendarClock, IconHeadset, IconStar, IconNotebook, IconReportMoney, IconUserPlus, IconPlus, IconSearch, IconUsers, IconSelector, IconUser, IconWalk, IconBookFilled, IconCashBanknoteFilled, IconUserSearch } from "@tabler/icons-react"
 import { IosFrame } from "@/components/ios/IosFrame"
 import { HalfSheet, OverlayRoot } from "@/components/ios/HalfSheet"
 import { NextShiftSheet } from "@/components/ios/NextShiftSheet"
@@ -30,8 +30,11 @@ import { InboxAskField, InboxPage } from "@/components/ios/InboxPage"
 import { TipPopover } from "@/components/ios/TipPopover"
 import { GetMoreCards } from "@/components/ios/GetMoreCards"
 import { LaborCard } from "@/components/ios/LaborCard"
+import { SalesCard } from "@/components/ios/SalesCard"
 import { TeamHealthCard } from "@/components/ios/TeamHealthCard"
 import { AssistantIdeas } from "@/components/ios/AssistantIdeas"
+import { InboxTopCard } from "@/components/ios/InboxTopCard"
+import { useHomeStyleStore } from "@/store/useHomeStyleStore"
 import { ASSISTANT_IDEAS, MULTI_ASSISTANT_IDEAS } from "@/data/ideas"
 import { InboxViewSheet } from "@/components/ios/InboxViewSheet"
 import { useInboxViewStore } from "@/store/useInboxViewStore"
@@ -276,7 +279,20 @@ function EventsCard({ scope, all, locName }: { scope: Location[]; all: boolean; 
 
 /** The status dot on a toolbar icon (the bell's unread, the clock's clocked-in): the same 8pt dot in the same spot on
  *  both 24pt icons, centred 4pt from the top and right, so the two line up side by side. */
-const TOOLBAR_DOT = "absolute right-0 top-0 size-2 rounded-full ring-[1.5px] ring-(--db-bg-grouped-secondary)"
+function ToolbarBadge({ className }: { className: string }) {
+  return <span aria-hidden className={cn("absolute right-0 top-0 size-2 rounded-full", className)} />
+}
+
+/** The Inbox: an outline tray seen from slightly above (like Apple Calendar's), drawn on the 24pt grid at the toolbar's
+ *  1.75 stroke so it sits with the other outline icons. */
+function TrayIcon({ size = 24, className }: { size?: number; className?: string }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M7.2 5h9.6l4.2 6v5.5a2.5 2.5 0 0 1-2.5 2.5H5.5A2.5 2.5 0 0 1 3 16.5V11z" />
+      <path d="M3 11h5.5a3.5 2.5 0 0 0 7 0H21" />
+    </svg>
+  )
+}
 
 function BellButton({ unread, onClick, ref }: { unread: number; onClick: () => void; ref?: (el: HTMLButtonElement | null) => void }) {
   return (
@@ -285,12 +301,12 @@ function BellButton({ unread, onClick, ref }: { unread: number; onClick: () => v
       onClick={onClick}
       aria-haspopup="dialog"
       className="flex size-9 items-center justify-center rounded-full"
-      aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+      aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"}
     >
       <span className="relative size-6">
-        <IconBell size={24} stroke={1.75} className="text-(--db-label-vibrant-primary)" />
+        <TrayIcon className="text-(--db-label-vibrant-primary)" />
         {unread > 0 && (
-          <span className={cn(TOOLBAR_DOT, "bg-(--db-destructive)")} />
+          <ToolbarBadge className="bg-(--db-destructive)" />
         )}
       </span>
     </button>
@@ -383,7 +399,7 @@ function Toolbar({ editDone, title: titleOverride, subtitle, loc, unread, action
             <button onClick={onClock} aria-haspopup="dialog" className="flex size-9 items-center justify-center rounded-full active:opacity-60" aria-label="Time clock">
               <span className="relative size-6">
                 <img src="/phone/clock-stroke.svg" alt="" className="size-6" />
-                {clockActive && <span aria-hidden className={cn(TOOLBAR_DOT, "bg-(--db-green-500)")} />}
+                {clockActive && <ToolbarBadge className="bg-(--db-green-500)" />}
               </span>
             </button>
           )}
@@ -433,7 +449,7 @@ function ScreenScroll({
   fade?: boolean
   children: ReactNode
 }) {
-  // Room for the floating tab bar and clock accessory on a phone; an iPad has neither.
+  // Room for the floating tab bar on a phone (the bar minimizes on scroll down, and the clock accessory folds into it, so the end of the page only clears the bar): the last card ends about 22pt above it. An iPad has neither.
   const tablet = useViewStore((s) => s.device === "tablet")
   const back = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -462,7 +478,7 @@ function ScreenScroll({
       )}
       style={{
         paddingTop: `calc(var(--safe-top) + ${top}px)`,
-        paddingBottom: `calc(var(--safe-bottom) + ${tablet ? 32 : 160}px)`,
+        paddingBottom: `calc(var(--safe-bottom) + ${tablet ? 32 : 80}px)`,
       }}
     >
       {children}
@@ -1190,7 +1206,7 @@ function GetMore({ items, inGap }: { items: GetMoreItem[]; /** The page spaces i
   )
 }
 
-function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts, onOpenMyShifts, onOpenMyShiftsPage, onOpenInbox, onOpenNote, inboxChatOpen, onMessage }: { /** The Schedule card's message button: a conversation with someone who's late. */ onMessage?: (p: ScheduledShift) => void; /** An Inbox chat is covering Home: changes it caused wait to play until it closes. */ inboxChatOpen?: boolean; /** The header's "things need your review" link. */ onOpenInbox?: () => void; /** An update opens its Inbox note. */ onOpenNote?: (t: InboxTarget) => void; /** The Shifts card opens today's timeline. */ onOpenShifts?: () => void; /** Your own Next Shift card opens the Shifts tab. */ onOpenMyShifts?: () => void; /** Your own Shifts card opens My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** Customize the dashboard: an Edit button at the top right of the page. */ onEdit?: () => void }) {
+function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts, onOpenNextShift, onOpenMyShiftsPage, onOpenInbox, onOpenNote, inboxChatOpen, onMessage }: { /** The Schedule card's message button: a conversation with someone who's late. */ onMessage?: (p: ScheduledShift) => void; /** An Inbox chat is covering Home: changes it caused wait to play until it closes. */ inboxChatOpen?: boolean; /** The header's "things need your review" link. */ onOpenInbox?: () => void; /** An update opens its Inbox note. */ onOpenNote?: (t: InboxTarget) => void; /** The Shifts card opens today's timeline. */ onOpenShifts?: () => void; /** Your own Next Shift card: a sheet about just that shift, as on the employee home. */ onOpenNextShift?: (shift: NextShift) => void; /** Your own Shifts card opens My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** Customize the dashboard: an Edit button at the top right of the page. */ onEdit?: () => void }) {
   const homeTop = useScrollTopStore((s) => s.home)
   const wire = useStructure()
   const scope = useScope()
@@ -1203,6 +1219,8 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
   const today = schedule && !all
   // A location opened from the multi-location overview (`bare`) shows only its own lists: no greeting header, Status
   // or My Week. Those belong to Home.
+  // The counterexample home, switched from beside the phone: the inbox's top three lead, and For You goes.
+  const inboxTop = useHomeStyleStore((st) => st.inboxTop) && !bare
   const hero = (
     <>
       {/* The Edit button that opened Customize Dashboard is off the page for now; `onEdit` and the editing mode stay for when it returns. */}
@@ -1229,6 +1247,8 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
         />
       )}
 
+      {inboxTop && <InboxTopCard loc={loc} onOpen={onOpenInbox} onOpenItem={onOpenNote} />}
+
       <DashboardWidget id="locations" skip={scope.length < 2}>
         <LocationCarousel scope={scope} onOpenAll={() => onOpenPage("locations")} />
       </DashboardWidget>
@@ -1240,7 +1260,7 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
 
       {/* Updates (Figma 405:39946): the OAM home only, not the multi-location home or a location opened from it. */}
       {/* -16: Updates carries the gap after it, so it can fold the gap away with its last update. */}
-      <DashboardWidget id="updates" skip={!oam || bare} className="-mb-4">
+      <DashboardWidget id="updates" skip={!oam || bare || inboxTop} className="-mb-4">
         <UpdatesStack loc={loc} onOpen={onOpenNote} onOpenInbox={onOpenInbox} onMessage={onMessage} />
       </DashboardWidget>
 
@@ -1251,6 +1271,10 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
           <div data-stagger-children className="flex flex-col gap-4">
             <DashboardWidget id="shifts">
               <ShiftsCard loc={loc} onOpen={onOpenShifts} onMessage={onMessage} noStats={bare && loc.noPos} />
+            </DashboardWidget>
+            {/* This week's sales against a usual week, on the data card template. The OAM home and a location's own page; a location without a POS has no sales. */}
+            <DashboardWidget id="pace" skip={(!oam && !bare) || !!loc.noPos}>
+              <SalesCard loc={loc} onOpen={() => onOpenPage("sales")} />
             </DashboardWidget>
             {/* This week's labor so far, on the data card template. The OAM home only, for now. */}
             <DashboardWidget id="labor" skip={!oam || bare}>
@@ -1286,7 +1310,7 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
       </DashboardWidget>
 
       {/* -16: Ideas carries the gap after it, so it can fold the gap away with its last idea. */}
-      <DashboardWidget id="ideas" skip={bare} className={wire ? undefined : "-mb-4"}>
+      <DashboardWidget id="ideas" skip={bare || inboxTop} className={wire ? undefined : "-mb-4"}>
         {wire ? <SuggestionSection title="For You" items={[]} wire /> : <AssistantIdeas ideas={all ? MULTI_ASSISTANT_IDEAS : ASSISTANT_IDEAS} location={all ? "each location" : shortLocationName(loc)} onOpen={onOpenNote} hold={inboxChatOpen} />}
       </DashboardWidget>
 
@@ -1303,8 +1327,8 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
           {/* The signed-in person's own pay and shifts, not the store's. */}
           <HomeSectionTitle>Your Work</HomeSectionTitle>
           <div className="flex gap-4">
-            <EarningsCard scope={scope} onOpen={() => onOpenPage("earnings")} />
-            <NextShiftCard scope={scope} onOpen={onOpenMyShifts} />
+            <EarningsCard plain scope={scope} onOpen={() => onOpenPage("earnings")} />
+            <NextShiftCard plain scope={scope} onOpen={onOpenNextShift} />
           </div>
           <MonthShiftsCard scope={scope} onOpen={onOpenMyShiftsPage} />
         </section>
@@ -1338,10 +1362,16 @@ const SECONDARY_LABEL = "type-body-medium-emphasized text-(--db-label-secondary)
 /** The card's main figure (the earnings amount, the next shift's day): one size on both cards, so they read as a pair. */
 const CARD_FIGURE = "type-headline-small text-(--db-label-vibrant-primary)"
 
-function HomeGlassCard({ title, onOpen, action, children }: { title: string; onOpen?: () => void; /** A button at the top right, above the card's own tap target. */ action?: ReactNode; children: ReactNode }) {
+const GlassShell = ({ children }: { children: ReactNode }) => (
+  <IosGlass size="medium" lift="rest" radius={26} className="relative min-w-0 flex-1">{children}</IosGlass>
+)
+const PlainShell = ({ children }: { children: ReactNode }) => <Card className="relative min-w-0 flex-1">{children}</Card>
+
+function HomeGlassCard({ title, onOpen, action, plain, children }: { title: string; onOpen?: () => void; /** A button at the top right, above the card's own tap target. */ action?: ReactNode; /** A plain grouped card like the Shifts card under it, not glass (OAM and multi-location Your Work). */ plain?: boolean; children: ReactNode }) {
   const wire = useStructure()
+  const Shell = plain ? PlainShell : GlassShell
   return (
-    <IosGlass size="medium" lift="rest" radius={26} className="relative min-w-0 flex-1">
+    <Shell>
       <div className="flex h-[155px] flex-col px-4 pb-4 pt-3">
         <button type="button" onClick={onOpen} aria-label={`Open ${title.toLowerCase()}`} className="absolute inset-0 active:bg-(--db-fill-tertiary)" />
         <p className={cn(CARD_TITLE, "pointer-events-none relative")}>
@@ -1357,21 +1387,21 @@ function HomeGlassCard({ title, onOpen, action, children }: { title: string; onO
         )}
         {action && <div className="absolute right-[10px] top-[9px]">{action}</div>}
       </div>
-    </IosGlass>
+    </Shell>
   )
 }
 
 /** Every digit as a dot when hidden, one for one; everything else stays. */
 const maskDigits = (s: string, hidden: boolean) => (hidden ? s.replace(/\d/g, "•") : s)
 
-function EarningsCard({ scope, onOpen }: { scope: Location[]; onOpen: () => void }) {
+function EarningsCard({ scope, onOpen, plain }: { scope: Location[]; onOpen: () => void; plain?: boolean }) {
   const [hidden, setHidden] = useResetState(() => false)
   // Across locations the amounts add up; the payout status is the first location's.
   const first = scope[0].employee.earnings
   const total = scope.reduce((n, l) => n + l.employee.earnings.amount, 0)
   const [dollars, cents] = total.toFixed(2).split(".")
   return (
-    <HomeGlassCard
+    <HomeGlassCard plain={plain}
       title="Earnings"
       onOpen={onOpen}
       action={
@@ -1474,13 +1504,13 @@ const firstLastInitial = (name: string) => {
 }
 
 /** Opens the Next Shift sheet (that shift and who you're working with); with nothing scheduled, it does nothing. */
-function NextShiftCard({ scope, onOpen }: { scope: Location[]; onOpen?: (shift: NextShift) => void }) {
+function NextShiftCard({ scope, onOpen, plain }: { scope: Location[]; onOpen?: (shift: NextShift) => void; plain?: boolean }) {
   const now = useNowHours()
   const shift = nextShiftCard(scope.map((l) => l.id), now)
   // Filled for the part of today's shift that's passed; a shift on another day hasn't started.
   const done = shift?.barIsToday ? Math.min(1, Math.max(0, (now - shift.bar.start) / (shift.bar.end - shift.bar.start))) : 0
   return (
-    <HomeGlassCard title="Next Shift" onOpen={shift ? () => onOpen?.(shift) : undefined}>
+    <HomeGlassCard title="Next Shift" plain={plain} onOpen={shift ? () => onOpen?.(shift) : undefined}>
       {shift ? (
         <>
           <p className={cn(CARD_FIGURE, "pointer-events-none relative whitespace-nowrap")}>{shift.day}</p>
@@ -1947,7 +1977,7 @@ function IosHome() {
                   // A conversation with whoever is late, opened with a nudge already sent.
                   const first = p.who.split(" ")[0]
                   setChatOpen({ id: `${loc.id}:late:${p.who}`, kind: "dm", title: p.who, preview: "", time: "", unread: false, l: loc, thread: [{ from: "You", me: true, text: `Hi ${first}, your shift started at ${clockTime(p.start)}. Are you on your way?`, time: "Today " + clockTime(Math.floor(p.start) + 0.25).toLowerCase() }] })
-                }} onOpenMyShifts={() => { setHomePage(null); setLocOpen(null); setExtra(null); setTab("shifts") }} onOpenMyShiftsPage={openMyShifts} />
+                }} onOpenNextShift={setNextShift} onOpenMyShiftsPage={openMyShifts} />
               </DashboardEditContext.Provider>
             ) : (
               <EmployeeDashboard loc={loc} split={split} onScroll={onScroll} onOpenPage={setHomePage} onTimeOff={() => { setHomePage(null); setLocOpen(null); setExtra("timeoff") }} onOpenNextShift={setNextShift} onOpenMyShiftsPage={openMyShifts} />
@@ -2192,9 +2222,7 @@ function IosHome() {
         open={inboxTip && tab === "home" && !extra && !homePage && !locOpen && !myShifts && !myShiftLoc && !scheduleLoc && !requestsOpen && !!bell}
         title="Try the new Inbox"
         text="Requests, approvals and updates now live in one place."
-        icon={<IconInbox size={34} stroke={1.75} />}
-        action="Open Inbox"
-        onAction={() => { setInboxTip(false); setRequestsOpen(true) }}
+        icon={<TrayIcon size={34} />}
         onClose={() => setInboxTip(false)}
       />
       <ContextMenu

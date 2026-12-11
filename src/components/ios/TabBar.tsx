@@ -41,6 +41,20 @@ function Mask({ src, color, w, h }: { src: string; color: string; w: number; h: 
   )
 }
 
+/**
+ * The tab label (Figma 59710:6036, labeled tab bar): Plus Jakarta Sans SemiBold 10px, 1% tracking,
+ * 13pt line, right under the 28pt icon with no gap. Takes the icon's color, so the selected tab's
+ * label is brand too. Figma blends it hard-light over the glass; that blend can't see what the
+ * glass draws, so it's left at normal.
+ */
+function TabLabel({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <span aria-hidden className="block whitespace-nowrap text-center text-[10px] font-semibold leading-[13px] tracking-[0.1px] transition-colors duration-200" style={{ color }}>
+      {children}
+    </span>
+  )
+}
+
 /** Figma tab-bar `BG`: the glass sits 4px OUTSIDE the content box on every side. */
 const GlassBacking = () => <IosGlass size="small" radius={999} className="absolute -inset-1" />
 
@@ -332,7 +346,7 @@ export function TabBar({
                     className="absolute -inset-x-[2px] inset-y-0 rounded-full bg-(--db-fill-primary)"
                   />
                 )}
-                                <span className="relative flex flex-col items-center gap-[3px]">
+                <span className="relative flex flex-col items-center">
                   <span className="relative">
                     {/* Filled whether or not selected; the color marks the selected tab. */}
                     <Mask src={t.fill} color={color} w={28} h={28} />
@@ -340,6 +354,7 @@ export function TabBar({
                       <span aria-hidden data-unread-dot className="absolute -right-[1px] top-[1px] size-[9px] rounded-full bg-(--db-destructive) ring-[1.5px] ring-(--db-bg-grouped-secondary)/80" />
                     )}
                   </span>
+                  <TabLabel color={color}>{t.label}</TabLabel>
                 </span>
               </button>
             )
@@ -355,8 +370,9 @@ export function TabBar({
               {(moreActive || moreOpen) && (
                 <motion.span layoutId="tab-selection" transition={SPRING_FAST.snappy} className="absolute -inset-x-[2px] inset-y-0 rounded-full bg-(--db-fill-primary)" />
               )}
-              <span className="relative flex flex-col items-center gap-[3px]">
+              <span className="relative flex flex-col items-center">
                 <Mask src="/phone/tab-more-fill.svg" color={moreActive || moreOpen ? BRAND : LABEL_VIBRANT} w={28} h={28} />
+                <TabLabel color={moreActive || moreOpen ? BRAND : LABEL_VIBRANT}>More</TabLabel>
               </span>
             </button>
           )}

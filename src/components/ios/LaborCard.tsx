@@ -1,4 +1,4 @@
-import { DataCard } from "@/components/ios/DataCard"
+import { DataCard, Figure } from "@/components/ios/DataCard"
 import { LABOR_TARGET, TARGET_LINE, barFill, chartAt, laborDays, laborShare, over, type LaborDay } from "@/data/labor"
 import type { Location } from "@/data/locations"
 
@@ -58,7 +58,7 @@ export function LaborCard({ loc, onOpen }: { loc: Location; onOpen?: () => void 
       onOpen={onOpen}
       chart={<MiniLabor days={days} />}
       chartSize={{ w: MINI_W, h: MINI_H }}
-      headline={<span className="mt-0.5 type-headline-small tabular-nums text-(--db-label-vibrant-primary)">{laborShare(days)}%</span>}
+      headline={<span className="mt-0.5 type-headline-small tabular-nums text-(--db-label-vibrant-primary)"><Figure>{`${laborShare(days)}%`}</Figure></span>}
       stats={[
         { label: "Today", value: `${today.pct}%`, sub: <span className={note}>{over(today) ? "Over target" : "Under target"}</span> },
         { label: "Target", value: `${LABOR_TARGET}%`, sub: <span className={note}>Of sales</span> },

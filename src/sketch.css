@@ -124,7 +124,7 @@
    resets it for its own rows. */
 :root {
   --divider-on-card: rgb(0 0 0 / 0.08);
-  --divider-on-gray: rgb(0 0 0 / 0.13);
+  --divider-on-gray: rgb(0 0 0 / 0.2);
   --db-divider-non-opaque: var(--divider-on-card);
 }
 .dark .ios-screen,

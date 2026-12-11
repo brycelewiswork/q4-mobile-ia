@@ -94,9 +94,9 @@ export function TipPopover({
   text: string
   /** The symbol beside the text (Figma's "symbol" content): a 34pt glyph centred in a 44×54 slot. */
   icon: ReactNode
-  /** The full-width tinted button: the brand purple of the carousel cards' buttons, not Figma's blue. */
-  action: string
-  onAction: () => void
+  /** Optional full-width tinted button: the brand purple of the carousel cards' buttons, not Figma's blue. */
+  action?: string
+  onAction?: () => void
   onClose: () => void
 }) {
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
@@ -180,12 +180,12 @@ export function TipPopover({
                 <p className="type-body-medium text-[#3d3b4699] dark:text-[#ebebf599]">{text}</p>
               </div>
             </div>
-            <button
+            {action ? <button
               onClick={onAction}
               className="flex w-full items-center justify-center rounded-full whitespace-nowrap px-5 py-4 type-body-large-emphasized bg-(--ios-brand)/12 text-(--ios-brand) transition-transform duration-150 ease-out active:scale-[0.97]"
             >
               {action}
-            </button>
+            </button> : null}
             {/* Close: a 30pt circle 19pt from the top and right, its hit area padded to 44pt around it. */}
             <button onClick={onClose} aria-label="Close" className="group absolute right-3 top-3 flex size-11 items-center justify-center">
               <span className="flex size-[30px] items-center justify-center rounded-full bg-[#7a7a7a29] text-[#45444d] transition-transform duration-150 ease-out group-active:scale-[0.9] dark:text-[#ebebf599]">

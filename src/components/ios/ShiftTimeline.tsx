@@ -264,6 +264,11 @@ export function ShiftTimeline({
   return (
     <div
       ref={scrollRef}
+      // Focused, a tap anywhere else in the chart goes back to the whole day. The focused column toggles itself (its own
+      // click), and the other columns ignore taps while one is focused, so their taps land here.
+      onClick={(e) => {
+        if (selected !== null && !(e.target as Element).closest("[aria-pressed='true']")) toggle(selected)
+      }}
       className="-mx-4 h-full [container-type:inline-size] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       style={{ overflowX: selected === null ? "auto" : "hidden", overflowY: "hidden" }}
     >

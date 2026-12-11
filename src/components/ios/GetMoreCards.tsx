@@ -30,23 +30,24 @@ const ICONS: Record<string, { tile: Tile; Icon: ComponentType<{ size?: number; s
   trades: { tile: "green", Icon: IconArrowsExchange },
 }
 
+/** The card's visual, standing where the template's illustration sits: a large gradient tile over the text. */
 function FeatureTile({ id }: { id: string }) {
   const { tile, Icon } = ICONS[id] ?? ICONS.payroll
   return (
     <Squircle
-      cornerRadius={10}
+      cornerRadius={18}
       aria-hidden
-      className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-white"
+      className="mb-2 flex size-16 shrink-0 items-center justify-center rounded-[18px] text-white"
       style={{ backgroundImage: `linear-gradient(163.82deg, var(--ios-tile-${tile}-from) 7.94%, var(--ios-tile-${tile}-to) 91.98%)` }}
     >
-      <Icon size={22} stroke={2.25} />
+      <Icon size={34} stroke={2} />
     </Squircle>
   )
 }
 
 /**
- * Get more from Homebase: one card per feature this business isn't using, each with its icon tile on the left, a small
- * primary button, and a close button at the top right. A dismissed card closes its height so the page never jumps; when
+ * Get more from Homebase: one card per feature this business isn't using, laid out like Figma Mobile-Mockups 137:5012
+ * (a large icon tile over the title and detail, no action button) with a close button at the top right. A dismissed card closes its height so the page never jumps; when
  * the last one goes, the section title goes with it. Dismissals aren't saved: they come back when the section is
  * switched off and on again.
  */
@@ -70,18 +71,11 @@ export function GetMoreCards({ items, wire }: { items: GetMoreItem[]; wire: bool
                 {shown.map((item) => (
                   // The 8pt gap is padding inside each card's wrapper, so it closes with the card.
                   <motion.div key={item.id} className="overflow-hidden pb-2" exit={{ height: 0, opacity: 0 }} transition={collapse}>
-                    <Card className="relative flex items-start gap-3 p-4">
+                    {/* Figma Mobile-Mockups 137:5012: visual on top, then title and detail, stacked on a 4pt gap. No action button. */}
+                    <Card className="relative flex flex-col items-start gap-1 p-4">
                       <FeatureTile id={item.id} />
-                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                        <p className="pr-7 type-body-large-emphasized text-(--ios-content-primary)">{item.title}</p>
-                        <p className="type-body-medium text-(--ios-label-secondary)">{item.detail}</p>
-                        {/* The visible pill is 32pt; the button's own box is 44pt tall so it's easy to hit. */}
-                        <button className="-my-1.5 mt-1.5 flex h-11 items-center transition-transform duration-150 ease-out active:scale-[0.97]">
-                          <span className="flex h-8 items-center rounded-full bg-(--db-action-primary) px-3.5 type-title-small text-(--db-content-on-primary)">
-                            {item.action}
-                          </span>
-                        </button>
-                      </div>
+                      <p className="pr-7 text-[19px] font-[650] leading-[22px] tracking-[-0.8px] text-(--ios-content-primary)">{item.title}</p>
+                      <p className="text-[16px] font-medium leading-[22px] tracking-[-0.43px] text-[#928fa0]">{item.detail}</p>
                       <button
                         aria-label={`Dismiss ${item.title}`}
                         onClick={() => setGone((g) => [...g, item.id])}

@@ -225,12 +225,12 @@ export function ChatComposer({ onSend, leading, onActivate, value, onChange, inp
   const sendShown = !onActivate && (showSend ?? (focused || text.length > 0))
   return (
     <div className="flex items-start gap-3">
-      <IosGlass size="small" radius={28} className="flex size-[50px] shrink-0 items-center justify-center">
-        <button type="button" aria-label={leading?.label ?? "Attach"} onClick={leading?.onClick} className="flex size-[50px] items-center justify-center rounded-full text-(--ios-label) active:opacity-60">
+      <IosGlass size="small" radius={28} className="flex size-12 shrink-0 items-center justify-center">
+        <button type="button" aria-label={leading?.label ?? "Attach"} onClick={leading?.onClick} className="flex size-12 items-center justify-center rounded-full text-(--ios-label) active:opacity-60">
           {leading?.icon ?? <IconPlus size={24} stroke={2} />}
         </button>
       </IosGlass>
-      <IosGlass size="small" radius={28} className="flex h-[50px] min-w-0 flex-1 items-center">
+      <IosGlass size="small" radius={28} className="flex h-12 min-w-0 flex-1 items-center">
         {onActivate ? (
           <button type="button" onClick={onActivate} className="flex h-full w-full items-center rounded-full pl-4 pr-4 text-left type-body-large text-(--ios-placeholder)">
             Ask anything

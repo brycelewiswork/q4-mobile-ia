@@ -14,7 +14,7 @@ const BOTTOM = 24
 const MAX_H = 720
 
 /**
- * The employee home's Next Shift card opens this: just that shift, when and where, then everyone else on during it, each
+ * Every Next Shift card opens this (the employee home's, and a manager's own under Your Work): just that shift, when and where, then everyone else on during it, each
  * with their role and hours. A half sheet that slides up from the bottom and sizes to fit the crew.
  */
 export function NextShiftSheet({

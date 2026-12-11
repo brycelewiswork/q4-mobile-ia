@@ -61,19 +61,19 @@ export function DataCard({
           {stats.length > 0 && <div className="h-px w-full bg-(--db-divider-non-opaque)" />}
           {stats.length > 0 && <div className="grid w-full gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
             {stats.map((s) => (
-              <div key={s.label} className="flex min-w-0 flex-col items-start gap-1">
+              <div key={s.label} className="flex min-w-0 flex-col items-start">
                 <span className={cn("type-body-small-emphasized", s.alert ? "text-(--db-destructive)" : "text-(--db-label-secondary)")}>{s.label}</span>
-                {/* Under a headline the row is supporting detail, so its figures step down to stay below the headline's size. */}
+                {/* The row is supporting detail, so its figures sit a step below the headline, as Apple Health's do. */}
                 {wire ? (
-                  <Bar w={28} h={headline ? 22 : 26} />
+                  <Bar w={28} h={22} />
                 ) : (
                   <span className="flex items-center gap-2">
-                    <span className={cn("font-bold tabular-nums", s.alert ? "text-(--db-destructive)" : "text-(--db-label-vibrant-primary)", headline ? "type-body-large" : "type-headline-small")}>{s.value}</span>
+                    <span className={cn("type-body-large font-bold tabular-nums", s.alert ? "text-(--db-destructive)" : "text-(--db-label-vibrant-primary)")}>{typeof s.value === "string" || typeof s.value === "number" ? <Figure>{s.value}</Figure> : s.value}</span>
                     {s.action && <span className="pointer-events-auto">{s.action}</span>}
                   </span>
                 )}
-                {/* A fixed-height row, so the three columns stay level whether or not a sublabel is there. */}
-                {!wire && <span className="flex h-6 max-w-full items-center">{s.sub}</span>}
+                {/* A minimum-height row, so the columns stay level whether or not a sublabel is there. */}
+                {!wire && <span className="flex min-h-5 max-w-full items-center">{s.sub}</span>}
               </div>
             ))}
           </div>}
@@ -83,6 +83,29 @@ export function DataCard({
         </div>
       </Card>
     </div>
+  )
+}
+
+const NUMBER = /([+\-−]?\d[\d,.]*)/
+
+/**
+ * A figure whose number carries the weight: the digits stay in the figure's color and size, and everything around them
+ * (a $, the k or M of a short amount, a %, a unit like hrs) steps down to secondary at three-quarters size. Text with no
+ * digits ("Typical") is the message itself, so it stays as it is.
+ */
+export function Figure({ children, fill }: { children: string | number; /** A CSS gradient for the digits alone, clipped to their text; the units stay gray. */ fill?: string }) {
+  const text = String(children)
+  if (!/\d/.test(text)) return <>{text}</>
+  return (
+    <>
+      {text.split(NUMBER).map((part, i) =>
+        !part ? null : i % 2 ? (
+          <span key={i} className={fill ? "bg-clip-text text-transparent" : undefined} style={fill ? { backgroundImage: fill } : undefined}>{part}</span>
+        ) : (
+          <span key={i} className="text-[0.75em] text-(--db-label-secondary)">{part}</span>
+        ),
+      )}
+    </>
   )
 }
 

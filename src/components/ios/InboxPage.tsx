@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useResetState } from "@/store/useResetStore"
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "motion/react"
-import { IconBriefcaseFilled, IconCalendarFilled, IconCheck, IconReceiptFilled, IconFilter, IconPlayerStopFilled, IconX } from "@tabler/icons-react"
+import { IconBriefcaseFilled, IconCalendarFilled, IconCheck, IconReceiptFilled, IconPlayerStopFilled, IconX } from "@tabler/icons-react"
 import { Carousel } from "@/components/ios/Carousel"
 import { createPortal } from "react-dom"
 import { ChatComposer } from "@/components/ios/InboxChat"
@@ -34,6 +34,17 @@ const CHIPS: { id: InboxCategory; label: string; icon: (color: string) => ReactN
   { id: "payroll", label: "Payroll", icon: (c) => <IconReceiptFilled size={16} color={c} /> },
   { id: "hiring", label: "Hiring", icon: (c) => <IconBriefcaseFilled size={16} color={c} /> },
 ]
+
+/** Filter: three lines, each shorter than the one above (iOS Mail's filter glyph), on the 24pt grid at a 2 stroke. */
+function FilterLines() {
+  return (
+    <svg aria-hidden width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+      <path d="M4 6h16" />
+      <path d="M7 12h10" />
+      <path d="M10 18h4" />
+    </svg>
+  )
+}
 
 /**
  * Category tabs, after q4-needs-review's tabs: no backing, labels sit on the page in secondary gray. The selected one
@@ -494,12 +505,10 @@ function InboxTip({ tab }: { tab: InboxCategory | "all" }) {
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={{ duration: DURATION.normal, ease: EASE.decelerate }}
-          // overflow-hidden (for the height animation) would cut the card's shadow: pad it out to the screen edge and
-          // below the card, and pull the margins back so the layout doesn't move.
-          className="-mx-4 -mb-2 -mt-2 overflow-hidden px-4 pt-2"
+          className="-mb-2 overflow-hidden"
         >
-          {/* The annotation style (components/Annotations): a neutral bordered card, title over body. No color. */}
-          <div className="mb-6 flex items-start gap-3 rounded-[16px] border border-black/10 bg-white/90 py-3 pl-4 pr-3 shadow-[0_8px_24px_rgba(20,20,40,0.08)] dark:border-white/10 dark:bg-neutral-800/90">
+          {/* Figma's iOS popover annotation style (60561:38586): a flat fills/secondary card, no border and no shadow, title over body. */}
+          <div className="mb-6 flex items-start gap-3 rounded-[16px] bg-(--db-fill-secondary) py-3 pl-4 pr-3">
             <div className="min-w-0 flex-1">
               <p className="type-body-medium-emphasized text-[#2c2935] dark:text-neutral-100">{tip.title}</p>
               <p className="pt-1 type-body-small text-[#5a5666] dark:text-neutral-400">{tip.body}</p>
@@ -596,7 +605,7 @@ export function InboxAskField({ scope, onOpen, onFilter }: { scope: Location[]; 
   }
   return (
     <>
-      <span ref={findPage} className="block h-[50px]" />
+      <span ref={findPage} className="block h-12" />
       {page &&
         createPortal(
           <>
@@ -611,7 +620,7 @@ export function InboxAskField({ scope, onOpen, onFilter }: { scope: Location[]; 
             <motion.div className="absolute inset-x-[28px] z-[12]" style={{ bottom: "var(--safe-bottom)", y: rise }}>
               <ChatComposer
                 // In the chat it's the chat's own + (Attach); on the inbox it's Filter.
-                leading={kb ? undefined : { label: "Filter", icon: <IconFilter size={24} stroke={2} />, onClick: onFilter }}
+                leading={kb ? undefined : { label: "Filter", icon: <FilterLines />, onClick: onFilter }}
                 value={text}
                 onChange={setText}
                 inputRef={input}

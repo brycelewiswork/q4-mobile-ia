@@ -11,6 +11,7 @@ export const DASH_WIDGETS = [
   { id: "status", label: "Status", blurb: "Who is on the clock right now, hour by hour, against the plan." },
   { id: "updates", label: "Updates", blurb: "Payroll, schedule and hiring news, stacked until you open it." },
   { id: "shifts", label: "Schedule", blurb: "How many people are working, late and on break right now." },
+  { id: "pace", label: "Sales", blurb: "Today's sales hour by hour against a usual day, with the busiest hour and the week so far." },
   { id: "labor", label: "Labor Percentage", blurb: "Labor as a share of sales, week by week, against your target." },
   { id: "team", label: "Team Health", blurb: "How your team is doing as a group, from call-outs, late clock-ins, shift changes, overtime and message tone." },
   { id: "ideas", label: "For You", blurb: "Changes to the schedule the Assistant suggests, and what each saves or costs." },

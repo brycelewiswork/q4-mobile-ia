@@ -17,9 +17,10 @@ import { ByLocation } from "@/components/ios/LocationHeader"
 import { useScope } from "@/store/useLocationStore"
 import { LaborPage } from "@/components/ios/LaborPage"
 import { TeamHealthPage } from "@/components/ios/TeamHealthPage"
+import { SalesPage } from "@/components/ios/SalesPage"
 
 /** The full pages the home dashboard widgets open (see FullPage). */
-export type HomePageId = "log" | "earnings" | "shiftmates" | "tasks" | "locations" | "labor" | "team"
+export type HomePageId = "log" | "earnings" | "shiftmates" | "tasks" | "locations" | "labor" | "team" | "sales"
 
 export const HOME_PAGE_TITLES: Record<HomePageId, string> = {
   locations: "All Locations",
@@ -29,6 +30,7 @@ export const HOME_PAGE_TITLES: Record<HomePageId, string> = {
   tasks: "Task Manager",
   labor: "Labor Percentage",
   team: "Team Health",
+  sales: "Sales",
 }
 
 const LOG_GROUPS = ["Today", "Yesterday", "Earlier This Week", "Last Week"] as const
@@ -228,6 +230,7 @@ export function HomePage({ id, loc }: { id: HomePageId; loc: Location }) {
   if (id === "log") return <ManagerLogPage scope={scope} />
   if (id === "labor") return <LaborPage loc={loc} />
   if (id === "team") return <TeamHealthPage loc={loc} />
+  if (id === "sales") return <SalesPage loc={loc} />
   // Earnings is one card on the Money tab, so tapping it shows that tab's content as a page.
   if (id === "earnings") return <MoneyPage loc={loc} />
   return <ShiftmatesPage scope={scope} />

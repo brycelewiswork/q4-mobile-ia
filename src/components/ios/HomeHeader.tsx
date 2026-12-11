@@ -109,10 +109,10 @@ export function HomeHeader({ header: base, persona, trailing, onOpenInbox }: { h
   const at = strong ? subtitle.indexOf(strong) : -1
   const text = (
     <>
-      <h1 className={trailing ? "pr-8 type-headline-medium text-(--ios-greeting)" : "type-headline-medium text-(--ios-greeting)"}>
+      <h1 className={trailing ? "pr-8 text-[30px] font-semibold leading-[36px] tracking-[-0.5px] text-(--ios-greeting)" : "text-[30px] font-semibold leading-[36px] tracking-[-0.5px] text-(--ios-greeting)"}>
         {title}
       </h1>
-      <p className="type-title-large text-(--ios-label-secondary)">
+      <p className="text-[21px] font-medium leading-[27px] tracking-[-0.5px] text-(--ios-label-secondary)">
         {at < 0 ? (
           subtitle
         ) : (

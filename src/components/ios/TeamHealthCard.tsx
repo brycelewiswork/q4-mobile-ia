@@ -1,4 +1,4 @@
-import { DataCard } from "@/components/ios/DataCard"
+import { DataCard, Figure } from "@/components/ios/DataCard"
 import type { Location } from "@/data/locations"
 import { BAND, BAND_HI, BAND_OUTER, BAND_LO, IN_RANGE, OUT_OF_RANGE, headline, outliers, placeOf, side, teamSignals, teamSummary, usual, type TeamSignal } from "@/data/teamHealth"
 import { SIGNAL_ICON, SIGNAL_ICON_FILLED } from "@/components/ios/teamHealthIcons"
@@ -73,7 +73,7 @@ export function TeamHealthCard({ loc, onOpen }: { loc: Location; onOpen?: () => 
       onOpen={onOpen}
       chart={<VitalsChart signals={signals} className="h-16 w-[94px]" />}
       chartSize={{ w: 94, h: 64 }}
-      headline={<span className="mt-0.5 type-headline-small text-(--db-label-vibrant-primary)">{headline(signals)}</span>}
+      headline={<span className="mt-0.5 type-headline-small text-(--db-label-vibrant-primary)"><Figure>{headline(signals)}</Figure></span>}
       stats={shown.map((s) => ({ label: s.label, value: s.format(s.value), sub: <span className={note}>{usual(s)}</span> }))}
       summary={teamSummary(loc, signals)}
     />

@@ -37,7 +37,7 @@
   --db-content-on-destructive: #ffffff;
   --db-label-primary: #000000;
   --db-label-primary-soft: #3d3b46f2;
-  --db-label-secondary: #3d3b4699;
+  --db-label-secondary: #3d3b468a; /* Figma is #3d3b4699 (60%); lightened to 54% for this sketch */
   --db-label-tertiary: #3d3b464d;
   --db-label-quaternary: #3d3b462e;
   --db-label-vibrant-primary: #1b1a20;

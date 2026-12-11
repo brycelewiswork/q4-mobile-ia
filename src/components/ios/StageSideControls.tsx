@@ -4,6 +4,7 @@ import { Switch } from "@/components/ios/list"
 import { IosGlass } from "@/components/ios/IosGlass"
 import { MAX_PROMO_CARDS, usePromoCardsStore } from "@/store/usePromoCardsStore"
 import { useGetMoreStore } from "@/store/useGetMoreStore"
+import { useHomeStyleStore } from "@/store/useHomeStyleStore"
 import { useHeaderRemixStore } from "@/store/useHeaderRemixStore"
 import { useResetStore } from "@/store/useResetStore"
 import { HEADER_REMIXES, type HeaderPersona } from "@/data/headerRemix"
@@ -33,6 +34,8 @@ export function StageSideControls() {
   const turn = useHeaderRemixStore((s) => (s.active ? s.index[s.active] : 0))
   const remix = useHeaderRemixStore((s) => s.remix)
   const reset = useResetStore((s) => s.reset)
+  const inboxTop = useHomeStyleStore((s) => s.inboxTop)
+  const toggleInboxTop = useHomeStyleStore((s) => s.toggle)
   const total = persona ? HEADER_REMIXES[persona].length + 1 : 0
   const spot = total ? (turn % total) + 1 : 0
   return (
@@ -75,6 +78,11 @@ export function StageSideControls() {
           <IconArrowBackUp size={18} stroke={2} />
         </span>
       </button>
+      <div className="mx-3 h-px bg-black/[0.06] dark:bg-white/10" />
+      <label className={`${ROW} pr-2`}>
+        <span className={LABEL}>Inbox on top</span>
+        <Switch checked={inboxTop} onChange={toggleInboxTop} label="Inbox on top" />
+      </label>
     </IosGlass>
   )
 }

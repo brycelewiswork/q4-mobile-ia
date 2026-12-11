@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { IconArrowRight, IconSparklesFilled } from "@tabler/icons-react"
+import { IconArrowRight, IconBulb } from "@tabler/icons-react"
+import { IDEA_ICON } from "@/components/ios/ideaIcons"
 import { HomeSectionTitle } from "@/components/ios/list"
 import { Squircle } from "@/components/squircle"
 import { ASSISTANT_IDEAS, ideaTargetId, type AssistantIdea } from "@/data/ideas"
@@ -18,11 +19,13 @@ import { Avatar } from "@/components/ios/Avatar"
 
 const divider = "border-t-[0.5px] border-(--db-divider-non-opaque)"
 
-function Eyebrow({ children, brand }: { children: ReactNode; brand?: boolean }) {
+function Eyebrow({ children, brand, id }: { children: ReactNode; brand?: boolean; /** The idea, to pick its icon (branded eyebrows only). */ id?: string }) {
+  const IdeaIcon = (id && IDEA_ICON[id]) || IconBulb
   return (
     // 14pt bold: a notch under the old 15pt semibold, so it reads as a label over the title, not a second title.
-    <p className={cn("flex items-center gap-1.5 type-label-large font-bold", brand ? "text-(--ios-brand)" : "text-(--db-label-secondary)")}>
-      {brand && <IconSparklesFilled size={16} aria-hidden />}
+    // Peach, not the brand purple: purple reads as a link, and these labels aren't tappable.
+    <p className={cn("flex items-center gap-1.5 type-label-large font-bold", brand ? "text-(--db-peach-700)" : "text-(--db-label-secondary)")}>
+      {brand && <IdeaIcon size={16} stroke={2.25} aria-hidden />}
       {children}
     </p>
   )
@@ -37,7 +40,7 @@ function Impact({ idea }: { idea: AssistantIdea }) {
 function Lead({ idea }: { idea: AssistantIdea }) {
   return (
     <div className="flex flex-col items-start gap-2">
-      <Eyebrow brand>{idea.eyebrow}</Eyebrow>
+      <Eyebrow brand id={idea.id}>{idea.eyebrow}</Eyebrow>
       <p className="type-headline-small text-(--db-label-vibrant-primary)">{idea.title}</p>
       <Impact idea={idea} />
     </div>
@@ -137,7 +140,7 @@ function Compare({ idea }: { idea: AssistantIdea }) {
   const max = idea.scale ?? Math.max(...bars.map((b) => b.value))
   return (
     <div className="flex flex-col items-start gap-1">
-      <Eyebrow brand>{idea.eyebrow}</Eyebrow>
+      <Eyebrow brand id={idea.id}>{idea.eyebrow}</Eyebrow>
       <p className="type-headline-small text-(--db-label-vibrant-primary)">{idea.title}</p>
       <Impact idea={idea} />
       <Squircle

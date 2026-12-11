@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { motion } from "motion/react"
-import { IconBarbell, IconBell, IconConfetti, IconSparklesFilled, IconUsers } from "@tabler/icons-react"
+import { IconBarbell, IconBell, IconConfetti, IconSpray, IconUsers } from "@tabler/icons-react"
 import { EASE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { FG, SMOOTH, TYPE } from "../ui"
@@ -102,7 +102,7 @@ const CATEGORY_ICONS: Record<CheerCategoryType, ReactNode> = {
   above_beyond: <RocketBoost />,
   great_attitude: <IconConfetti size={28} stroke={1.75} />,
   team_player: <IconUsers size={28} stroke={1.75} />,
-  neat_tidy: <IconSparklesFilled size={28} />,
+  neat_tidy: <IconSpray size={28} stroke={1.75} />,
   excellent_service: <IconBell size={28} stroke={1.75} />,
   heavy_lifter: <IconBarbell size={28} stroke={1.75} />,
 }
