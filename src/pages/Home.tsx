@@ -1,11 +1,12 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { useElasticScroll } from "@/hooks/useElasticScroll"
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react"
-import { IconCheck, IconChevronRight, IconX, IconCurrencyDollar, IconCalendarEvent, IconCalendarPlus, IconDots, IconCalendarWeekFilled, IconCoinFilled, IconChecklist, IconPigMoney, IconChevronLeft, IconSettings, IconCoin, IconCalendarClock, IconHeadset, IconStar, IconNotebook, IconReportMoney, IconUserPlus, IconPlus, IconSearch, IconUsers, IconSelector, IconUser, IconWalk, IconBookFilled, IconCashBanknoteFilled, IconUserSearch } from "@tabler/icons-react"
+import { IconCheck, IconChevronRight, IconX, IconCurrencyDollar, IconCalendarEvent, IconCalendarPlus, IconDots, IconCalendarWeekFilled, IconCoinFilled, IconChecklist, IconPigMoney, IconChevronLeft, IconSettings, IconCoin, IconCalendarClock, IconHeadset, IconStar, IconNotebook, IconReportMoney, IconUserPlus, IconPlus, IconSearch, IconUsers, IconSelector, IconUser, IconWalk, IconBookFilled, IconCashBanknoteFilled, IconUserSearch, IconAdjustments } from "@tabler/icons-react"
 import { IosFrame } from "@/components/ios/IosFrame"
 import { HalfSheet, OverlayRoot } from "@/components/ios/HalfSheet"
 import { NextShiftSheet } from "@/components/ios/NextShiftSheet"
 import { EventSheet } from "@/components/ios/EventSheet"
+import { PrototypeSheet } from "@/components/ios/PrototypeSheet"
 import { useEventSheetStore } from "@/store/useEventSheetStore"
 import { MonthCalendar } from "@/components/ios/MonthCalendar"
 import { MyShiftsView, TimeRange } from "@/components/ios/MyShiftsPage"
@@ -2001,9 +2002,13 @@ function IosHome() {
               current: extra === id,
               active: extra === id,
             })),
+      // The prototype's own switches (who is looking, light or dark, the side panel), for a phone with no stage around it.
+      { id: "prototype", label: "Prototype", icon: <IconAdjustments size={24} stroke={1.75} />, activeIcon: <IconAdjustments size={28} stroke={1.8} />, current: false, active: false },
     ],
     moreOrder,
   )
+  const [prototypeOpen, setPrototypeOpen] = useState(false)
+  const closePrototype = useCallback(() => setPrototypeOpen(false), [])
   const [customizeOpen, setCustomizeOpen] = useState(false)
   // A Messages conversation opened on a phone: a page of its own over the app.
   const [chatOpen, setChatOpen] = useState<ConvoRow | null>(null)
@@ -2022,7 +2027,8 @@ function IosHome() {
           more={{
             items: moreItems.filter((m) => !m.id.startsWith("tab:") && m.id !== "settings"),
             onSelect: (id) => {
-              if (id in EXTRA_PAGES) { setHomePage(null); setLocOpen(null); setExtra(id as ExtraId) }
+              if (id === "prototype") setPrototypeOpen(true)
+              else if (id in EXTRA_PAGES) { setHomePage(null); setLocOpen(null); setExtra(id as ExtraId) }
             },
           }}
           onProfile={() => openProfile("account")}
@@ -2246,7 +2252,8 @@ function IosHome() {
             items: moreItems,
             header: { onProfile: () => { setHomePage(null); setLocOpen(null); setExtra("profile"); setMinimized(false); lastTop.current = 0 }, onSettings: () => { setHomePage(null); setLocOpen(null); setExtra("settings"); setMinimized(false); lastTop.current = 0 } },
             onSelect: (id) => {
-              if (id === "tab:time" && userType === "employee") openClock()
+              if (id === "prototype") setPrototypeOpen(true)
+              else if (id === "tab:time" && userType === "employee") openClock()
               else if (id.startsWith("tab:")) {
                 setExtra(null)
                 setTab(id.slice(4) as TabId)
@@ -2266,6 +2273,7 @@ function IosHome() {
         />
       )}
       {nextShift && <NextShiftSheet shift={nextShift} onClosed={closeNextShift} />}
+      {prototypeOpen && <PrototypeSheet onClosed={closePrototype} />}
       {openedEvent && <EventSheet key={`${openedEvent.loc.id}:${openedEvent.title}`} event={openedEvent} onClosed={closeEventSheet} />}
       {halfOpen && (
         <HalfSheet

@@ -60,6 +60,8 @@ function bubblePath(w: number, h: number) {
 }
 
 const WIDTH = 300
+/** Room around the bubble for its shadow (0 10 30: a 15 blur, so 3σ = 45, plus the 10 down). */
+const SHADOW_PAD = 60
 
 // Opening is slow on purpose: the tip is the last beat of the first-load intro, so it settles in rather than pops.
 const IN = { duration: DURATION.slower, ease: EASE.apple }
@@ -147,8 +149,17 @@ export function TipPopover({
         >
           {d && (
             <>
-              {/* Figma's 0 10 30 shadow at 20% black, masked to outside the shape so it never tints the glass. */}
-              <motion.svg {...FADE} aria-hidden className="pointer-events-none absolute left-0 top-0 overflow-visible" width={WIDTH} height={height + ARROW}>
+              {/* Figma's 0 10 30 shadow at 20% black, masked to outside the shape so it never tints the glass. The SVG is
+                  padded by SHADOW_PAD on every side so the blur fits inside it: WebKit clips an SVG's drawing to its own
+                  box even with overflow visible, which drew the shadow as a hard-edged gray rectangle on iPhone. */}
+              <motion.svg
+                {...FADE}
+                aria-hidden
+                className="pointer-events-none absolute"
+                style={{ left: -SHADOW_PAD, top: -SHADOW_PAD }}
+                width={WIDTH + SHADOW_PAD * 2}
+                height={height + ARROW + SHADOW_PAD * 2}
+              >
                 <defs>
                   <filter id={`${id}-blur`} x="-60" y="-60" width={WIDTH + 120} height={height + ARROW + 140} filterUnits="userSpaceOnUse">
                     <feGaussianBlur stdDeviation="15" />
@@ -158,8 +169,10 @@ export function TipPopover({
                     <path d={d} fill="#000" />
                   </mask>
                 </defs>
-                <g mask={`url(#${id}-out)`}>
-                  <path d={d} transform="translate(0 10)" fill="#000" fillOpacity={0.2} filter={`url(#${id}-blur)`} />
+                <g transform={`translate(${SHADOW_PAD} ${SHADOW_PAD})`}>
+                  <g mask={`url(#${id}-out)`}>
+                    <path d={d} transform="translate(0 10)" fill="#000" fillOpacity={0.2} filter={`url(#${id}-blur)`} />
+                  </g>
                 </g>
               </motion.svg>
               <motion.div
