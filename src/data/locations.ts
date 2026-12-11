@@ -8,7 +8,7 @@ import { DEMO_TODAY } from "@/lib/dates"
 export type SegmentId = "people" | "sales" | "traffic"
 export type RequestScope = "team" | "mine" | "business"
 /** Something on the calendar at a location: `day` is a weekday ("Mon"…"Sun") in the coming week; hours are decimal. */
-export type LocationEvent = { title: string; day: string; start: number; end: number }
+export type LocationEvent = { title: string; day: string; start: number; end: number; /** A line or two more, for the event sheet. */ note?: string }
 export type RequestItem = {
   id: string
   scope: RequestScope
@@ -48,26 +48,27 @@ export type ShiftKind = "worked" | "today" | "open"
 export type Availability = { kind: "all-day" } | { kind: "available" } | { kind: "blocked"; range: string }
 
 /** A shift on today's schedule. Hours are decimal (11.5 = 11:30a). Breaks are as planned; only started ones show. */
-export type ScheduledShift = { who: string; role: string; start: number; end: number; breaks: { start: number; end: number }[] }
+export type ScheduledShift = {
+  who: string
+  role: string
+  start: number
+  end: number
+  breaks: { start: number; end: number }[]
+  /** Hasn't clocked in: late from the shift's start until it ends. One or none per location, so they differ. */
+  late?: boolean
+}
 
-/** The day's 11 shifts, from the first opener to the last closer. */
-const SLOTS: Omit<ScheduledShift, "who" | "role">[] = [
-  { start: 6, end: 14, breaks: [{ start: 10, end: 10.5 }] }, // opens
-  { start: 7, end: 15, breaks: [{ start: 11, end: 11.5 }] },
-  { start: 10, end: 18, breaks: [{ start: 12, end: 12 + 10 / 60 }] },
-  { start: 11, end: 19, breaks: [{ start: 14, end: 14.5 }] },
-  { start: 11.5, end: 19.5, breaks: [{ start: 14.5, end: 15 }] },
-  { start: 12, end: 20, breaks: [{ start: 15, end: 15.5 }] },
-  { start: 14, end: 22, breaks: [{ start: 17.5, end: 18 }] },
-  { start: 15, end: 23, breaks: [{ start: 18.5, end: 19 }] },
-  { start: 16, end: 22, breaks: [{ start: 19, end: 19.25 }] },
-  { start: 16.5, end: 22.5, breaks: [{ start: 19.5, end: 20 }] },
-  { start: 17, end: 22, breaks: [{ start: 19.5, end: 19.75 }] }, // closes
-]
-/** Puts a location's people, in order, into the day's slots. */
-const scheduleOf = (people: [who: string, role: string][]): ScheduledShift[] => SLOTS.map((slot, i) => ({ who: people[i][0], role: people[i][1], ...slot }))
+/** One shift: who, role, start and end, and its break (a 30-minute meal unless given). */
+const shift = (who: string, role: string, start: number, end: number, brk?: [number, number], late?: boolean): ScheduledShift => ({
+  who,
+  role,
+  start,
+  end,
+  breaks: brk ? [{ start: brk[0], end: brk[1] }] : [],
+  ...(late ? { late } : {}),
+})
 
-/** Home's heading over the gradient: a title, and a line under it with one part set in the primary color. */
+/** Home's heading over the gradient: a title, and a line under it. Its `strong` part only stands out (primary color, underlined) when it's a link (`inbox`). */
 export type HomeHeader = { title: string; subtitle: string; /** The part of the subtitle in the primary color. */ strong?: string; /** The strong part is a link that opens the Inbox. */ inbox?: boolean }
 
 /** The heading on the all-locations Home (Multi-location). */
@@ -90,7 +91,7 @@ export type Location = {
   company: string
   /** Opening hours, decimal (6.5 = 6:30a). The Shifts timeline hatches the time outside them. */
   storeHours: { open: number; close: number }
-  /** Today's schedule for the Schedule timeline and Home's Shifts card: the same 11 time slots everywhere, staffed by this location's people. */
+  /** Today's schedule for the Schedule timeline and Home's Shifts card: this location's own shifts, hours and people. */
   schedule: ScheduledShift[]
   /** Home's heading, by who is looking. */
   header: { manager: HomeHeader; employee: HomeHeader }
@@ -121,6 +122,9 @@ export type Location = {
   events: LocationEvent[]
 
   // Manager dashboard
+  /** The location page's line under its name: the assistant's one-line read on how this location is doing today,
+   *  like Home's subtitles. Plain text (nothing in it is a link). A location without a POS never mentions sales or labor %. */
+  summary: string
   /** No POS connected, so no sales: its summary leads with who's here instead (the sales fields are ignored). */
   noPos?: boolean
   sales: number
@@ -236,20 +240,22 @@ export const LOCATIONS: Location[] = [
     company: "Crunch Fitness",
     name: "Crunch Fitness - Montgomery",
     address: "1420 Montgomery St, San Francisco, CA",
+    summary: "Sales are a little behind a usual week, but labor is well under target. Maya hasn’t clocked in for her 11:30.",
     storeHours: { open: 5, close: 23 },
-    schedule: scheduleOf([
-      ["Kelli Moore", "Front desk"],
-      ["Rosie Atkins", "Trainer"],
-      ["Jason Reyes", "Floor lead"],
-      ["Devon Park", "Maintenance"],
-      ["Maya Torres", "Trainer"],
-      ["Imani Brooks", "Front desk"],
-      ["Owen Bell", "Floor lead"],
-      ["Hana Price", "Trainer"],
-      ["Sam Okafor", "Front desk"],
-      ["Theo Ruiz", "Maintenance"],
-      ["Lena Walsh", "Front desk"],
-    ]),
+    schedule: [
+      // A big gym, open 5a to 11p: openers at the desk, trainers through the day, a heavy evening crew. Maya hasn't clocked in.
+      shift("Kelli Moore", "Front desk", 5, 13, [9, 9.5]),
+      shift("Devon Park", "Maintenance", 6, 14, [10, 10.5]),
+      shift("Rosie Atkins", "Trainer", 6, 12, [9, 9.25]),
+      shift("Jason Reyes", "Floor lead", 9, 17, [13, 13.5]),
+      shift("Lena Walsh", "Trainer", 10, 15, [12.5, 12.75]),
+      shift("Maya Torres", "Trainer", 11.5, 19.5, [15, 15.5], true),
+      shift("Imani Brooks", "Front desk", 13, 21, [17, 17.5]),
+      shift("Owen Bell", "Floor lead", 14, 22, [18, 18.5]),
+      shift("Theo Ruiz", "Maintenance", 15, 23, [19, 19.5]),
+      shift("Hana Price", "Trainer", 16, 21, [18.5, 18.75]),
+      shift("Sam Okafor", "Front desk", 17, 23, [20, 20.5]),
+    ],
     header: {
       manager: { title: "Smooth sailing this Wednesday", subtitle: "Your labor is trending close to target. 3 tasks and you’re clear.", strong: "3 tasks" },
       employee: { title: "Good morning, Bryce", subtitle: "You’re on the clock with a break and lunch left. Off at 2pm.", strong: "Off at 2pm" },
@@ -311,8 +317,8 @@ export const LOCATIONS: Location[] = [
       { day: "Fri", time: "2p – 8p", role: "Floor lead" },
     ],
     events: [
-      { title: "Member appreciation day", day: "Fri", start: 17, end: 20 },
-      { title: "Equipment service visit", day: "Sat", start: 9, end: 11 },
+      { title: "Member appreciation day", day: "Fri", start: 17, end: 20, note: "Free guest passes, a smoothie bar by the front desk, and a raffle at 7. Expect the floor to be busier than a usual Friday." },
+      { title: "Equipment service visit", day: "Sat", start: 9, end: 11, note: "The technician is servicing the treadmills and the cable machines. Those will be roped off while they work." },
     ],
     team: [
       { name: "Jason Reyes", role: "Floor lead", status: "scheduled", detail: "Starts 9:00a", seen: "2d", phone: true },
@@ -405,20 +411,19 @@ export const LOCATIONS: Location[] = [
     company: "Crunch Fitness",
     name: "Crunch Fitness - Harbor Point",
     address: "2 Harbor Point Rd, Stamford, CT",
+    summary: "A quiet week with labor well under target. The front desk is one person deep until the evening crew.",
     storeHours: { open: 5, close: 22 },
-    schedule: scheduleOf([
-      ["Sam Wu", "Front desk"],
-      ["Jordan Pierce", "Trainer"],
-      ["Alex Rivera", "General manager"],
-      ["Nia Cole", "Floor lead"],
-      ["Dario Kent", "Trainer"],
-      ["Mina Sato", "Front desk"],
-      ["Theo Grant", "Maintenance"],
-      ["Eli Moss", "Floor lead"],
-      ["Ana Silva", "Front desk"],
-      ["Ben Ortiz", "Trainer"],
-      ["Zoe Walker", "Front desk"],
-    ]),
+    schedule: [
+      // A smaller gym with a thin midday: one person at the desk at a time, a trainer or two. Sam hasn't clocked in.
+      shift("Mina Sato", "Front desk", 6, 12, [9, 9.25]),
+      shift("Theo Grant", "Maintenance", 7, 15, [11, 11.5]),
+      shift("Alex Rivera", "General manager", 8, 16.5, [12, 12.5]),
+      shift("Jordan Pierce", "Trainer", 11, 17, [14, 14.25]),
+      shift("Sam Wu", "Front desk", 12, 20, [16, 16.5], true),
+      shift("Nia Cole", "Floor lead", 14, 22, [18, 18.5]),
+      shift("Ana Silva", "Front desk", 16, 22, [19, 19.25]),
+      shift("Ben Ortiz", "Trainer", 17, 21),
+    ],
     header: {
       manager: { title: "A light Wednesday", subtitle: "Labor is running under target. 3 timesheets need your review.", strong: "3 timesheets need your review", inbox: true },
       employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at Harbor Point today. Your next shift is Saturday at 8am.", strong: "Saturday at 8am" },
@@ -484,9 +489,9 @@ export const LOCATIONS: Location[] = [
       { day: "Thu", time: "10a – 6p", role: "General manager" },
     ],
     events: [
-      { title: "New member orientation", day: "Mon", start: 18, end: 19 },
-      { title: "Staff meeting", day: "Wed", start: 9, end: 10 },
-      { title: "Spin class launch", day: "Sat", start: 8, end: 9.5 },
+      { title: "New member orientation", day: "Mon", start: 18, end: 19, note: "Six new members signed up. Meet them at the front desk for a walk-through of the floor and the class schedule." },
+      { title: "Staff meeting", day: "Wed", start: 9, end: 10, note: "In the studio. Covers the holiday schedule and the new spin program. Paid time, so clock in." },
+      { title: "Spin class launch", day: "Sat", start: 8, end: 9.5, note: "The first class on the new bikes. It’s full, with a waitlist, so plan for an early rush at check-in." },
     ],
     team: [
       { name: "Alex Rivera", role: "General manager", status: "on", detail: "Since 8:00a", seen: "5h", phone: true },
@@ -578,20 +583,20 @@ export const LOCATIONS: Location[] = [
     company: "Downtown Bakery",
     name: "Downtown Bakery - East 44th St.",
     address: "215 E 44th St, New York, NY",
+    summary: "Labor is over target this week, mostly from the afternoons. Everyone on today has clocked in.",
     storeHours: { open: 6, close: 21 },
-    schedule: scheduleOf([
-      ["Priya Nair", "Baker"],
-      ["Luis Ortega", "Barista"],
-      ["Dana Kim", "Shift lead"],
-      ["Marcus Tran", "Counter"],
-      ["Jess Lin", "Barista"],
-      ["Carlos Mendez", "Baker"],
-      ["Tom Reyes", "Shift lead"],
-      ["Leo Chen", "Counter"],
-      ["Mina Ortiz", "Barista"],
-      ["Jonah Pike", "Counter"],
-      ["Ava Brooks", "Barista"],
-    ]),
+    schedule: [
+      // A bakery that starts before dawn: bakers at 4, the counter fills for the morning rush, a short close. Everyone's in.
+      shift("Priya Nair", "Baker", 4, 12, [8, 8.5]),
+      shift("Carlos Mendez", "Baker", 5, 13, [9, 9.5]),
+      shift("Luis Ortega", "Barista", 6, 14, [10, 10.5]),
+      shift("Dana Kim", "Shift lead", 6, 14.5, [11, 11.5]),
+      shift("Jess Lin", "Barista", 7, 15, [11.5, 12]),
+      shift("Marcus Tran", "Counter", 10, 18, [14, 14.5]),
+      shift("Tom Reyes", "Shift lead", 12, 19.5, [15.5, 16]),
+      shift("Mina Ortiz", "Barista", 13, 19.5, [16, 16.25]),
+      shift("Leo Chen", "Counter", 14, 19.5, [17, 17.25]),
+    ],
     header: {
       manager: { title: "A busy Wednesday at the counter", subtitle: "Labor is running a little over target. 2 things need your review.", strong: "2 things need your review", inbox: true },
       employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at East 44th St. today. Your next shift is Tuesday at 12pm.", strong: "Tuesday at 12pm" },
@@ -653,7 +658,7 @@ export const LOCATIONS: Location[] = [
       { day: "Tue", time: "7a – 3p", role: "Opening manager" },
       { day: "Thu", time: "7a – 3p", role: "Opening manager" },
     ],
-    events: [{ title: "Fire inspection", day: "Wed", start: 10, end: 11 }],
+    events: [{ title: "Fire inspection", day: "Wed", start: 10, end: 11, note: "The fire marshal checks exits, extinguishers and the kitchen hood. Keep the back hallway clear." }],
     team: [
       { name: "Priya Nair", role: "Baker", status: "on", detail: "Since 5:00a", seen: "1w", phone: true },
       { name: "Marcus Tran", role: "Counter", status: "on", detail: "Since 6:30a", seen: "4h", phone: true },
@@ -740,22 +745,23 @@ export const LOCATIONS: Location[] = [
     company: "Downtown Bakery",
     name: "Downtown Bakery - Elm Street",
     address: "48 Elm St, New York, NY",
+    summary: "Ten people on today, the most afternoon hours of your bakeries. Nora hasn’t clocked in for her 11am.",
     storeHours: { open: 6.5, close: 22 },
-    schedule: scheduleOf([
-      ["Marcus Tran", "Counter"],
-      ["Priya Nair", "Baker"],
-      ["Luis Ortega", "Barista"],
-      ["Dana Kim", "Shift lead"],
-      ["Rosa Diaz", "Baker"],
-      ["Kai Moreno", "Counter"],
-      ["Ivy Chen", "Barista"],
-      ["Omar Haddad", "Shift lead"],
-      ["Nora Fitz", "Counter"],
-      ["Felix Grant", "Barista"],
-      ["June Park", "Counter"],
-    ]),
+    schedule: [
+      // The same menu as East 44th but more people on, mostly 1 to 5pm (the For You comparison). Nora hasn't clocked in.
+      shift("Rosa Diaz", "Baker", 4.5, 12.5, [8.5, 9]),
+      shift("Tess Romero", "Baker", 5, 13, [9.5, 10]),
+      shift("Ivy Chen", "Barista", 6, 14, [10, 10.5]),
+      shift("Omar Haddad", "Shift lead", 6, 14.5, [10.5, 11]),
+      shift("Kai Moreno", "Counter", 7, 15, [11, 11.5]),
+      shift("Grace Liu", "Barista", 9, 17, [13, 13.5]),
+      shift("Nora Fitz", "Counter", 11, 19, [15, 15.5], true),
+      shift("Felix Grant", "Barista", 12, 20, [16, 16.5]),
+      shift("June Park", "Counter", 13, 20, [16.5, 17]),
+      shift("Hugo Bauer", "Shift lead", 13, 20, [17, 17.5]),
+    ],
     header: {
-      manager: { title: "A steady Wednesday on Elm", subtitle: "Labor is running a little over target. 3 tasks and you’re clear.", strong: "3 tasks" },
+      manager: { title: "A steady Wednesday on Elm", subtitle: "Ten people on the schedule today. 3 tasks and you’re clear.", strong: "3 tasks" },
       employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at Elm Street today. Your next shift is Thursday at 7am.", strong: "Thursday at 7am" },
     },
     unread: 2,
@@ -815,7 +821,7 @@ export const LOCATIONS: Location[] = [
       { day: "Tue", time: "7a – 3p", role: "Opening manager" },
       { day: "Thu", time: "7a – 3p", role: "Opening manager" },
     ],
-    events: [{ title: "Fire inspection", day: "Wed", start: 10, end: 11 }],
+    events: [{ title: "Fire inspection", day: "Wed", start: 10, end: 11, note: "The fire marshal checks exits, extinguishers and the kitchen hood. Keep the back hallway clear." }],
     team: [
       { name: "Priya Nair", role: "Baker", status: "on", detail: "Since 5:00a", seen: "1w", phone: true },
       { name: "Marcus Tran", role: "Counter", status: "on", detail: "Since 6:30a", seen: "4h", phone: true },

@@ -16,17 +16,19 @@ import { PromoCards } from "@/components/ios/PromoCards"
  */
 
 /**
- * The gradient behind the top of the page, 268pt tall from the screen's top edge. Figma: #dba8fc to #1160ff at 36%,
+ * The gradient behind the top of the page. Figma draws it 268pt tall from the screen's top edge; Home's runs to 400pt so
+ * the tail of the fade sits behind the Quick Actions row (290–346pt) and gives its glass something to blur. The location
+ * pages keep 268. Figma: #dba8fc to #1160ff at 36%,
  * fading out downwards (a white-to-black luminance mask). Here the two colors drift as a mesh. Position it in a
  * scroller that has no positioned ancestor between, so it scrolls with the page.
  */
-export function HomeGradient({ gray = false }: { /** Fully desaturated, for the location page. */ gray?: boolean }) {
+export function HomeGradient({ gray = false, height }: { /** Fully desaturated and Figma's 268pt tall, for the location page. */ gray?: boolean; /** Overrides the height, for a home whose header runs taller (the OAM home's week bars), so the wash still reaches behind Quick Actions. */ height?: number }) {
   const reduced = useReducedMotion()
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 h-[268px] opacity-[0.36]"
-      style={{ filter: gray ? "grayscale(1)" : undefined, maskImage: "linear-gradient(to bottom, #000, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000, transparent)" }}
+      className={`pointer-events-none absolute inset-x-0 top-0 opacity-[0.36] ${gray ? "h-[268px]" : "h-[400px]"}`}
+      style={{ height, filter: gray ? "grayscale(1)" : undefined, maskImage: "linear-gradient(to bottom, #000, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000, transparent)" }}
     >
       <MeshGradient style={{ width: "100%", height: "100%" }} colors={["#dba8fc", "#1160ff", "#dba8fc", "#1160ff"]} distortion={0.8} swirl={0.2} speed={reduced ? 0 : 0.25} />
     </div>
@@ -85,7 +87,7 @@ function RevealLines({ children }: { children: ReactNode }) {
   )
 }
 
-export function HomeHeader({ header: base, persona, trailing, onOpenInbox }: { header: Header; /** Who it's written for: lets the Remix control beside the phone step through that persona's other headings. */ persona?: HeaderPersona; /** A small control at the top right, level with the title (e.g. Edit). */ trailing?: ReactNode; /** Where a header's Inbox link goes. */ onOpenInbox?: () => void }) {
+export function HomeHeader({ header: base, persona, trailing, onOpenInbox, below }: { /** Shown right under the subtitle, part of the heading (the OAM home's week bars). */ below?: ReactNode; header: Header; /** Who it's written for: lets the Remix control beside the phone step through that persona's other headings. */ persona?: HeaderPersona; /** A small control at the top right, level with the title (e.g. Edit). */ trailing?: ReactNode; /** Where a header's Inbox link goes. */ onOpenInbox?: () => void }) {
   const wire = useStructure()
   const turn = useHeaderRemixStore((s) => (persona ? s.index[persona] : 0))
   const setActive = useHeaderRemixStore((s) => s.setActive)
@@ -128,7 +130,8 @@ export function HomeHeader({ header: base, persona, trailing, onOpenInbox }: { h
                 {strong}
               </button>
             ) : (
-              <span className="text-(--db-label-vibrant-primary)">{strong}</span>
+              // Not a link, so not set apart: primary color in a subtitle means "tap this".
+              strong
             )}
             {subtitle.slice(at + strong!.length)}
           </>
@@ -138,8 +141,8 @@ export function HomeHeader({ header: base, persona, trailing, onOpenInbox }: { h
   )
   return (
     <div className="relative flex flex-col py-4 [word-break:break-word]">
-      {/* Optional dismissible cards above the title (Figma 402:38170), added and removed from beside the phone. */}
-      <PromoCards />
+      {/* Cards above the title (Figma 402:38170), added and removed from beside the phone; each persona has its own (an employee's first is Sign your W-4). */}
+      <PromoCards persona={persona} />
       <div className="relative flex flex-col pr-6">
         {trailing && <div className="absolute top-0 -right-2">{trailing}</div>}
         {persona ? (
@@ -159,6 +162,7 @@ export function HomeHeader({ header: base, persona, trailing, onOpenInbox }: { h
           text
         )}
       </div>
+      {below && <div className="pt-3">{below}</div>}
     </div>
   )
 }

@@ -78,6 +78,10 @@ const decideOptions = (r: RequestItem, extra: ChatOption): ChatOption[] => [
 function noteConvo(n: Extract<InboxTarget, { kind: "note" }>["note"], location: string): Omit<InboxConvo, "title" | "subtitle"> {
   // A Home update with no richer Inbox note: the conversation opens on what the update said.
   if (n.id.includes("-update-")) return { intro: [`${n.title}.`, `${n.text}.`], cards: [], options: [] }
+  // A real notification: just what it says, and its plain replies. No Assistant narration.
+  if (n.notification) return { intro: [n.initials ? `${n.name} ${n.text}` : n.text], cards: [], options: (n.replies ?? []).map((r) => ({ ...r, effect: "done" as const })) }
+  // One of the Assistant's newer items: its longer line.
+  if (n.detail) return { intro: [n.detail], cards: [], options: [] }
   switch (n.title) {
     case "Schedule draft":
       return {

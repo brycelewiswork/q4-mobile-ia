@@ -156,7 +156,8 @@ const BRAND: Record<Tone, string> = { light: "#8f55e5", dark: "#a473f6" }
 
 export function IosGlass({
   size = "small",
-  radius = 999,
+  radius: uniform = 999,
+  corners,
   accent,
   lift = "float",
   className,
@@ -171,6 +172,11 @@ export function IosGlass({
    */
   lift?: "float" | "rest"
   radius?: number
+  /**
+   * Different top and bottom corners (a bottom sheet: 34 top, 58 bottom, following the screen's corners). The rim and
+   * clip follow both; corner smoothing drops to a plain rounded rect, which is what the sheet's own surface uses.
+   */
+  corners?: { top: number; bottom: number }
   /** Figma's prominent variant: white backing, then this tint (linear burn). Small only, as in Figma. #8f55e5 follows the theme. */
   accent?: string
   className?: string
@@ -181,6 +187,9 @@ export function IosGlass({
   const tone: Tone = resolvedTheme === "dark" ? "dark" : "light"
   const [measure, bounds] = useMeasure({ offsetSize: true })
   const half = Math.min(bounds.width, bounds.height) / 2
+  // The refraction field takes one radius: with per-corner radii it uses the smaller, so the bend never runs past an edge.
+  const radius = corners ? Math.min(corners.top, corners.bottom) : uniform
+  const rounding = corners ? `${corners.top}px ${corners.top}px ${corners.bottom}px ${corners.bottom}px` : radius
   const glass = useLiquidGlass({
     radius,
     fills: NO_FILLS,
@@ -196,7 +205,7 @@ export function IosGlass({
     specularGlow: 0,
     edgeWidth: 1.5,
     // Medium, large and clear frames have 0.6 corner smoothing; small is a pill.
-    cornerSmoothing: size === "small" ? 0 : 0.6,
+    cornerSmoothing: size === "small" || corners ? 0 : 0.6,
   })
 
   const tint = accent && size === "small" ? (accent.toLowerCase() === BRAND.light ? BRAND[tone] : accent) : undefined
@@ -211,7 +220,7 @@ export function IosGlass({
 
   const layer = "pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
   return (
-    <div ref={measure} data-glass={size} className={cn("relative isolate", className)} style={{ borderRadius: radius, ...style }}>
+    <div ref={measure} data-glass={size} className={cn("relative isolate", className)} style={{ borderRadius: rounding, ...style }}>
       {(lift === "rest" ? [OUTER.small[0], ...OUTER[size].slice(1)] : OUTER[size]).map((cls, i) => (
         <span key={`o${i}`} aria-hidden className={cn(layer, cls)} />
       ))}
@@ -219,7 +228,7 @@ export function IosGlass({
         ref={glass.ref}
         aria-hidden
         className={layer}
-        style={{ ...glass.style, borderRadius: radius, backdropFilter: `${glass.style.backdropFilter} url(#${fillId})` }}
+        style={{ ...glass.style, borderRadius: rounding, backdropFilter: `${glass.style.backdropFilter} url(#${fillId})` }}
       >
         <svg aria-hidden width="0" height="0" className="absolute">
           <filter id={fillId} colorInterpolationFilters="sRGB">

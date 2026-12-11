@@ -61,7 +61,8 @@ function bubblePath(w: number, h: number) {
 
 const WIDTH = 300
 
-const IN = { duration: DURATION.fast, ease: EASE.apple }
+// Opening is slow on purpose: the tip is the last beat of the first-load intro, so it settles in rather than pops.
+const IN = { duration: DURATION.slower, ease: EASE.apple }
 // Closing fades out over a beat you can see: a gentle ease-out, not the front-loaded apple curve, which read as a pop.
 const OUT = { duration: DURATION.normal, ease: EASE.easeOut }
 const FADE = { initial: { opacity: 0 }, animate: { opacity: 1, transition: IN }, exit: { opacity: 0, transition: OUT } }

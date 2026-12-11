@@ -191,8 +191,9 @@ export function AssistantIdeas({ ideas: list = ASSISTANT_IDEAS, location, onOpen
     <motion.section
       data-anno="ideas"
       initial={false}
-      animate={n ? { height: "auto", opacity: 1, paddingBottom: 16 } : { height: 0, opacity: 0, paddingBottom: 0 }}
-      transition={{ height: SPRING, paddingBottom: SPRING, opacity: FADE }}
+      // paddingTop doubles the page's 16px gap above For You, so it reads as a new part of the page.
+      animate={n ? { height: "auto", opacity: 1, paddingTop: 16, paddingBottom: 16 } : { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0 }}
+      transition={{ height: SPRING, paddingTop: SPRING, paddingBottom: SPRING, opacity: FADE }}
       inert={!n}
       className="overflow-hidden"
     >

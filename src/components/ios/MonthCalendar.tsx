@@ -60,7 +60,8 @@ export function MonthCalendar({
                   d < 1 || d > daysIn
                     ? "invisible"
                     : shift && !past
-                      ? "bg-(--db-peach-500)"
+                      // White on peach-500, as iOS does on its 500s; Increase Contrast darkens it to 700 (5.6:1).
+                      ? "bg-(--db-peach-500) contrast-more:bg-(--db-peach-700)"
                       : shift
                         ? "bg-(--db-fill-tertiary) @min-[220px]:bg-(--ios-peach-soft)"
                         : "bg-(--db-fill-tertiary)",
@@ -71,7 +72,9 @@ export function MonthCalendar({
                   className={cn(
                     // Out of the flow: a hidden number must not stretch the card's 16pt dots into ovals.
                     "absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200 @min-[220px]:opacity-100",
-                    shift || d === today ? "type-body-medium-emphasized text-(--db-label-vibrant-primary)" : "type-body-medium",
+                    shift || d === today ? "type-body-medium-emphasized" : "type-body-medium",
+                    // White on the solid peach of a coming shift; worked shifts (pale peach) and today keep the dark label.
+                    shift && !past ? "text-white" : (shift || d === today) && "text-(--db-label-vibrant-primary)",
                     !shift && (past ? "text-(--db-label-tertiary)" : "text-(--db-label-secondary)"),
                   )}
                 >

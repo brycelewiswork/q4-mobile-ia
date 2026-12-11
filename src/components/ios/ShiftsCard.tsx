@@ -1,5 +1,6 @@
+import { cn } from "@/lib/utils"
 import { IconMessageCircleFilled } from "@tabler/icons-react"
-import { DataCard } from "@/components/ios/DataCard"
+import { DataCard, Figure } from "@/components/ios/DataCard"
 import type { Location, ScheduledShift } from "@/data/locations"
 import { useNowHours } from "@/lib/useNowHours"
 import { rightNow } from "@/data/rightNow"
@@ -101,16 +102,17 @@ function Faces({ people }: { people: ScheduledShift[] }) {
  * Beside the Late count (and on the late card in the Inbox stack): message whoever is late, the quickest fix. Red like the count; it opens a conversation with
  * them. A 28pt circle in a 44pt hit area.
  */
-export function MessageLate({ person, onMessage }: { person: ScheduledShift; onMessage: (p: ScheduledShift) => void }) {
+export function MessageLate({ person, onMessage, label }: { person: ScheduledShift; onMessage: (p: ScheduledShift) => void; /** Spell it out beside the icon ("Message"), as a pill, where there's room. */ label?: boolean }) {
   return (
     <button
       type="button"
       onClick={() => onMessage(person)}
       aria-label={`Message ${person.who}`}
-      className="group -m-2 flex size-11 items-center justify-center"
+      className={label ? "group -my-2 flex h-11 items-center" : "group -m-2 flex size-11 items-center justify-center"}
     >
-      <span className="flex size-7 items-center justify-center rounded-full bg-(--ios-bad-soft) text-(--db-destructive) transition-transform duration-150 ease-out group-active:scale-90">
+      <span className={cn("flex h-7 items-center justify-center rounded-full bg-(--ios-bad-soft) text-(--db-destructive) transition-transform duration-150 ease-out group-active:scale-95", label ? "gap-1 pl-2 pr-3" : "w-7")}>
         <IconMessageCircleFilled size={16} aria-hidden />
+        {label && <span className="text-control-sm font-semibold">Message</span>}
       </span>
     </button>
   )
@@ -120,11 +122,11 @@ export function MessageLate({ person, onMessage }: { person: ScheduledShift; onM
  * Home's Schedule card: who is working, late and on break right now at this location, from today's schedule. Tapping it
  * opens the day's timeline, which the mini timeline at its top right shrinks down.
  */
-export function ShiftsCard({ loc, onOpen, onMessage, noStats }: { loc: Location; onOpen?: () => void; /** Leave out the Working / On break / Late row, when the page's header already shows who's here. */ noStats?: boolean; /** Opens a conversation with someone who's late. Without it, no message button. */ onMessage?: (p: ScheduledShift) => void }) {
+export function ShiftsCard({ loc, onOpen, onOpenLate, noStats }: { loc: Location; onOpen?: () => void; /** Leave out the Working headline and the On break / Late row, when the page's header already shows who's here. */ noStats?: boolean; /** Tapping Late opens its Inbox item (message them or find cover). Without it, Late is just a figure. */ onOpenLate?: () => void }) {
   const now = useNowHours()
   const { working, late, onBreak } = rightNow(loc.schedule, now)
+  // Working is the card's headline, like Sales' total and Labor's share; the row under it is the two exceptions.
   const stats = [
-    { people: working, label: "Working" },
     { people: onBreak, label: "On break" },
     // Last, on the right, and red while anyone is late: the one number here that asks you to act.
     { people: late, label: "Late", alert: late.length > 0 },
@@ -136,7 +138,8 @@ export function ShiftsCard({ loc, onOpen, onMessage, noStats }: { loc: Location;
       onOpen={onOpen}
       chart={<MiniTimeline shifts={loc.schedule} now={now} />}
       chartSize={{ w: 101, h: MINI_H }}
-      stats={noStats ? [] : stats.map((s) => ({ label: s.label, value: s.people.length, sub: <Faces people={s.people} />, alert: s.alert, action: s.alert && onMessage ? <MessageLate person={late[0]} onMessage={onMessage} /> : undefined }))}
+      headline={noStats ? undefined : <span className="mt-0.5 type-headline-small tabular-nums text-(--db-label-vibrant-primary)"><Figure>{`${working.length} working`}</Figure></span>}
+      stats={noStats ? [] : stats.map((s) => ({ label: s.label, value: s.people.length, aside: s.people.length ? <Faces people={s.people} /> : undefined, alert: s.alert, onTap: s.alert && onOpenLate ? onOpenLate : undefined }))}
       summary={summary(loc.schedule, now)}
     />
   )

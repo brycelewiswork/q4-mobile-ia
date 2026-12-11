@@ -1,6 +1,6 @@
-import type { ReactNode } from "react"
-import { motion, useTransform, type MotionValue } from "motion/react"
-import { IconX } from "@tabler/icons-react"
+import { useState, type ReactNode } from "react"
+import { AnimatePresence, motion, useTransform, type MotionValue } from "motion/react"
+import { IconCheck, IconX } from "@tabler/icons-react"
 import { ExpandSurface, type Box, type Rect } from "@/components/ExpandSurface"
 import { clock } from "@/components/ios/formKit"
 import { HomeGradient } from "@/components/ios/HomeHeader"
@@ -9,7 +9,9 @@ import { MonthCalendar } from "@/components/ios/MonthCalendar"
 import { Squircle } from "@/components/squircle"
 import { IosGlass } from "@/components/ios/IosGlass"
 import { myMonthShifts, shortLocationName, type Location, type MyShift } from "@/data/locations"
+import { openShiftsAt, type OpenShift } from "@/data/openShifts"
 import { DEMO_TODAY, MONTHS } from "@/lib/dates"
+import { DURATION, EASE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -29,6 +31,8 @@ export function MyShiftsView({ scope, from, clone, matches, onClosed }: { scope:
   const done = shifts.filter((s) => s.date < today)
   const locs = [...new Map(shifts.map((s) => [s.loc.id, s.loc])).values()]
   const multi = locs.length > 1
+  // Open shifts only where you work, so a one-location person sees their own location's.
+  const open = scope.length === 1 ? openShiftsAt(scope[0].id) : []
   return (
     <ExpandSurface
       from={from}
@@ -70,6 +74,7 @@ export function MyShiftsView({ scope, from, clone, matches, onClosed }: { scope:
               </Card>
             </div>
             <div data-stagger-children className="flex flex-col gap-4">
+              {open.length > 0 && <OpenShiftList shifts={open} />}
               {ahead.length > 0 && <ShiftList title="Coming Up" shifts={ahead} multi={multi} />}
               {done.length > 0 && <ShiftList title={`Earlier in ${month}`} shifts={done} multi={multi} muted />}
               {shifts.length === 0 && <p className="px-1 type-body-large text-(--db-label-secondary)">Nothing scheduled in {month}.</p>}
@@ -147,6 +152,75 @@ function ShiftList({ title, shifts, multi, muted }: { title: string; shifts: MyS
   )
 }
 
+type Open = OpenShift & { weekday: number }
+
+/**
+ * Open shifts you could pick up, each with Decline and Pick up inline. Picking one up asks the manager (it isn't yours
+ * until they approve), so the row stays and says Requested; declining closes the row. The section folds away when empty.
+ */
+function OpenShiftList({ shifts }: { shifts: Open[] }) {
+  const [declined, setDeclined] = useState<Set<string>>(new Set())
+  const [requested, setRequested] = useState<Set<string>>(new Set())
+  const rows = shifts.filter((s) => !declined.has(s.id))
+  const fold = { duration: DURATION.normal, ease: EASE.apple }
+  return (
+    <AnimatePresence initial={false}>
+      {rows.length > 0 && (
+        <motion.section key="open" exit={{ height: 0, opacity: 0 }} transition={fold} className="flex flex-col overflow-hidden">
+          <h2 className="flex min-h-11 items-end px-1 pb-2 type-title-large text-(--ios-label)">Open Shifts</h2>
+          <Card className="overflow-hidden">
+            <AnimatePresence initial={false}>
+              {rows.map((s, i) => {
+                const asked = requested.has(s.id)
+                return (
+                  <motion.div key={s.id} exit={{ height: 0, opacity: 0 }} transition={fold} className="overflow-hidden">
+                    <ListRow
+                      first={i === 0}
+                      leading={<DateTile shift={s} />}
+                      title={s.role}
+                      titleClassName="type-body-large-emphasized"
+                      subtitle={`${clock(s.start)} – ${clock(s.end)}`}
+                      trailing={
+                        asked ? (
+                          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fold} className="type-body-medium">
+                            Requested
+                          </motion.span>
+                        ) : (
+                          <span className="-mr-1.5 flex items-center">
+                            <RowAction label={`Decline ${s.role} shift`} onClick={() => setDeclined((d) => new Set(d).add(s.id))}>
+                              <span className="flex size-8 items-center justify-center rounded-full bg-(--db-fill-tertiary) text-(--db-label-secondary)">
+                                <IconX size={18} stroke={2.25} />
+                              </span>
+                            </RowAction>
+                            <RowAction label={`Pick up ${s.role} shift`} onClick={() => setRequested((r) => new Set(r).add(s.id))}>
+                              <span className="flex size-8 items-center justify-center rounded-full bg-(--db-peach-500) text-white contrast-more:bg-(--db-peach-700)">
+                                <IconCheck size={18} stroke={2.25} />
+                              </span>
+                            </RowAction>
+                          </span>
+                        )
+                      }
+                    />
+                  </motion.div>
+                )
+              })}
+            </AnimatePresence>
+          </Card>
+        </motion.section>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** A 44pt hit area around a smaller round button. */
+function RowAction({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} onClick={onClick} className="flex size-11 items-center justify-center active:opacity-60">
+      {children}
+    </button>
+  )
+}
+
 function LocationDot({ loc, className }: { loc: Location; className?: string }) {
   return <span aria-hidden className={cn("size-[10px] shrink-0 rounded-full", className)} style={{ backgroundColor: loc.chartColor }} />
 }
@@ -175,19 +249,20 @@ export function TimeRange({ start, end, muted }: { start: number; end: number; m
   )
 }
 
-/** The day as a small calendar leaf: weekday over date, peach like the calendar's shift days (solid for today). */
-function DateTile({ shift, today, muted }: { shift: MyShift; today: boolean; muted?: boolean }) {
+/** The day as a small calendar leaf: weekday over date, peach like the calendar's shift days (solid peach with white text for today; darker under Increase Contrast). */
+function DateTile({ shift, today, muted }: { shift: { date: number; weekday: number }; today?: boolean; muted?: boolean }) {
   return (
     <Squircle
       as="span"
       cornerRadius={12}
       className={cn(
         "flex size-11 flex-col items-center justify-center rounded-[12px]",
-        today ? "bg-(--db-peach-500)" : muted ? "bg-(--db-fill-tertiary)" : "bg-(--ios-peach-soft)",
+        today ? "bg-(--db-peach-500) contrast-more:bg-(--db-peach-700)" : muted ? "bg-(--db-fill-tertiary)" : "bg-(--ios-peach-soft)",
       )}
     >
-      <span className="type-label-small text-(--db-label-secondary)">{DAY_SHORT[shift.weekday]}</span>
-      <span className={cn("type-body-large-emphasized tabular-nums", muted ? "text-(--db-label-secondary)" : "text-(--db-label-vibrant-primary)")}>{shift.date}</span>
+      {/* Today is solid peach like the calendar's coming shifts, so its text goes white the same way. */}
+      <span className={cn("type-label-small", today ? "text-white" : "text-(--db-label-secondary)")}>{DAY_SHORT[shift.weekday]}</span>
+      <span className={cn("type-body-large-emphasized tabular-nums", today ? "text-white" : muted ? "text-(--db-label-secondary)" : "text-(--db-label-vibrant-primary)")}>{shift.date}</span>
     </Squircle>
   )
 }

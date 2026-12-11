@@ -5,7 +5,7 @@ import { Bar } from "@/components/wire/Wire"
 import { useStructure } from "@/store/useViewStore"
 
 /** One figure in a data card's row: a label above, the value, and a sublabel under it (faces, a status pill, a note). */
-export type DataStat = { label: string; value: ReactNode; sub?: ReactNode; /** Needs attention: the label and value turn red. Only while it does (a late count above zero), so red always means act. */ alert?: boolean; /** A small button beside the value that acts on it (remind who's late). Tappable on its own, above the card's tap. */ action?: ReactNode }
+export type DataStat = { label: string; value: ReactNode; sub?: ReactNode; /** Beside the value instead of under it (Schedule's faces), so the row stays one line shorter. */ aside?: ReactNode; /** Needs attention: the label and value turn red. Only while it does (a late count above zero), so red always means act. */ alert?: boolean; /** A small button beside the value that acts on it (remind who's late). Tappable on its own, above the card's tap. */ action?: ReactNode; /** The whole figure is a button of its own, above the card's tap (Late opens its Inbox item). */ onTap?: () => void }
 
 /**
  * The home data card, first drawn for Schedule (Figma 412:48115) and the template for every card like it:
@@ -60,8 +60,15 @@ export function DataCard({
           </div>
           {stats.length > 0 && <div className="h-px w-full bg-(--db-divider-non-opaque)" />}
           {stats.length > 0 && <div className="grid w-full gap-2" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
-            {stats.map((s) => (
-              <div key={s.label} className="flex min-w-0 flex-col items-start">
+            {stats.map((s) => {
+              const Col = s.onTap ? "button" : "div"
+              return (
+              <Col
+                key={s.label}
+                {...(s.onTap ? { type: "button" as const, onClick: s.onTap } : {})}
+                // A tappable figure takes its own taps and pads its hit area to 44pt without moving the row.
+                className={cn("flex min-w-0 flex-col items-start text-left", s.onTap && "pointer-events-auto -my-2 py-2 active:opacity-70")}
+              >
                 <span className={cn("type-body-small-emphasized", s.alert ? "text-(--db-destructive)" : "text-(--db-label-secondary)")}>{s.label}</span>
                 {/* The row is supporting detail, so its figures sit a step below the headline, as Apple Health's do. */}
                 {wire ? (
@@ -69,13 +76,15 @@ export function DataCard({
                 ) : (
                   <span className="flex items-center gap-2">
                     <span className={cn("type-body-large font-bold tabular-nums", s.alert ? "text-(--db-destructive)" : "text-(--db-label-vibrant-primary)")}>{typeof s.value === "string" || typeof s.value === "number" ? <Figure>{s.value}</Figure> : s.value}</span>
+                    {s.aside}
                     {s.action && <span className="pointer-events-auto">{s.action}</span>}
                   </span>
                 )}
-                {/* A minimum-height row, so the columns stay level whether or not a sublabel is there. */}
-                {!wire && <span className="flex min-h-5 max-w-full items-center">{s.sub}</span>}
-              </div>
-            ))}
+                {/* A minimum-height row, so the columns stay level whether or not a sublabel is there; none at all when no figure has one. */}
+                {!wire && stats.some((x) => x.sub) && <span className="flex min-h-5 max-w-full items-center">{s.sub}</span>}
+              </Col>
+              )
+            })}
           </div>}
           {/* Every data card ends with a sentence that says what its numbers mean (Figma 412:48169). */}
           <div className="h-px w-full bg-(--db-divider-non-opaque)" />

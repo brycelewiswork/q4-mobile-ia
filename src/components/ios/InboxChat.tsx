@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { AnimatePresence, motion, useMotionValueEvent } from "motion/react"
-import { IconPlus } from "@tabler/icons-react"
+import { IconMicrophone, IconPlus } from "@tabler/icons-react"
 import { A2uiCard, type A2uiCardSpec } from "@/components/ios/A2uiCard"
 import { Reactable } from "@/components/ios/Reactions"
 import { IosGlass } from "@/components/ios/IosGlass"
@@ -197,8 +197,10 @@ export function InboxChat({ target, keyboardUp }: { target: InboxTarget; /** Ope
  * Figma "small input" (408:44342): a glass + and a glass field with the send button inside. Holds its own text and
  * hands over what was sent. The caller places it (28pt from the screen edges in the Figma).
  */
-export function ChatComposer({ onSend, leading, onActivate, value, onChange, inputRef, onFocus, showSend }: {
+export function ChatComposer({ onSend, leading, onActivate, value, onChange, inputRef, onFocus, showSend, mic }: {
   onSend?: (text: string) => void
+  /** A microphone at the field's right end, for asking out loud. It gives way to Send once there's something to send. */
+  mic?: boolean
   /** The glass button left of the field. Defaults to Attach (+). */
   leading?: { label: string; icon: ReactNode; onClick: () => void }
   /** The field is a button that opens somewhere else to type (the Inbox's field opens a new chat). No send button. */
@@ -280,6 +282,12 @@ export function ChatComposer({ onSend, leading, onActivate, value, onChange, inp
                 </motion.div>
               )}
             </AnimatePresence>
+            {/* Dictation: only while there's nothing to send, so it and Send share the field's right end. No voice input yet. */}
+            {mic && !sendShown && (
+              <button type="button" aria-label="Dictate" onPointerDown={(e) => e.preventDefault()} className="flex size-11 shrink-0 items-center justify-center rounded-full text-(--ios-label-secondary) active:opacity-60">
+                <IconMicrophone size={22} stroke={2} />
+              </button>
+            )}
           </form>
         )}
       </IosGlass>

@@ -6,7 +6,8 @@ import { create } from "zustand"
  * Not saved.
  */
 type State = {
-  /** Card ids in order. An id picks its copy from PROMOS (cycling) and keys its animation. */
+  /** Card ids in order. An id picks its copy from the persona's list in PromoCards and keys its animation. Adding
+   *  takes the smallest free id, so the first card added is always the list's first (an employee's Sign your W-4). */
   cards: number[]
   next: number
   add: () => void
@@ -20,7 +21,13 @@ export const MAX_PROMO_CARDS = 3
 export const usePromoCardsStore = create<State>()((set) => ({
   cards: [],
   next: 0,
-  add: () => set((s) => (s.cards.length >= MAX_PROMO_CARDS ? s : { cards: [...s.cards, s.next], next: s.next + 1 })),
+  add: () =>
+    set((s) => {
+      if (s.cards.length >= MAX_PROMO_CARDS) return s
+      let id = 0
+      while (s.cards.includes(id)) id++
+      return { cards: [...s.cards, id].sort((a, b) => a - b), next: id + 1 }
+    }),
   removeLast: () => set((s) => ({ cards: s.cards.slice(0, -1) })),
   dismiss: (id) => set((s) => ({ cards: s.cards.filter((c) => c !== id) })),
 }))

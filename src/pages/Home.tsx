@@ -1,10 +1,12 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { useElasticScroll } from "@/hooks/useElasticScroll"
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react"
 import { IconCheck, IconChevronRight, IconX, IconCurrencyDollar, IconCalendarEvent, IconCalendarPlus, IconDots, IconCalendarWeekFilled, IconCoinFilled, IconChecklist, IconPigMoney, IconChevronLeft, IconSettings, IconCoin, IconCalendarClock, IconHeadset, IconStar, IconNotebook, IconReportMoney, IconUserPlus, IconPlus, IconSearch, IconUsers, IconSelector, IconUser, IconWalk, IconBookFilled, IconCashBanknoteFilled, IconUserSearch } from "@tabler/icons-react"
 import { IosFrame } from "@/components/ios/IosFrame"
 import { HalfSheet, OverlayRoot } from "@/components/ios/HalfSheet"
 import { NextShiftSheet } from "@/components/ios/NextShiftSheet"
+import { EventSheet } from "@/components/ios/EventSheet"
+import { useEventSheetStore } from "@/store/useEventSheetStore"
 import { MonthCalendar } from "@/components/ios/MonthCalendar"
 import { MyShiftsView, TimeRange } from "@/components/ios/MyShiftsPage"
 import { ClockLocationStep } from "@/components/ios/ClockLocationStep"
@@ -35,13 +37,16 @@ import { TeamHealthCard } from "@/components/ios/TeamHealthCard"
 import { AssistantIdeas } from "@/components/ios/AssistantIdeas"
 import { InboxTopCard } from "@/components/ios/InboxTopCard"
 import { useHomeStyleStore } from "@/store/useHomeStyleStore"
+import { Intro, useIntroTimer } from "@/components/ios/Intro"
+import { useIntroStore } from "@/store/useIntroStore"
+import { useAssistantStore } from "@/store/useAssistantStore"
 import { ASSISTANT_IDEAS, MULTI_ASSISTANT_IDEAS } from "@/data/ideas"
 import { InboxViewSheet } from "@/components/ios/InboxViewSheet"
 import { useInboxViewStore } from "@/store/useInboxViewStore"
 import { InboxChat } from "@/components/ios/InboxChat"
 import { InboxTasks } from "@/components/ios/InboxTasks"
 import { inboxConvo } from "@/data/inboxChat"
-import type { InboxTarget } from "@/data/inbox"
+import { notesFor, type InboxTarget } from "@/data/inbox"
 import { PAGES } from "@/components/ios/ProfilePages"
 import { SearchBar } from "@/components/ios/SearchBar"
 import { TABS, TabBar, type TabId } from "@/components/ios/TabBar"
@@ -66,9 +71,7 @@ import { ShiftsCard } from "@/components/ios/ShiftsCard"
 import { Carousel } from "@/components/ios/Carousel"
 import { SchedulePage } from "@/components/ios/SchedulePage"
 import { HomeGradient, HomeHeader } from "@/components/ios/HomeHeader"
-import { CardCarousel } from "@/components/ios/CardCarousel"
-import { HOME_BANNERS } from "@/data/banners"
-import { GET_MORE_EMPLOYEE, posItem, type GetMoreItem } from "@/data/getMore"
+import { GET_MORE_EMPLOYEE, GET_MORE_OAM, posItem, type GetMoreItem } from "@/data/getMore"
 import { useGetMoreStore } from "@/store/useGetMoreStore"
 import { AddWidgetsSheet } from "@/components/ios/AddWidgetsSheet"
 import { ChatPage, ConversationPage, MessagesSplit, MoneyPage, ShiftsPage, TimePage, type ConvoRow } from "@/pages/TabPages"
@@ -229,12 +232,12 @@ function ManagerLogWidget({ scope, onOpen }: { scope: Location[]; onOpen: () => 
   )
 }
 
-const EventsSection = ({ scope }: { scope: Location[] }) => {
+const EventsSection = ({ scope, className }: { scope: Location[]; className?: string }) => {
   const wire = useStructure()
   const locName = useLocName()
   const all = scope.length > 1
   return (
-  <section>
+  <section className={className}>
     {/* The section is this one card, so its title sits inside it, like Task Manager's and Manager Log's. */}
     {wire && <HomeSectionTitle>Events</HomeSectionTitle>}
     {wire ? <WireList rows={3} avatar={false} trailing /> : <EventsCard scope={scope} all={all} locName={locName} />}
@@ -248,6 +251,7 @@ const EventsSection = ({ scope }: { scope: Location[] }) => {
  */
 function EventsCard({ scope, all, locName }: { scope: Location[]; all: boolean; locName: (l: Location) => string }) {
   const days = eventsByDay(scope, all ? 4 : Infinity)
+  const openEvent = useEventSheetStore((st) => st.open)
   if (days.length === 0) return <ListCard title="Events" rows={[]} empty={<span className="type-body-large">No events this week</span>} />
   return (
     <Card className="overflow-hidden pb-1">
@@ -256,16 +260,21 @@ function EventsCard({ scope, all, locName }: { scope: Location[]; all: boolean; 
         <div key={d.label}>
           <p className="px-4 pb-1 pt-2 type-body-medium-emphasized text-(--db-label-secondary)">{d.label}</p>
           {d.events.map((e, i) => (
-            <div
+            // The whole row opens the event's sheet; the press fill runs edge to edge, the divider stays inset.
+            <button
+              type="button"
               key={`${e.loc.id}:${e.title}`}
-              className={cn("ml-4 flex min-h-[52px] items-center justify-between gap-3 py-2 pr-4", i > 0 && "border-t border-(--db-divider-non-opaque)")}
+              onClick={() => openEvent({ ...e, dayLabel: d.label })}
+              className="block w-full px-4 text-left active:bg-(--db-fill-tertiary)"
             >
-              <span className="min-w-0">
-                <span className="block truncate type-body-large text-(--db-label-vibrant-primary)">{e.title}</span>
-                {all && <span className="block truncate type-body-medium text-(--db-label-secondary)">{locName(e.loc)}</span>}
+              <span className={cn("flex min-h-[52px] items-start justify-between gap-3 py-2", i > 0 && "border-t border-(--db-divider-non-opaque)")}>
+                <span className="min-w-0">
+                  <span className="block truncate type-body-large text-(--db-label-vibrant-primary)">{e.title}</span>
+                  {all && <span className="block truncate type-body-medium text-(--db-label-secondary)">{locName(e.loc)}</span>}
+                </span>
+                <TimeRange start={e.start} end={e.end} />
               </span>
-              <TimeRange start={e.start} end={e.end} />
-            </div>
+            </button>
           ))}
         </div>
       ))}
@@ -553,10 +562,11 @@ function StatusWidget({ scope }: { scope: Location[] }) {
     )
   }
   const current = SEGMENTS.find((s) => s.id === seg)!
-  // Several locations add up: headcount, sales and foot traffic hour by hour.
+  // Several locations add up: headcount, sales and foot traffic hour by hour. Sales only counts locations with a POS.
+  const counted = seg === "sales" ? scope.filter((l) => !l.noPos) : scope
   const data = {
-    actual: HOUR_LABELS.map((_, i) => scope.reduce((n, l) => n + l.status[seg].actual[i], 0)),
-    planned: HOUR_LABELS.map((_, i) => scope.reduce((n, l) => n + l.status[seg].planned[i], 0)),
+    actual: HOUR_LABELS.map((_, i) => counted.reduce((n, l) => n + l.status[seg].actual[i], 0)),
+    planned: HOUR_LABELS.map((_, i) => counted.reduce((n, l) => n + l.status[seg].planned[i], 0)),
   }
   return (
     <div data-anno="status">
@@ -682,15 +692,17 @@ function LocationHero({ loc, scrollY }: { loc: Location; scrollY: MotionValue<nu
   // The name hands over to the toolbar's title as the page scrolls, like a large title.
   const nameOpacity = useTransform(scrollY, [0, 50], [1, 0])
   return (
-    <header data-stagger className="flex flex-col gap-4 pb-2">
+    <header data-stagger className="flex flex-col gap-3 pb-2">
       <div className="flex flex-col items-start gap-1">
         <motion.span data-match-to="name" className="block" style={{ opacity: nameOpacity }}>
           <LocationHeroPiece loc={loc} piece="name" />
         </motion.span>
+        {/* The assistant's read on the day here, in place of the address (the same voice as Home's subtitles). */}
         <motion.p className="type-body-large text-(--db-label-secondary)" style={{ opacity: nameOpacity }}>
-          {loc.address}
+          {loc.summary}
         </motion.p>
       </div>
+      {/* The same inline Sales and Labor row the OAM home has under its subtitle. */}
       {loc.noPos ? <WhoIsHere loc={loc} /> : <WeekSnapshot loc={loc} />}
     </header>
   )
@@ -1028,7 +1040,7 @@ function PresenceCardBody({ l }: { l: Location }) {
 }
 
 /**
- * The week so far as one bar: sales filled in (the sales color, the same at every location) against the whole week's plan, with a tick where
+ * The week so far as one bar: sales filled in (a neutral gray, the same as the labor meter beside it, so neither pulls focus) against the whole week's plan, with a tick where
  * the plan says it should be by today. Fills its box, so the card's bar can grow into the location page's.
  */
 function PaceBar({ l }: { l: Location }) {
@@ -1036,20 +1048,26 @@ function PaceBar({ l }: { l: Location }) {
   return (
     <span className="relative block size-full" aria-hidden>
       <span className="absolute inset-0 overflow-hidden rounded-full bg-(--db-fill-tertiary)">
-        <span className="absolute inset-y-0 left-0 rounded-full bg-(--viz-sales)" style={{ width: `${Math.min(100, (p.sold / p.plan) * 100)}%` }} />
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (p.sold / p.plan) * 100)}%`, ...SNAPSHOT_FILL }} />
       </span>
       <span className="absolute -inset-y-[5px] w-[3px] -translate-x-1/2 rounded-full bg-(--db-label-vibrant-primary)" style={{ left: `${(p.expected / p.plan) * 100}%` }} />
     </span>
   )
 }
 
-/** Labor as a share of sales on a 0–25% meter, the target ticked. The Labor widget's fill: its teal under target, hatched peach over. */
+/** The fill for the week bars (sales pace and labor): one neutral gray for both, so the numbers carry the read. */
+const SNAPSHOT_FILL: CSSProperties = { backgroundColor: "var(--db-label-secondary)" }
+/** Over target is the one state that should pull focus: labor takes the Labor widget's hatched peach, its color and
+ *  pattern both saying "over". */
+const SNAPSHOT_FILL_OVER: CSSProperties = barFill({ pct: Infinity })
+
+/** Labor as a share of sales on a 0–25% meter, the target ticked. Gray like the sales bar beside it; hatched peach over target. */
 const LABOR_SCALE = 25
 function LaborMeter({ pct }: { pct: number }) {
   return (
     <span className="relative block h-1.5 w-full" aria-hidden>
       <span className="absolute inset-0 overflow-hidden rounded-full bg-(--db-fill-tertiary)">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (pct / LABOR_SCALE) * 100)}%`, ...barFill({ pct }) }} />
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (pct / LABOR_SCALE) * 100)}%`, ...(pct > LABOR_TARGET ? SNAPSHOT_FILL_OVER : SNAPSHOT_FILL) }} />
       </span>
       <span className="absolute -inset-y-[5px] w-[3px] -translate-x-1/2 rounded-full bg-(--db-label-vibrant-primary)" style={{ left: `${(LABOR_TARGET / LABOR_SCALE) * 100}%` }} />
     </span>
@@ -1062,24 +1080,26 @@ function LaborMeter({ pct }: { pct: number }) {
  */
 function WeekSnapshot({ loc }: { loc: Location }) {
   const p = weekPace(loc)
-  const over = p.laborPct > LABOR_TARGET
+  // The OAM home (under its subtitle) and a location's page share it: each label and its figure on one line, the figure
+  // pushed right, both at the label's size; the bar under it. No target line: an over-target bar says so in its own color.
+  const figure = (label: string, value: string) => (
+    <span className="flex items-baseline justify-between gap-2 type-body-small-emphasized">
+      <span className="text-(--db-label-secondary)">{label}</span>
+      <span className="tabular-nums text-(--db-label-vibrant-primary)">{value}</span>
+    </span>
+  )
   return (
-    <div className="grid grid-cols-2 gap-6 pt-1">
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="type-body-medium text-(--db-label-secondary)">Sales This Week</span>
-        <span className="type-title-medium text-(--db-label-vibrant-primary)">{money(p.sold)}</span>
-        <span data-match-to="bars" className="my-2.5 block h-1.5 w-full">
+    <div className="grid grid-cols-2 gap-6">
+      <div className="flex min-w-0 flex-col">
+        {figure("Sales", money(p.sold))}
+        <span data-match-to="bars" className="my-1.5 block h-1.5 w-full">
           <LocationHeroPiece loc={loc} piece="bars" />
         </span>
       </div>
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="type-body-medium text-(--db-label-secondary)">Labor</span>
-        <span className="type-title-medium text-(--db-label-vibrant-primary)">{p.laborPct}%</span>
-        <span className="my-2.5 block">
+      <div className="flex min-w-0 flex-col">
+        {figure("Labor", `${p.laborPct}%`)}
+        <span className="my-1.5 block">
           <LaborMeter pct={p.laborPct} />
-        </span>
-        <span className={cn("type-body-medium", over ? "text-(--ios-bad-ink)" : "text-(--db-label-secondary)")}>
-          {over ? "Over" : "Under"} {LABOR_TARGET}% target
         </span>
       </div>
     </div>
@@ -1221,10 +1241,23 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
   // or My Week. Those belong to Home.
   // The counterexample home, switched from beside the phone: the inbox's top three lead, and For You goes.
   const inboxTop = useHomeStyleStore((st) => st.inboxTop) && !bare
+  // The Schedule card's Late figure opens the late notification in the Inbox, where you can message them or find cover.
+  const lateNote = notesFor(loc).find((n) => n.id === `${loc.id}-note-late`)
+  const openLate = onOpenNote && lateNote ? () => onOpenNote({ kind: "note", id: lateNote.id, note: lateNote, location: shortLocationName(loc) }) : undefined
+  const assistantOn = useAssistantStore((st) => st.on)
   const hero = (
     <>
       {/* The Edit button that opened Customize Dashboard is off the page for now; `onEdit` and the editing mode stay for when it returns. */}
-      {!bare && <HomeHeader header={all ? MULTI_HEADER : loc.header.manager} persona={all ? "multi" : "manager"} onOpenInbox={onOpenInbox} />}
+      {/* The OAM home's week at a glance sits in its heading, right under the subtitle (sales against a usual week,
+          labor against target); only with a POS to read sales from. */}
+      {!bare && (
+        <HomeHeader
+          header={all ? MULTI_HEADER : loc.header.manager}
+          persona={all ? "multi" : "manager"}
+          onOpenInbox={onOpenInbox}
+          below={oam && !loc.noPos ? <WeekSnapshot loc={loc} /> : undefined}
+        />
+      )}
 
       {/* Quick actions, an experiment on both manager homes. Manager Log lives here on the OAM home instead of as a card.
           Find Cover, Add Shift, Payroll and Hire have no page yet. */}
@@ -1270,18 +1303,19 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
           <HomeSectionTitle>Today</HomeSectionTitle>
           <div data-stagger-children className="flex flex-col gap-4">
             <DashboardWidget id="shifts">
-              <ShiftsCard loc={loc} onOpen={onOpenShifts} onMessage={onMessage} noStats={bare && loc.noPos} />
+              <ShiftsCard loc={loc} onOpen={onOpenShifts} onOpenLate={openLate} noStats={bare && loc.noPos} />
             </DashboardWidget>
             {/* This week's sales against a usual week, on the data card template. The OAM home and a location's own page; a location without a POS has no sales. */}
             <DashboardWidget id="pace" skip={(!oam && !bare) || !!loc.noPos}>
               <SalesCard loc={loc} onOpen={() => onOpenPage("sales")} />
             </DashboardWidget>
-            {/* This week's labor so far, on the data card template. The OAM home only, for now. */}
-            <DashboardWidget id="labor" skip={!oam || bare}>
+            {/* This week's labor so far, on the data card template. The OAM home and a location's own page, so the two
+                match; labor is a share of sales, so a location without a POS has none. */}
+            <DashboardWidget id="labor" skip={(!oam && !bare) || !!loc.noPos}>
               <LaborCard loc={loc} onOpen={() => onOpenPage("labor")} />
             </DashboardWidget>
-            {/* The team's morale as a group, Vitals style. The OAM home only, for now. */}
-            <DashboardWidget id="team" skip={!oam || bare}>
+            {/* The team's morale as a group, Vitals style. The OAM home and a location's own page. */}
+            <DashboardWidget id="team" skip={!oam && !bare}>
               <TeamHealthCard loc={loc} onOpen={() => onOpenPage("team")} />
             </DashboardWidget>
             {/* On the OAM home Manager Log is a quick action instead. */}
@@ -1292,7 +1326,7 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
         </section>
       ) : (
         <DashboardWidget id="shifts" skip={!schedule}>
-          <ShiftsCard loc={loc} onOpen={onOpenShifts} onMessage={onMessage} noStats={bare && loc.noPos} />
+          <ShiftsCard loc={loc} onOpen={onOpenShifts} onOpenLate={openLate} noStats={bare && loc.noPos} />
         </DashboardWidget>
       )}
     </>
@@ -1310,7 +1344,7 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
       </DashboardWidget>
 
       {/* -16: Ideas carries the gap after it, so it can fold the gap away with its last idea. */}
-      <DashboardWidget id="ideas" skip={bare || inboxTop} className={wire ? undefined : "-mb-4"}>
+      <DashboardWidget id="ideas" skip={bare || inboxTop || !assistantOn} className={wire ? undefined : "-mb-4"}>
         {wire ? <SuggestionSection title="For You" items={[]} wire /> : <AssistantIdeas ideas={all ? MULTI_ASSISTANT_IDEAS : ASSISTANT_IDEAS} location={all ? "each location" : shortLocationName(loc)} onOpen={onOpenNote} hold={inboxChatOpen} />}
       </DashboardWidget>
 
@@ -1336,14 +1370,14 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
 
       {/* Last on the page: connect the POS, which is about one location. The OAM home (its one location) and a location
           without a POS opened from the overview; the multi-location home has none of its own. */}
-      {(bare ? loc.noPos : !all) && <GetMore items={[posItem(bare ? shortLocationName(loc) : undefined)]} inGap />}
+      {(bare ? loc.noPos : !all) && <GetMore items={bare ? [posItem(shortLocationName(loc))] : [posItem(), ...GET_MORE_OAM]} inGap />}
     </>
   )
   const key = all ? "all" : loc.id
   if (bare) return <div data-stagger-children className="flex flex-col gap-4">{hero}{rest}</div>
   if (split) return <SplitScroll locationId={key} onScroll={onScroll} gap="gap-4" left={hero} right={rest} />
   return (
-    <ScreenScroll locationId={key} onScroll={onScroll} top={54} className="gap-4" backdrop={<HomeGradient />} scrollToTop={homeTop}>
+    <ScreenScroll locationId={key} onScroll={onScroll} top={54} className="gap-4" backdrop={<HomeGradient height={oam && !loc.noPos ? 455 : undefined} />} scrollToTop={homeTop}>
       {hero}
       {rest}
     </ScreenScroll>
@@ -1580,9 +1614,15 @@ function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage, onTimeOff, 
   const next = nextShiftAnywhere()
   // Across locations: the heading of wherever the next shift is.
   const header = all && next ? next.loc.header.employee : loc.header.employee
-  const hero = <HomeHeader header={header} persona="employee" />
+  // The first open blurs the home in, in three sections (Intro): this header, your pay and shifts, then the rest.
+  const hero = (
+    <Intro step={0}>
+      <HomeHeader header={header} persona="employee" />
+    </Intro>
+  )
   const rest = (
     <>
+      <Intro step={0}>
       <QuickActions
         actions={[
           { label: "Get Cash", Icon: IconCoinFilled, onClick: () => onOpenPage("earnings") },
@@ -1591,20 +1631,28 @@ function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage, onTimeOff, 
           { label: "Availability", Icon: IconCalendarWeekFilled },
         ]}
       />
-      <div className="flex gap-4 pt-4">
-        <EarningsCard scope={scope} onOpen={() => onOpenPage("earnings")} />
-        <NextShiftCard scope={scope} onOpen={onOpenNextShift} />
-      </div>
-      <MonthShiftsCard scope={scope} onOpen={onOpenMyShiftsPage} />
-      {/* Banners (Figma 400:35332), some dismissible and some not: the employee Home only for now, not a location view. */}
-      {!bare && <CardCarousel label="Highlights" cards={HOME_BANNERS} className="pt-2" />}
+      </Intro>
+      <Intro step={1}>
+        <div className="flex gap-4 pt-4">
+          <EarningsCard scope={scope} onOpen={() => onOpenPage("earnings")} />
+          <NextShiftCard scope={scope} onOpen={onOpenNextShift} />
+        </div>
+        {/* This employee works at one location, so their own month is just this one: no location colors, no legend. */}
+        <MonthShiftsCard scope={[loc]} onOpen={onOpenMyShiftsPage} />
+      </Intro>
+      {/* The banner carousel (Figma 400:35332, CardCarousel + HOME_BANNERS) is off the employee home: per Taylor, its
+          cards belong elsewhere. Sign your W-4 can't be dismissed, so it's a pinned card above the title (PromoCards);
+          Add your availability and Payday is Friday are Inbox notifications (employeeNotes). The code stays. */}
 
-      <EventsSection scope={scope} />
+      {/* The employee home stacks its cards with margins (no flex gap), so Events takes the same 16pt the Shifts card does. */}
+      <Intro step={2}>
+        <EventsSection scope={scope} className="mt-4" />
 
-      {/* Tasks live in My Shift now (the time clock's Today section), and Manager Log is for managers: neither is on the employee home. */}
+        {/* Tasks live in My Shift now (the time clock's Today section), and Manager Log is for managers: neither is on the employee home. */}
 
-      {/* Last on the page. Home only, not a location view. */}
-      {!bare && <GetMore items={GET_MORE_EMPLOYEE} />}
+        {/* Last on the page. Home only, not a location view. */}
+        {!bare && <GetMore items={GET_MORE_EMPLOYEE} />}
+      </Intro>
     </>
   )
   const key = all ? "all" : loc.id
@@ -1735,6 +1783,7 @@ function IosHome() {
   // Who is looking decides the home page, the bottom nav and whether locations can be switched
   // (toggled from the bar above the phone; see useUserTypeStore).
   const userType = useUserTypeStore((s) => s.type)
+  const assistantOn = useAssistantStore((s) => s.on)
   const view: View = userType === "employee" ? "employee" : "manager"
   const multi = canSwitchLocation(userType)
   const tabs: readonly TabId[] = userType === "employee" ? ["home", "shifts", "money", "chat"] : ["home", "shifts", "time", "chat"]
@@ -1803,6 +1852,9 @@ function IosHome() {
   const [bell, setBell] = useState<HTMLButtonElement | null>(null)
   // The "Try the new Inbox" tip: shown once per load, pointing at the bell.
   const [inboxTip, setInboxTip] = useResetState(() => true)
+  // ...but only once the first-load intro has played.
+  useIntroTimer()
+  const introPending = useIntroStore((st) => st.pending)
   const closeRequests = useCallback(() => setRequestsOpen(false), [])
   // An inbox row's conversation, pushed over the Inbox.
   const [inboxChat, setInboxChat] = useState<InboxTarget | null>(null)
@@ -1818,6 +1870,8 @@ function IosHome() {
   /** The Next Shift sheet, open on the shift the employee home's card showed. */
   const [nextShift, setNextShift] = useState<NextShift | null>(null)
   const closeNextShift = useCallback(() => setNextShift(null), [])
+  const openedEvent = useEventSheetStore((st) => st.event)
+  const closeEventSheet = useEventSheetStore((st) => st.close)
   /** My Shift, ported from the iOS hackathon build: the location it is open for. */
   const [myShiftLoc, setMyShiftLoc] = useState<Location | null>(null)
   // The location the time clock is for. Home has none, so someone with several locations picks one first (unless they're already clocked in somewhere).
@@ -1875,7 +1929,24 @@ function IosHome() {
   const MINIMIZE_ON_SCROLL = false
   const [minimized, setMinimized] = useState(false)
   const lastTop = useRef(0)
+  // The "Home" title in the toolbar: 0 while the greeting shows, 1 once it has scrolled up under the toolbar, tracking
+  // the scroll in between so the title rises in as the greeting leaves.
+  const homeTitle = useMotionValue(0)
+  const reduceTitle = useReducedMotion()
+  const homeTitleY = useTransform(homeTitle, (p) => (reduceTitle ? 0 : (1 - p) * 8))
+  // Leaving Home (or opening a page over it) starts the title hidden again; Home reopens scrolled to the top.
+  useEffect(() => homeTitle.set(0), [tab, extra, homeTitle])
   const onScroll: ScrollHandler = (e) => {
+    const el = e.currentTarget
+    const greeting = el.querySelector("h1")
+    if (greeting) {
+      // The phone is drawn scaled, so screen distances come back to layout pixels.
+      const scale = el.getBoundingClientRect().height / el.offsetHeight || 1
+      const bottom = (greeting.getBoundingClientRect().bottom - el.getBoundingClientRect().top) / scale
+      // The toolbar's title row ends at the safe area plus its 44pt height; the fade runs over the greeting's last 28pt.
+      const toolbarBottom = parseFloat(getComputedStyle(el).getPropertyValue("--safe-top")) + 44 || 106
+      homeTitle.set(Math.min(1, Math.max(0, (toolbarBottom + 8 - bottom) / 28)))
+    }
     if (!MINIMIZE_ON_SCROLL) return
     const top = e.currentTarget.scrollTop
     const dy = top - lastTop.current
@@ -2012,6 +2083,17 @@ function IosHome() {
         // Kept light: just enough blur and wash to lift the nav bar (and the clock bar) off whatever scrolls under it.
         bottom={tablet ? false : { strength: 10, steps: 6, height: "calc(var(--safe-bottom) + 96px)", tint: "var(--ios-page-tint, rgba(243,242,246,0.5))" }}
       />
+      {/* "Home" in the toolbar's top-left spot, where other tabs put their title: it rises and fades in as the greeting
+          scrolls up under the toolbar, and back out as it returns. Phone only: the iPad centres its titles. */}
+      {tab === "home" && !extra && !tablet && !editing && (
+        <motion.p
+          aria-hidden
+          className="pointer-events-none absolute left-4 z-20 flex h-11 items-center type-title-large tracking-[-0.43px] text-(--db-label-vibrant-primary)"
+          style={{ top: "var(--safe-top)", opacity: homeTitle, y: homeTitleY }}
+        >
+          Home
+        </motion.p>
+      )}
       <Toolbar
         view={view}
         loc={loc}
@@ -2083,7 +2165,7 @@ function IosHome() {
         />
       )}
       <LocationMenu open={menuOpen} onClose={closeMenu} onAddLocation={multi ? undefined : () => {}} />
-      {myShifts && <MyShiftsView scope={homeScope} from={myShifts.from} clone={myShifts.clone} matches={myShifts.matches} onClosed={closeMyShifts} />}
+      {myShifts && <MyShiftsView scope={view === "employee" ? [loc] : homeScope} from={myShifts.from} clone={myShifts.clone} matches={myShifts.matches} onClosed={closeMyShifts} />}
       {locOpen && <LocationView key={locOpen.loc.id} loc={locOpen.loc} from={locOpen.from} clone={locOpen.clone} matches={locOpen.matches} employee={view === "employee"} onClosed={() => setLocOpen(null)} onOpenShifts={setScheduleLoc} />}
       <AnimatePresence>
         {chatOpen && (
@@ -2104,7 +2186,7 @@ function IosHome() {
               <button onClick={(e) => setInboxMoreAnchor(e.currentTarget)} aria-label="More" aria-haspopup="menu" className="flex size-11 items-center justify-center text-(--ios-label)">
                 <IconDots size={24} stroke={1.75} />
               </button>
-            } footer={<InboxAskField scope={scope} onOpen={setInboxChat} onFilter={() => setInboxViewOpen(true)} />}>
+            } footer={userType === "employee" || !assistantOn ? undefined : <InboxAskField scope={scope} onOpen={setInboxChat} onFilter={() => setInboxViewOpen(true)} />}>
             <InboxPage scope={scope} onOpen={setInboxChat} onQueue={(items, start) => setInboxQueue({ items, start })} />
           </FullPage>
         )}
@@ -2177,13 +2259,14 @@ function IosHome() {
               }
             },
           }}
-          onAssistant={userType === "employee" ? undefined : () => { setChatStart(undefined); setChatToken((n) => n + 1); setAssistantOpen(true) }}
+          onAssistant={userType === "employee" || !assistantOn ? undefined : () => { setChatStart(undefined); setChatToken((n) => n + 1); setAssistantOpen(true) }}
           minimized={minimized}
           onExpand={() => setMinimized(false)}
           inlineAccessory={accessoryLoc && minimized ? <TimeClockAccessory loc={accessoryLoc} inline onOpen={openFromAccessory} menuContainer={screen} className="min-w-0 flex-1" /> : null}
         />
       )}
       {nextShift && <NextShiftSheet shift={nextShift} onClosed={closeNextShift} />}
+      {openedEvent && <EventSheet key={`${openedEvent.loc.id}:${openedEvent.title}`} event={openedEvent} onClosed={closeEventSheet} />}
       {halfOpen && (
         <HalfSheet
           progress={halfP}
@@ -2219,7 +2302,7 @@ function IosHome() {
       <TipPopover
         anchor={bell}
         container={screen}
-        open={inboxTip && tab === "home" && !extra && !homePage && !locOpen && !myShifts && !myShiftLoc && !scheduleLoc && !requestsOpen && !!bell}
+        open={inboxTip && !introPending && !inboxChat && tab === "home" && !extra && !homePage && !locOpen && !myShifts && !myShiftLoc && !scheduleLoc && !requestsOpen && !!bell}
         title="Try the new Inbox"
         text="Requests, approvals and updates now live in one place."
         icon={<TrayIcon size={34} />}

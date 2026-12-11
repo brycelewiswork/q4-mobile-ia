@@ -190,7 +190,8 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
                 const shown = open || i === 0
                 // Close buttons only once the stack is fanned out (a lone update counts: there's nothing to fan). The late card
                 // has its message button there instead; Clear still clears it.
-                const closable = (open || n === 1) && !u.late
+                const closableRow = open || n === 1
+                const closable = closableRow && !u.late
                 return (
                   <motion.div
                     key={`${loc.id}-${u.title}`}
@@ -212,7 +213,7 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
                         aria-label={folded ? `${n} updates. ${updates[0].title}. Show all` : undefined}
                         aria-expanded={folded ? false : undefined}
                         tabIndex={folded && i > 0 ? -1 : undefined}
-                        className={`flex size-full items-center px-3 text-left active:bg-(--db-fill-tertiary) ${u.late ? "pr-14" : "pr-10"}`}
+                        className={`flex size-full items-center px-3 text-left active:bg-(--db-fill-tertiary) ${u.late && closableRow ? "pr-30" : "pr-10"}`}
                       >
                         {/* Under the top card the content is hidden; it fades in as the stack opens and out first as it closes. */}
                         <motion.span
@@ -257,15 +258,17 @@ export function UpdatesStack({ loc, onOpen, onOpenInbox, onMessage }: {
                           <IconX size={14} stroke={2.5} />
                         </span>
                       </motion.button>
-                      {/* The late card's action, live even while the stack is folded: messaging them is one tap from Home. */}
+                      {/* The late card's action, spelled out: only once the stack is fanned out (or the card is alone), fading
+                          in with the close buttons. Folded, a tap opens the stack instead. */}
                       {u.late && onMessage && (
                         <motion.span
                           initial={false}
-                          animate={{ opacity: shown ? 1 : 0 }}
-                          transition={{ duration: DURATION.fast, ease: EASE.standard }}
-                          className={`absolute inset-y-0 right-3 flex items-center ${shown ? "" : "pointer-events-none"}`}
+                          animate={{ opacity: closableRow ? 1 : 0 }}
+                          transition={{ duration: closableRow ? DURATION.normal : DURATION.fast, delay: closableRow && open ? 0.12 : 0, ease: EASE.standard }}
+                          aria-hidden={closableRow ? undefined : true}
+                          className={`absolute inset-y-0 right-3 flex items-center ${closableRow ? "" : "pointer-events-none"}`}
                         >
-                          <MessageLate person={u.late} onMessage={onMessage} />
+                          <MessageLate person={u.late} onMessage={onMessage} label />
                         </motion.span>
                       )}
                     </Squircle>

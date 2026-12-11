@@ -6,16 +6,10 @@ import type { Location, ScheduledShift } from "@/data/locations"
 
 /** Clears the sheet's grabber and toolbar (close button 16 down, 44 tall), plus a 16 gap. */
 const TOP = 76
-const SUMMARY_H = 84
-const SECTION_TITLE_H = 44
-const ROW_H = 68 // a ListRow with a subtitle
-const BOTTOM = 24
-/** The sheet sizes to its content but never past this; a long crew list scrolls. */
-const MAX_H = 720
 
 /**
  * Every Next Shift card opens this (the employee home's, and a manager's own under Your Work): just that shift, when and where, then everyone else on during it, each
- * with their role and hours. A half sheet that slides up from the bottom and sizes to fit the crew.
+ * with their role and hours. A sheet that slides up from the bottom to full height; a long crew list scrolls, with no scroll bar.
  */
 export function NextShiftSheet({
   shift,
@@ -27,10 +21,9 @@ export function NextShiftSheet({
   const p = useMotionValue(0)
   const { start, end, loc } = shift.next
   const crew = shift.with
-  const height = Math.min(MAX_H, TOP + SUMMARY_H + (crew.length ? SECTION_TITLE_H + crew.length * ROW_H : 0) + BOTTOM)
   return (
-    <HalfSheet progress={p} variant="slide" title="Next Shift" collapsed={null} onClosed={onClosed} height={height}>
-      <div className="absolute inset-0 overflow-y-auto px-4 pb-6" style={{ paddingTop: TOP, touchAction: "pan-y" }}>
+    <HalfSheet progress={p} variant="slide" title="Next Shift" collapsed={null} onClosed={onClosed} full>
+      <div className="absolute inset-0 overflow-y-auto px-4 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ paddingTop: TOP, touchAction: "pan-y" }}>
         <div className="flex flex-col gap-1 px-1">
           <p className="type-headline-medium text-(--db-label-vibrant-primary)">{shift.day}</p>
           <p className="type-body-large text-(--db-label-vibrant-primary)">

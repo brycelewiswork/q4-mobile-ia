@@ -17,6 +17,18 @@ records live in `src/data/locations.ts`; the selection is `useLocationStore`.
 `locations.ts` and read it through `useLocation()`** — never hardcode widget
 content — so switching locations visibly changes the widget.
 
+### Employees and the Inbox
+
+Employees get no Assistant at all. Their Inbox has the same layout, no chips, and only their own notifications
+(trades, cover invites, open shifts, time off, schedule, tasks, shout outs, payday) plus their own requests.
+
+Inbox content lives in `src/data/notifications.ts`, from Taylor's two sources in pioneerworks/design-playground:
+real notification copy from `prototypes/2026-10-19-notification-settings-audit/src/data/copy.json` (each entry cites
+its key), and the manager's agentic items from `prototypes/2026-11-13-notification-archive/src/data.ts`. Agentic
+notes carry `agentic: true`. The **Assistant** switch beside the phone (`useAssistantStore`, on by default) is the
+present/future toggle for managers: off drops agentic notes, the Assistant chip, the Ask field, Home's For You ideas
+and the Assistant button. Don't invent notification types; add from those sources.
+
 ## Lessons
 
 When something goes wrong in this sketch and gets fixed, add a one-line lesson
@@ -163,3 +175,7 @@ sync.
 - Purple (brand) means tappable. A label that isn't a link gets gray or another hue (the For You eyebrows use peach-700, 5.2:1 on their card), never purple.
 - People are drawn with `<Avatar>` (the hashed gradient) everywhere, My Shift and Messages included. No stock photos (`/phone/mate-*.jpg`); only the signed-in person keeps `/phone/avatar.jpg`.
 - Dates come from `DEMO_TODAY` (Wednesday, Oct 14), never `new Date()`: the real date made the clock-in heading read "Friday" on a real Friday while Home said Wednesday.
+- In a Home header subtitle, primary (black) text means tappable, the same rule as purple. A `strong` part that isn't a link renders in the subtitle's own gray: the employee's "off at 2 pm" read as a link it wasn't.
+- Contrast: design for the look first, the way iOS does (white on 500-level fills is fine, like systemBlue at 4:1). Don't darken a color just to clear 4.5:1. Where a pair falls short, add the stronger version behind `contrast-more:` (iOS Increase Contrast) instead: the increased-contrast mode is where accessibility gets met.
+- The employee persona works at one location. Their own shifts (Shifts card, My Shifts) scope to that location, so no location colors or legend; those appear only for someone who works at several.
+- Half sheets open at the default half height (459pt), the same every time; don't size one to its content. A sheet's title sits level with its close button, at title-large, not a big headline below it.

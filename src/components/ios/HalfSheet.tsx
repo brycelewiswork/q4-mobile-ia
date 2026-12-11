@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { animate, motion, type MotionValue, useMotionValue, useTransform } from "motion/react"
 import { IconX } from "@tabler/icons-react"
 import { EdgeBlur, type EdgeBlurConfig } from "@/components/ios/EdgeBlur"
@@ -42,8 +42,14 @@ export function HalfSheet({
   height = TO.height,
   hideTitle,
   variant = "morph",
+  glass,
+  full,
   children,
 }: {
+  /** Open as tall as the screen allows: from just under the status bar down to the bottom inset (overrides `height`). */
+  full?: boolean
+  /** The surface is the large IosGlass (real refraction) instead of the flat frosted fill. Slide variant only. */
+  glass?: boolean
   /** 0 = collapsed into the accessory, 1 = open. Owned by the parent so the accessory can cross-fade with it. */
   progress: MotionValue<number>
   title: string
@@ -62,13 +68,35 @@ export function HalfSheet({
   children?: ReactNode | ((close: (then?: () => void) => void) => ReactNode)
 }) {
   const slide = variant === "slide"
+  const useGlass = slide && glass
   const surface = useRef<HTMLDivElement>(null)
-  const openHeight = useMotionValue(height)
-  useEffect(() => {
-    const c = animate(openHeight, height, { type: "spring", stiffness: 420, damping: 40 })
-    return () => c.stop()
-  }, [height, openHeight])
   const [layer, setLayer] = useState<HTMLDivElement | null>(null)
+  // Full height is measured off the screen layer: its height, less the status bar (--safe-top, read through a probe) and the bottom inset.
+  const probe = useRef<HTMLDivElement>(null)
+  const [fullHeight, setFullHeight] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    if (!full || !layer) return
+    const fit = () => setFullHeight(layer.clientHeight - (probe.current?.offsetHeight ?? 0) - TO.bottom - 8)
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(layer)
+    return () => ro.disconnect()
+  }, [full, layer])
+  const target = full ? (fullHeight ?? height) : height
+  const openHeight = useMotionValue(target)
+  const sized = useRef(!full)
+  useEffect(() => {
+    // The first full measurement lands before the sheet is on screen, so it jumps; later changes spring.
+    if (!sized.current) {
+      if (fullHeight != null) {
+        openHeight.set(target)
+        sized.current = true
+      }
+      return
+    }
+    const c = animate(openHeight, target, { type: "spring", stiffness: 420, damping: 40 })
+    return () => c.stop()
+  }, [target, fullHeight, openHeight])
   const closing = useRef(false)
 
   useEffect(() => {
@@ -181,6 +209,7 @@ export function HalfSheet({
 
   return (
     <div ref={setLayer} className="absolute inset-0 z-[44]">
+      {full && <div ref={probe} aria-hidden className="pointer-events-none invisible absolute" style={{ height: "var(--safe-top)" }} />}
       <OverlayRoot.Provider value={layer}>
       <motion.div className="absolute inset-0 bg-black" style={{ opacity: scrim }} onClick={() => close()} />
       <motion.div
@@ -200,15 +229,21 @@ export function HalfSheet({
           opacity: surfaceOpacity,
           y: slideY,
           touchAction: "none",
-          // Figma "medium" glass: white lighten fill + hairline sides + soft deep shadow.
-          backgroundColor: "color-mix(in srgb, var(--db-bg-grouped-secondary-elevated) 78%, transparent)",
-          backdropFilter: "blur(24px) saturate(1.6)",
-          WebkitBackdropFilter: "blur(24px) saturate(1.6)",
-          boxShadow:
-            "1.25px 0 0 -0.75px var(--db-divider-non-opaque), -1.25px 0 0 -0.75px var(--db-divider-non-opaque), 0 0 0 0.5px var(--db-divider-non-opaque), 0 8px 48px rgba(0,0,0,0.25)",
+          ...(useGlass
+            ? // IosGlass draws the fill and edges; the surface keeps only the soft deep shadow, which its clip can't cut.
+              { boxShadow: "0 8px 48px rgba(0,0,0,0.25)" }
+            : {
+                // Figma "medium" glass: white lighten fill + hairline sides + soft deep shadow.
+                backgroundColor: "color-mix(in srgb, var(--db-bg-grouped-secondary-elevated) 78%, transparent)",
+                backdropFilter: "blur(24px) saturate(1.6)",
+                WebkitBackdropFilter: "blur(24px) saturate(1.6)",
+                boxShadow:
+                  "1.25px 0 0 -0.75px var(--db-divider-non-opaque), -1.25px 0 0 -0.75px var(--db-divider-non-opaque), 0 0 0 0.5px var(--db-divider-non-opaque), 0 8px 48px rgba(0,0,0,0.25)",
+              }),
         }}
         className="absolute select-none overflow-hidden"
       >
+        {useGlass && <IosGlass size="large" corners={{ top: TO.radiusTop, bottom: TO.radiusBottom }} lift="rest" className="absolute inset-0" />}
         {/* The accessory's own row, exactly where it sat in the bar. */}
         <motion.div
           style={{ opacity: collapsedOpacity }}

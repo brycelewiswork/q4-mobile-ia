@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useUserTypeStore } from "@/store/useUserTypeStore"
 import { useResetState } from "@/store/useResetStore"
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "motion/react"
-import { IconBriefcaseFilled, IconCalendarFilled, IconCheck, IconReceiptFilled, IconPlayerStopFilled, IconX } from "@tabler/icons-react"
+import { IconAwardFilled, IconBriefcaseFilled, IconCalendarFilled, IconCheck, IconClockFilled, IconListCheck, IconReceiptFilled, IconPlayerStopFilled, IconX, type Icon } from "@tabler/icons-react"
 import { Carousel } from "@/components/ios/Carousel"
 import { createPortal } from "react-dom"
 import { ChatComposer } from "@/components/ios/InboxChat"
@@ -11,7 +12,10 @@ import { IosGlass } from "@/components/ios/IosGlass"
 import { DURATION, EASE, SPRING_FAST } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { shortLocationName, type Location, type RequestItem } from "@/data/locations"
-import { notesFor, requestCategory, requestCopy, type InboxCategory, type InboxTarget } from "@/data/inbox"
+import { employeeNotes } from "@/data/notifications"
+import { ASSISTANT_IDEAS, MULTI_ASSISTANT_IDEAS, ideaTargetId } from "@/data/ideas"
+import { useAssistantStore } from "@/store/useAssistantStore"
+import { notesFor, requestCategory, requestCopy, type InboxCategory, type InboxTarget, type NoteIcon } from "@/data/inbox"
 import { requestsFor, useRequestsStore } from "@/store/useRequestsStore"
 import { useInboxViewStore, type InboxLines, type InboxProperty } from "@/store/useInboxViewStore"
 import { Avatar as NameAvatar } from "@/components/ios/Avatar"
@@ -80,8 +84,12 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
  */
 type Variant = "request" | "unread" | "attention" | "read"
 
+/** A system notification's avatar icon (pay uses the payroll glyph). */
+const NOTE_ICON: Record<Exclude<NoteIcon, "pay">, Icon> = { calendar: IconCalendarFilled, clock: IconClockFilled, tasks: IconListCheck, briefcase: IconBriefcaseFilled, award: IconAwardFilled }
+
 type Row = {
   id: string
+  icon?: NoteIcon
   category: InboxCategory
   variant: Variant
   name: string
@@ -132,11 +140,12 @@ const TIPS: Record<InboxCategory | "all", { title: string; body: string }> = {
 function Avatar({ row }: { row: Row }) {
   // A person: their own hashed avatar. Payroll and the Assistant keep their purple icon avatars.
   if (row.initials) return <NameAvatar name={row.name} size={56} label="" />
+  const Icon = row.icon && row.icon !== "pay" ? NOTE_ICON[row.icon] : null
   return (
     <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#c7bafb] to-[#a385f8] text-[23.8px] font-semibold tracking-[-0.6px] text-white">
-      {row.initials ?? (row.category === "payroll"
+      {Icon ? <Icon size={26} /> : row.icon === "pay" || row.category === "payroll"
         ? <MaskIcon src="/phone/inbox-payroll.svg" size={26} color="#fff" />
-        : <MaskIcon src="/phone/tab-assistant-fill.svg" size={30} color="#fff" />)}
+        : <MaskIcon src="/phone/tab-assistant-fill.svg" size={30} color="#fff" />}
     </span>
   )
 }
@@ -408,12 +417,19 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * For you holds what still needs the user; acting on a row moves it to Last 7 days, where Undo brings it back.
  */
 export function InboxPage({ scope, onOpen, onQueue }: { scope: Location[]; onOpen: (t: InboxTarget) => void; /** Tapping something that still needs you works through everything that does, one at a time, from that row. */ onQueue?: (items: InboxTarget[], start: number) => void }) {
+  // Employees get the same Inbox filled differently: plain scheduling notifications only. No Assistant, Payroll or
+  // Hiring, so no chips either (one category needs no filter).
+  const employee = useUserTypeStore((s) => s.type) === "employee"
+  const assistant = useAssistantStore((s) => s.on)
+  // Employees have no chips at all; with the Assistant off, managers lose its chip.
+  const chips = employee ? CHIPS : assistant ? CHIPS : CHIPS.filter((c) => c.id !== "assistant")
   // A tab is always selected: the first one to start.
-  const [filter, setFilter] = useState<InboxCategory>(CHIPS[0].id)
-  const unique = useInboxRows(scope)
+  const [picked, setFilter] = useState<InboxCategory>(CHIPS[0].id)
+  const filter = chips.some((c) => c.id === picked) ? picked : chips[0].id
+  const unique = useInboxRows(scope).filter((r) => employee || chips.some((c) => c.id === r.category))
   const grouping = useInboxViewStore((v) => v.grouping)
   const sort = useInboxViewStore((v) => v.sort)
-  const shown = unique.filter((r) => r.category === filter)
+  const shown = unique.filter((r) => employee || r.category === filter)
     .map((r, i) => ({ r, i }))
     .sort((a, b) => (sort === "priority" ? RANK[a.r.variant] - RANK[b.r.variant] || a.i - b.i : a.r.age - b.r.age || a.i - b.i))
     .map(({ r }) => r)
@@ -423,16 +439,16 @@ export function InboxPage({ scope, onOpen, onQueue }: { scope: Location[]; onOpe
     grouping === "status"
       ? [{ title: "For you", rows: shown.filter((r) => r.open), caughtUp: true }, { title: "Last 7 days", rows: shown.filter((r) => !r.open) }]
       : grouping === "category"
-        ? CHIPS.map((c) => ({ title: c.label, rows: openFirst(shown.filter((r) => r.category === c.id)) }))
+        ? chips.map((c) => ({ title: c.label, rows: openFirst(shown.filter((r) => r.category === c.id)) }))
         : [{ rows: openFirst(shown) }]
   // What still needs you: this tab's, as listed, then the other tabs' in tab order, so one pass clears everything.
-  const queue = [...shown.filter((r) => r.open), ...CHIPS.filter((c) => c.id !== filter).flatMap((c) => unique.filter((r) => r.open && r.category === c.id))].map((r) => r.target)
+  const queue = [...shown.filter((r) => r.open), ...(employee ? [] : chips).filter((c) => c.id !== filter).flatMap((c) => unique.filter((r) => r.open && r.category === c.id))].map((r) => r.target)
   const open = (t: InboxTarget) => {
     const i = queue.findIndex((q) => q.id === t.id)
     if (i >= 0 && onQueue) onQueue(queue, i)
     else onOpen(t)
   }
-  return <InboxList filter={filter} setFilter={setFilter} sections={sections} onOpen={open} />
+  return <InboxList filter={filter} setFilter={setFilter} sections={sections} onOpen={open} chipless={employee} chips={chips} />
 }
 
 /** Every inbox row in scope, requests and notes, with what's still open flagged. Shared by the list and the ask field. */
@@ -447,6 +463,13 @@ function useInboxRows(scope: Location[]): Row[] {
   const working = useInboxAgentStore((s) => s.working)
   const runAgent = useInboxAgentStore((s) => s.run)
   const stopAgent = useInboxAgentStore((s) => s.stop)
+  // Employees: their own notifications and requests, never the team's or the Assistant's. Managers: everything, less
+  // the Assistant's items while it's off.
+  const userType = useUserTypeStore((s) => s.type)
+  const employee = userType === "employee"
+  const multi = userType === "multi"
+  const assistant = useAssistantStore((s) => s.on)
+  const notesAt = (l: Location) => (employee ? employeeNotes(l) : notesFor(l).filter((n) => assistant || !n.agentic))
 
   const fromRequest = (l: Location) => (r: RequestItem): Row => {
     const mine = r.scope === "mine"
@@ -458,8 +481,8 @@ function useInboxRows(scope: Location[]): Row[] {
     return { ...base, variant: "read", name: mine ? "You" : r.who, text, open: false, action: d ? { label: "Undo", run: () => undecide(r.id) } : undefined }
   }
   const rows: Row[] = scope.flatMap((l) => [
-    ...requestsFor(l, added).map(fromRequest(l)),
-    ...notesFor(l).map((n): Row => {
+    ...requestsFor(l, added).filter((r) => !employee || r.scope === "mine").map(fromRequest(l)),
+    ...notesAt(l).map((n): Row => {
       const open = !!n.pending && !done[n.id]
       const target: InboxTarget = { kind: "note", id: n.id, note: n, location: shortLocationName(l) }
       return {
@@ -479,6 +502,18 @@ function useInboxRows(scope: Location[]): Row[] {
       }
     }),
   ])
+  // Home's For You ideas, so the Inbox stays the one place everything can be found, scoped by user type as on Home:
+  // the multi-location home's set or the OAM home's. They're the Assistant's, so managers only, and only while it's
+  // on. Acting on one (from Home or here) moves it to Last 7 days.
+  if (!employee && assistant) {
+    const all = multi
+    const location = all ? "each location" : shortLocationName(scope[0])
+    for (const idea of all ? MULTI_ASSISTANT_IDEAS : ASSISTANT_IDEAS) {
+      const target: InboxTarget = { kind: "idea", id: ideaTargetId(idea.id), idea, location }
+      const open = !done[target.id]
+      rows.push({ id: target.id, target, category: "assistant", variant: open ? "unread" : "read", name: idea.eyebrow, text: idea.title, time: "Today", open, age: 12 * 60, place: location })
+    }
+  }
   // Notes repeat per location; with several in scope, keep one of each kind.
   const seen = new Set<string>()
   const unique = rows.filter((r) => {
@@ -530,14 +565,14 @@ function InboxTip({ tab }: { tab: InboxCategory | "all" }) {
   )
 }
 
-function InboxList({ filter, setFilter, sections, onOpen }: { filter: InboxCategory; setFilter: (f: InboxCategory) => void; sections: { title?: string; rows: Row[]; caughtUp?: boolean }[]; onOpen: (t: InboxTarget) => void }) {
+function InboxList({ filter, setFilter, sections, onOpen, chipless, chips }: { filter: InboxCategory; setFilter: (f: InboxCategory) => void; sections: { title?: string; rows: Row[]; caughtUp?: boolean }[]; onOpen: (t: InboxTarget) => void; /** No category chips or their notes (the employee Inbox). */ chipless?: boolean; /** The chips to show (no Assistant while it's off). */ chips: typeof CHIPS }) {
   const remove = useRequestsStore((s) => s.remove)
   return (
     <div className="flex flex-col">
-      <div role="tablist" aria-label="Filter" className="py-2">
+      {!chipless && <div role="tablist" aria-label="Filter" className="py-2">
         {/* Room for the selected pill's glass shadow. */}
         <Carousel label="Categories" gap={2} shadowRoom={{ top: 12, bottom: 16 }}>
-          {CHIPS.map((c) => {
+          {chips.map((c) => {
             const active = filter === c.id
             return (
               <Chip key={c.id} active={active} onClick={() => setFilter(c.id)}>
@@ -547,9 +582,9 @@ function InboxList({ filter, setFilter, sections, onOpen }: { filter: InboxCateg
             )
           })}
         </Carousel>
-      </div>
+      </div>}
 
-      <InboxTip tab={filter} />
+      {!chipless && <InboxTip tab={filter} />}
 
       {sections.map((sec, i) => {
         if (sec.rows.length === 0 && !sec.caughtUp) return null
@@ -627,6 +662,7 @@ export function InboxAskField({ scope, onOpen, onFilter }: { scope: Location[]; 
                 onFocus={() => setKb(true)}
                 showSend={kb || text.length > 0}
                 onSend={ask}
+                mic
               />
             </motion.div>
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[13]">{keyboard}</div>

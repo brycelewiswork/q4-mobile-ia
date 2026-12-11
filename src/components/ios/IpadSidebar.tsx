@@ -74,7 +74,7 @@ export function SidebarLocationBody({ l }: { l: Location }) {
           <LocationBadges {...counts} />
         </span>
       </span>
-      {wire ? <span aria-hidden className="block h-3 w-9 shrink-0 rounded-full bg-(--db-fill-primary)" /> : !employee && <span className="shrink-0 type-body-large-emphasized text-(--db-label-vibrant-primary)">{kMoney(l.sales)}</span>}
+      {wire ? <span aria-hidden className="block h-3 w-9 shrink-0 rounded-full bg-(--db-fill-primary)" /> : !employee && !l.noPos && <span className="shrink-0 type-body-large-emphasized text-(--db-label-vibrant-primary)">{kMoney(l.sales)}</span>}
     </span>
   )
 }

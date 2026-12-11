@@ -185,35 +185,36 @@ export const MULTI_ASSISTANT_IDEAS: AssistantIdea[] = [
     id: "bakery-labor-hour",
     layout: "compare",
     eyebrow: "Compare Your Locations",
-    title: "Elm Street makes $41 per labor hour. East 44th makes $58 on the same menu.",
-    impact: "Matching would save $520 a week",
+    // Elm Street has no POS, so nothing here leans on its sales: hours only.
+    title: "Elm Street schedules 38 more hours a week than East 44th on the same menu.",
+    impact: "Matching would save about $640 a week",
     saves: true,
-    measure: "Sales per labor hour, last 4 weeks",
+    measure: "Labor hours a week, last 4 weeks",
     bars: [
-      { label: "East 44th St.", value: 58, display: "$58", color: "var(--viz-location-east44)" },
-      { label: "Elm Street", value: 41, display: "$41", color: "var(--viz-location-elm)" },
+      { label: "East 44th St.", value: 212, display: "212", color: "var(--viz-location-east44)" },
+      { label: "Elm Street", value: 250, display: "250", color: "var(--viz-location-elm)" },
     ],
     chat: {
       intro: [
-        "Both bakeries sell about the same each day, but Elm Street schedules 38 more labor hours a week to do it.",
-        "Most of the gap is afternoons: Elm keeps 4 people on from 1 to 5pm, when East 44th runs with 2 and sells more.",
+        "Both bakeries keep the same hours and the same menu, but Elm Street schedules 38 more labor hours a week.",
+        "Most of the gap is afternoons: Elm keeps 4 people on from 1 to 5pm, when East 44th runs with 2.",
       ],
       card: {
-        title: "Sales per labor hour",
+        title: "Labor hours a week",
         subtitle: "Last 4 weeks",
         blocks: [
           {
             type: "list",
             items: [
-              { title: "East 44th St.", detail: "212 labor hours a week", badge: "$58", tone: "good" },
-              { title: "Elm Street", detail: "250 labor hours a week", badge: "$41", tone: "bad" },
+              { title: "East 44th St.", detail: "Same hours, same menu", badge: "212", tone: "good" },
+              { title: "Elm Street", detail: "38 more hours a week", badge: "250", tone: "bad" },
             ],
           },
-          { type: "row", label: "Matching saves", value: "$520 a week", tone: "good" },
+          { type: "row", label: "Matching saves", value: "About $640 a week", tone: "good" },
         ],
       },
       act: { label: "Staff Elm like East 44th", reply: "Done. I drafted next week's Elm Street schedule with East 44th's afternoon staffing and sent it to Elm's manager to review." },
-      ask: { label: "Show me the hours", reply: "From 1 to 5pm, Elm has 4 people on and sells $190 an hour. East 44th has 2 on and sells $230. Mornings and evenings are close at both." },
+      ask: { label: "Show me the hours", reply: "From 1 to 5pm, Elm has 4 people on and East 44th has 2. Mornings and evenings are close at both. Elm Street has no POS connected, so I can't tell whether its afternoons are busier." },
     },
   },
   {

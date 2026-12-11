@@ -1,5 +1,6 @@
 import type { AssistantIdea } from "@/data/ideas"
 import type { Location, RequestItem, UpdateKind } from "@/data/locations"
+import { managerNotes } from "@/data/notifications"
 
 /** The Inbox chips, in Figma order (the Filter chip in front of them means "everything"). */
 export type InboxCategory = "assistant" | "scheduling" | "payroll" | "hiring"
@@ -23,7 +24,19 @@ export type InboxNote = {
   attention?: boolean
   /** The conversation's title when the row is opened ("Flagged timecard edit" in the Figma). */
   title: string
+  /** A system notification with no person: the icon in its avatar. */
+  icon?: NoteIcon
+  /** A real notification: the key its copy came from in the notification audit (src/data/notifications.ts). */
+  notification?: string
+  /** What the Assistant did or found: only shown while the Assistant is on. */
+  agentic?: boolean
+  /** The longer line an agentic item opens with. */
+  detail?: string
+  /** Plain replies when it's opened (Accept, Decline…). */
+  replies?: { label: string; reply: string }[]
 }
+
+export type NoteIcon = "calendar" | "clock" | "tasks" | "pay" | "briefcase" | "award"
 
 /** Time sheets, clock-outs and overtime are payroll; time off, availability and swaps are scheduling. */
 export const requestCategory = (r: RequestItem): InboxCategory =>
@@ -46,18 +59,9 @@ export function requestCopy(r: RequestItem): { text: string; meta?: string } {
   return { text: `sent a ${t.toLowerCase()} request`, meta: r.detail }
 }
 
-/** A few non-request notes per location, so every chip has something in it. */
+/** The manager's notes at a location: real notifications plus the Assistant's items (filter `agentic` to hide those). */
 export function notesFor(loc: Location): InboxNote[] {
-  const mate = (i: number) => loc.team[i % loc.team.length].name
-  const id = (s: string) => `${loc.id}-note-${s}`
-  return [
-    { id: id("draft"), category: "assistant", name: "Assistant", text: "drafted next week's schedule", time: "8m", pending: true, title: "Schedule draft" },
-    { id: id("ot"), category: "assistant", name: "Assistant", text: `${mate(1).split(" ")[0]} is close to overtime`, time: "1h", pending: true, action: "Fix", attention: true, title: "Overtime risk", work: { steps: [`Checking ${mate(1).split(" ")[0]}'s hours`, "Finding someone to cover", `Moving 3 hours to ${mate(2).split(" ")[0]}`], done: `Moved 3 hours to ${mate(2).split(" ")[0]}` } },
-    { id: id("run"), category: "payroll", name: "Payroll", text: "Oct 5–11 is ready to submit", time: "2h", pending: true, action: "Submit", title: "Payroll ready", work: { steps: ["Checking timesheets", "Totaling hours and tips", "Submitting Oct 5–11"], done: "Submitted Oct 5–11" } },
-    { id: id("apply"), category: "hiring", name: "Maya Ortiz", initials: "MO", text: "applied for Line Cook", time: "3h", pending: true, title: "New applicant" },
-    { id: id("offer"), category: "hiring", name: "Leo Park", initials: "LP", text: "accepted your offer", time: "Mon", title: "Offer accepted" },
-    { id: id("recap"), category: "assistant", name: "Assistant", text: "summarized last week's labor", time: "Sun", title: "Labor recap" },
-  ]
+  return managerNotes(loc)
 }
 
 const UPDATE_CATEGORY: Record<UpdateKind, { category: InboxCategory; name: string }> = {

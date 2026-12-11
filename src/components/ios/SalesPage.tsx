@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from "react"
+import { AnimatePresence, motion } from "motion/react"
 import { Card } from "@/components/ios/list"
 import { Figure } from "@/components/ios/DataCard"
 import { PaceChart } from "@/components/ios/SalesCard"
@@ -6,6 +7,7 @@ import type { Location } from "@/data/locations"
 import { PACE_FILL, SALES_FILL, WEEKDAYS, compactDollars, dollars, niceTop, percent, periodStart, salesPeriod, type SalesPeriod } from "@/data/sales"
 import { SegmentedControl } from "@/components/ios/SegmentedControl"
 import { MONTHS } from "@/lib/dates"
+import { DURATION, EASE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"]
@@ -202,25 +204,38 @@ export function SalesPage({ loc }: { loc: Location }) {
           {/* The digits wear the bars' gradient; the $ keeps its gray. */}
           <span className="type-headline-medium tabular-nums"><Figure fill={SALES_FILL}>{dollars(w.weekToDate)}</Figure></span>
         </div>
-        <div>
-          <Plot top={barTop} height={BAR_H} label={bars.filter((b) => b.actual !== undefined).map((b) => `${b.name}: ${dollars(b.actual!)}, usual ${dollars(b.usual)}`).join(". ")}>
-            {bars.map((b, i) => (
-              <span
-                key={i}
-                className="absolute bottom-0 h-full"
-                style={{ left: `${(b.start / days) * 100}%`, width: `${(b.len / days) * 100}%`, paddingInline: period === "month" || period === "day" ? 1 : 3 }}
-              >
-                <span className="relative block h-full">
-                  {/* The usual amount, gray, behind; the actual in front, so a short day leaves gray showing above it. The one still running is lighter. */}
-                  <span className="absolute inset-x-0 bottom-0 rounded-t-[4px] bg-(--db-fill-secondary)" style={{ height: `${(b.usual / barTop) * 100}%` }} />
-                  {b.actual !== undefined && (
-                    <span className={cn("absolute inset-x-0 bottom-0 rounded-t-[4px]", b.running && "opacity-50")} style={{ height: `${(b.actual / barTop) * 100}%`, backgroundImage: SALES_FILL }} />
-                  )}
-                </span>
-              </span>
-            ))}
-          </Plot>
-          <AxisLabels marks={marks} strong={strong} />
+        {/* Switching Day / Week / Month crossfades the chart: the old one stays put and fades out while the new one
+            fades in over it, both in the same grid cell, so the card never jumps. */}
+        <div className="grid">
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={period}
+              className="[grid-area:1/1]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: DURATION.normal, ease: EASE.standard }}
+            >
+              <Plot top={barTop} height={BAR_H} label={bars.filter((b) => b.actual !== undefined).map((b) => `${b.name}: ${dollars(b.actual!)}, usual ${dollars(b.usual)}`).join(". ")}>
+                {bars.map((b, i) => (
+                  <span
+                    key={i}
+                    className="absolute bottom-0 h-full"
+                    style={{ left: `${(b.start / days) * 100}%`, width: `${(b.len / days) * 100}%`, paddingInline: period === "month" || period === "day" ? 1 : 3 }}
+                  >
+                    <span className="relative block h-full">
+                      {/* The usual amount, gray, behind; the actual in front, so a short day leaves gray showing above it. The one still running is lighter. */}
+                      <span className="absolute inset-x-0 bottom-0 rounded-t-[4px] bg-(--db-fill-secondary)" style={{ height: `${(b.usual / barTop) * 100}%` }} />
+                      {b.actual !== undefined && (
+                        <span className={cn("absolute inset-x-0 bottom-0 rounded-t-[4px]", b.running && "opacity-50")} style={{ height: `${(b.actual / barTop) * 100}%`, backgroundImage: SALES_FILL }} />
+                      )}
+                    </span>
+                  </span>
+                ))}
+              </Plot>
+              <AxisLabels marks={marks} strong={strong} />
+            </motion.div>
+          </AnimatePresence>
         </div>
         <div className="h-px w-full bg-(--db-divider-non-opaque)" />
         <p className="type-body-medium text-(--ios-label)">
