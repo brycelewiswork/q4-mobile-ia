@@ -71,7 +71,9 @@ export function IosFrame({ children, header, footer }: { children: ReactNode; /*
   if (narrow && !tablet && !land) {
     return (
       <div
-        className="ios-screen relative h-svh w-full overflow-hidden bg-(--db-bg-grouped-primary)"
+        // Pinned to the whole screen, not h-svh: a Home Screen web app with a translucent status bar reports svh as the screen
+        // less the status bar, while the page starts under it, so h-svh left a status-bar-tall strip at the bottom.
+        className="ios-screen fixed inset-0 overflow-hidden bg-(--db-bg-grouped-primary)"
         style={
           {
             fontFamily: IOS_FONT,
