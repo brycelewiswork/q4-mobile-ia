@@ -1,7 +1,6 @@
 import type { ReactNode } from "react"
 import { useMotionValue } from "motion/react"
-import { useTheme } from "next-themes"
-import { IconArrowBackUp, IconArrowsShuffle, IconMinus, IconMoon, IconPlus, IconSun } from "@tabler/icons-react"
+import { IconArrowBackUp, IconArrowsShuffle, IconCircleHalf2, IconMinus, IconMoon, IconPlus, IconSun } from "@tabler/icons-react"
 import { HalfSheet } from "@/components/ios/HalfSheet"
 import { Card, Switch } from "@/components/ios/list"
 import { SegmentedControl } from "@/components/ios/SegmentedControl"
@@ -15,6 +14,7 @@ import { useLocationStore } from "@/store/useLocationStore"
 import { MAX_PROMO_CARDS, usePromoCardsStore } from "@/store/usePromoCardsStore"
 import { useResetStore } from "@/store/useResetStore"
 import { USER_TYPES, canSwitchLocation, useUserTypeStore } from "@/store/useUserTypeStore"
+import { useThemeChoice } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
 /** The name sits level with the close button (16 down, 44 tall): 25pt lines start at 26. */
@@ -29,7 +29,7 @@ export function PrototypeSheet({ onClosed }: { onClosed: () => void }) {
   const type = useUserTypeStore((s) => s.type)
   const setType = useUserTypeStore((s) => s.setType)
   const setLocation = useLocationStore((s) => s.setLocation)
-  const { resolvedTheme, setTheme } = useTheme()
+  const [theme, setTheme] = useThemeChoice()
   const count = usePromoCardsStore((s) => s.cards.length)
   const add = usePromoCardsStore((s) => s.add)
   const removeLast = usePromoCardsStore((s) => s.removeLast)
@@ -65,9 +65,10 @@ export function PrototypeSheet({ onClosed }: { onClosed: () => void }) {
           <p className="px-1 type-body-medium text-(--db-label-secondary)">Appearance</p>
           <SegmentedControl
             className="w-full"
-            value={resolvedTheme === "dark" ? "dark" : "light"}
+            value={theme}
             onChange={setTheme}
             options={[
+              { id: "system", label: <span className="flex items-center gap-1.5"><IconCircleHalf2 size={18} stroke={1.75} />Automatic</span> },
               { id: "light", label: <span className="flex items-center gap-1.5"><IconSun size={18} stroke={1.75} />Light</span> },
               { id: "dark", label: <span className="flex items-center gap-1.5"><IconMoon size={18} stroke={1.75} />Dark</span> },
             ]}

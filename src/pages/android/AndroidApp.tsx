@@ -1,4 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useFollowDeviceOnce } from "@/lib/theme"
 import { AnimatePresence, motion } from "motion/react"
 import {
   IconAlertHexagon,
@@ -89,7 +90,7 @@ const TABS: Record<TabId, { label: string; icon: string }> = {
   chat: { label: "Messages", icon: "/android/chat-solid.svg" },
 }
 
-type PageSpec = { id: string; kind: "log" | "earnings" | "timeoff" | "account" | "locations" | "timecard" | "shoutouts" | "stats" | "shiftmates" | "achievements" | "clock" | "settings" | "team" | "assistant" | "thread" | "generic"; title: string; /** The item the page opens focused on (a location's id on Locations). */ arg?: string }
+type PageSpec = { id: string; kind: "log" | "earnings" | "timeoff" | "account" | "locations" | "timecard" | "shoutouts" | "stats" | "shiftmates" | "achievements" | "clock" | "settings" | "team" | "assistant" | "thread" | "generic"; title: string; /** The item the page opens focused on (a location's id on Locations). */ arg?: string; /** Opened from inside one location's view: the page shows just that location. */ scopeLoc?: string }
 const LOG: PageSpec = { id: "log", kind: "log", title: "Manager Log" }
 const EARNINGS: PageSpec = { id: "earnings", kind: "earnings", title: "Money" }
 const CLOCK: PageSpec = { id: "clock", kind: "clock", title: "Time clock" }
@@ -632,9 +633,9 @@ function HomeEmployee({ split, onOpen }: { split?: boolean; onOpen: (p: PageSpec
  * One location's own view, opened from the overview: the same home, for just that location. It grows out of the row or
  * caption that was tapped (a container transform) and the X shrinks it back into it.
  */
-function AndroidLocationView({ loc, from, clone, employee, onClosed }: { loc: Location; from: Box; clone: ReactNode; employee: boolean; onClosed: () => void }) {
+function AndroidLocationView({ loc, from, clone, employee, onClosed, onOpen }: { loc: Location; from: Box; clone: ReactNode; employee: boolean; onClosed: () => void; /** Its cards open their pages, for this location, above the view. */ onOpen: (p: PageSpec) => void }) {
   const locName = useLocName()
-  const noop = () => {}
+  const openHere = (p: PageSpec) => onOpen({ ...p, id: `${p.id}@${loc.id}`, scopeLoc: loc.id })
   return (
     <ExpandSurface
       from={from}
@@ -653,7 +654,7 @@ function AndroidLocationView({ loc, from, clone, employee, onClosed }: { loc: Lo
         <OpenLocationContext.Provider value={null}>
           <div className="mx-auto flex w-full max-w-[640px] flex-col gap-3 px-4" style={{ paddingTop: "calc(var(--safe-top) + 64px)", paddingBottom: 40 }}>
             <h1 className="text-m-on-surface text-[28px] leading-9">{locName(loc)}</h1>
-            {employee ? <HomeEmployee onOpen={noop} /> : <HomeManager onOpen={noop} />}
+            {employee ? <HomeEmployee onOpen={openHere} /> : <HomeManager onOpen={openHere} />}
           </div>
         </OpenLocationContext.Provider>
       </ScopeContext.Provider>
@@ -1848,6 +1849,7 @@ function Composer() {
 // ---------------------------------------------------------------------------
 
 export function AndroidApp() {
+  useFollowDeviceOnce()
   const userType = useUserTypeStore((s) => s.type)
   const employee = userType === "employee"
   const multi = canSwitchLocation(userType)
@@ -2025,7 +2027,7 @@ export function AndroidApp() {
             }
             action={p.kind === "timecard" ? <button onClick={pop} className="text-m-primary h-10 rounded-full px-3 text-[14px] font-medium tracking-[0.1px] active:bg-black/10">Save</button> : undefined}
           >
-            <ScopeContext.Provider value={homeScope}><PageBody spec={p} multi={multi} onOpen={open} onClose={pop} /></ScopeContext.Provider>
+            <ScopeContext.Provider value={p.scopeLoc ? LOCATIONS.filter((l) => l.id === p.scopeLoc) : homeScope}><PageBody spec={p} multi={multi} onOpen={open} onClose={pop} /></ScopeContext.Provider>
           </APage>
         ))}
       </AnimatePresence>
@@ -2106,7 +2108,7 @@ export function AndroidApp() {
         />
       )}
       <LocationMenu open={menu} onClose={() => setMenu(false)} onAddLocation={multi ? undefined : () => {}} />
-      {locOpen && <AndroidLocationView key={locOpen.loc.id} loc={locOpen.loc} from={locOpen.from} clone={locOpen.clone} employee={employee} onClosed={() => setLocOpen(null)} />}
+      {locOpen && <AndroidLocationView key={locOpen.loc.id} loc={locOpen.loc} from={locOpen.from} clone={locOpen.clone} employee={employee} onClosed={() => setLocOpen(null)} onOpen={open} />}
 
 
       {rail && <AnimatePresence>{chat && <AndroidChat key={chat.n} title={chat.title} history={false} onDismiss={() => setChat(null)} />}</AnimatePresence>}

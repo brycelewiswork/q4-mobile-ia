@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useFollowDeviceOnce } from "@/lib/theme"
 import { useElasticScroll } from "@/hooks/useElasticScroll"
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react"
 import { IconCheck, IconChevronRight, IconX, IconCurrencyDollar, IconCalendarEvent, IconCalendarPlus, IconDots, IconCalendarWeekFilled, IconCoinFilled, IconChecklist, IconPigMoney, IconChevronLeft, IconSettings, IconCoin, IconCalendarClock, IconHeadset, IconStar, IconNotebook, IconReportMoney, IconUserPlus, IconPlus, IconSearch, IconUsers, IconSelector, IconUser, IconWalk, IconBookFilled, IconCashBanknoteFilled, IconUserSearch, IconAdjustments } from "@tabler/icons-react"
@@ -643,7 +644,7 @@ function ToolbarTitle({ scrollY, children }: { scrollY: MotionValue<number>; chi
  * One location's own view, opened from the overview: the same dashboard, for just that location. It grows out of the
  * row or header that was tapped (a container transform) and the X shrinks it back into it.
  */
-function LocationView({ loc, from, clone, matches, employee, onClosed, onOpenShifts }: { loc: Location; from: Box; clone: ReactNode; /** Set when it opens from a Locations card: the card's pieces match-cut into the header. */ matches?: Record<string, Rect>; employee: boolean; onClosed: () => void; /** Its Shifts card opens that location's schedule. */ onOpenShifts: (l: Location) => void }) {
+function LocationView({ loc, from, clone, matches, employee, onClosed, onOpenShifts, onOpenPage }: { loc: Location; from: Box; clone: ReactNode; /** Set when it opens from a Locations card: the card's pieces match-cut into the header. */ matches?: Record<string, Rect>; employee: boolean; onClosed: () => void; /** Its Shifts card opens that location's schedule. */ onOpenShifts: (l: Location) => void; /** Its other cards (Sales, Labor, Team Health, …) open their pages for this location. */ onOpenPage: (l: Location, p: HomePageId) => void }) {
   const locName = useLocName()
   const wire = useStructure()
   const noop = useCallback(() => {}, [])
@@ -676,7 +677,7 @@ function LocationView({ loc, from, clone, matches, employee, onClosed, onOpenShi
           <OpenLocationContext.Provider value={null}>
             <div className="relative mx-auto flex w-full max-w-[640px] flex-col gap-4 px-4" style={{ paddingTop: "calc(var(--safe-top) + 62px)", paddingBottom: "calc(var(--safe-bottom) + 32px)" }}>
               {wire ? <LargeTitle scrollY={scrollY}>{locName(loc)}</LargeTitle> : <LocationHero loc={loc} scrollY={scrollY} />}
-              {employee ? <EmployeeDashboard bare loc={loc} onScroll={noop} onOpenPage={noop} /> : <ManagerDashboard bare loc={loc} onScroll={noop} onOpenPage={noop} onOpenShifts={() => onOpenShifts(loc)} />}
+              {employee ? <EmployeeDashboard bare loc={loc} onScroll={noop} onOpenPage={(p) => onOpenPage(loc, p)} /> : <ManagerDashboard bare loc={loc} onScroll={noop} onOpenPage={(p) => onOpenPage(loc, p)} onOpenShifts={() => onOpenShifts(loc)} />}
             </div>
           </OpenLocationContext.Provider>
         </ScopeContext.Provider>
@@ -1668,6 +1669,7 @@ function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage, onTimeOff, 
 }
 
 export function Home() {
+  useFollowDeviceOnce()
   useElasticScroll()
   return <IosHome />
 }
@@ -1793,6 +1795,9 @@ function IosHome() {
   // The Home Shifts card opens today's schedule as its own page.
   // The one Schedule page, for whichever location opened it (Home's Shifts card or a location view's).
   const [scheduleLoc, setScheduleLoc] = useState<Location | null>(null)
+  // A page opened from inside one location's view (its Sales, Labor or Team Health card): that location's data, above the view.
+  const [locPage, setLocPage] = useState<{ loc: Location; id: HomePageId } | null>(null)
+  const openLocPage = useCallback((l: Location, id: HomePageId) => setLocPage({ loc: l, id }), [])
   // A page opened from the More menu (a main page of its own: the tab bar stays, and More takes that page's icon).
   const [extra, setExtra] = useState<ExtraId | null>(null)
   // iPad: the tab bar becomes Apple's sidebar, and the app's content slides over to make room for it.
@@ -2172,7 +2177,7 @@ function IosHome() {
       )}
       <LocationMenu open={menuOpen} onClose={closeMenu} onAddLocation={multi ? undefined : () => {}} />
       {myShifts && <MyShiftsView scope={view === "employee" ? [loc] : homeScope} from={myShifts.from} clone={myShifts.clone} matches={myShifts.matches} onClosed={closeMyShifts} />}
-      {locOpen && <LocationView key={locOpen.loc.id} loc={locOpen.loc} from={locOpen.from} clone={locOpen.clone} matches={locOpen.matches} employee={view === "employee"} onClosed={() => setLocOpen(null)} onOpenShifts={setScheduleLoc} />}
+      {locOpen && <LocationView key={locOpen.loc.id} loc={locOpen.loc} from={locOpen.from} clone={locOpen.clone} matches={locOpen.matches} employee={view === "employee"} onClosed={() => { setLocOpen(null); setLocPage(null) }} onOpenShifts={setScheduleLoc} onOpenPage={openLocPage} />}
       <AnimatePresence>
         {chatOpen && (
           <FullPage key={chatOpen.id} title={chatOpen.title} onBack={() => setChatOpen(null)}>
@@ -2184,6 +2189,18 @@ function IosHome() {
             {/* Above an open location view (ExpandSurface, z 31), which can open it too. */}
             <div className="pointer-events-none absolute inset-0 z-[32] [&>*]:pointer-events-auto">
               <SchedulePage loc={scheduleLoc} onBack={() => setScheduleLoc(null)} />
+            </div>
+          </OverlayRoot.Provider>
+        )}
+        {locPage && locOpen && (
+          <OverlayRoot.Provider key="loc-page" value={screen}>
+            {/* Above the location view (ExpandSurface, z 31), like its schedule. */}
+            <div className="pointer-events-none absolute inset-0 z-[32] [&>*]:pointer-events-auto">
+              <FullPage title={HOME_PAGE_TITLES[locPage.id]} onBack={() => setLocPage(null)}>
+                <ScopeContext.Provider value={[locPage.loc]}>
+                  <HomePage id={locPage.id} loc={locPage.loc} />
+                </ScopeContext.Provider>
+              </FullPage>
             </div>
           </OverlayRoot.Provider>
         )}

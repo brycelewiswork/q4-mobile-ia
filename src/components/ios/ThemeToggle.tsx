@@ -1,22 +1,18 @@
-import { useEffect } from "react"
-import { IconMoon, IconSun } from "@tabler/icons-react"
-import { useTheme } from "next-themes"
+import { IconCircleHalf2, IconMoon, IconSun } from "@tabler/icons-react"
 import { SegmentedControl } from "@/components/ios/SegmentedControl"
+import { useThemeChoice } from "@/lib/theme"
 
-/** Light / dark for the prototype, on the web page below the phone: two icons. */
+/** Automatic / light / dark for the prototype, on the web page below the phone: three icons. Automatic follows the
+ *  device and is the default; nothing here picks a mode on its own, or the app would stop following the phone. */
 export function ThemeToggle() {
-  const { theme, resolvedTheme, setTheme } = useTheme()
-  // The prototype was drawn in light: start there instead of following the OS.
-  useEffect(() => {
-    if (theme === "system") setTheme("light")
-  }, [theme, setTheme])
-  const value = (resolvedTheme === "dark" ? "dark" : "light") as "light" | "dark"
+  const [choice, setChoice] = useThemeChoice()
   return (
     <SegmentedControl
-      className="w-[96px]"
-      value={value}
-      onChange={setTheme}
+      className="w-[132px]"
+      value={choice}
+      onChange={setChoice}
       options={[
+        { id: "system", ariaLabel: "Automatic", label: <IconCircleHalf2 size={18} stroke={1.75} /> },
         { id: "light", ariaLabel: "Light", label: <IconSun size={18} stroke={1.75} /> },
         { id: "dark", ariaLabel: "Dark", label: <IconMoon size={18} stroke={1.75} /> },
       ]}

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { IconX } from "@tabler/icons-react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion } from "motion/react"
@@ -20,11 +20,11 @@ const TIP_FROM_RIGHT = 16.499
 
 /** Figma's "up - trailing" outline (an 80×80 body at 40,40 in a 160 frame), stretched to w×h: each point keeps its
  *  distance from the edge it hugs. */
-function bubblePath(w: number, h: number) {
-  const R = (x: number) => +(w - (120 - x)).toFixed(3)
-  const L = (x: number) => +(x - 40).toFixed(3)
-  const T = (y: number) => +(y - 27).toFixed(3)
-  const B = (y: number) => +(h + ARROW - (120 - y)).toFixed(3)
+function bubblePath(w: number, h: number, o = 0) {
+  const R = (x: number) => +(o + w - (120 - x)).toFixed(3)
+  const L = (x: number) => +(o + x - 40).toFixed(3)
+  const T = (y: number) => +(o + y - 27).toFixed(3)
+  const B = (y: number) => +(o + h + ARROW - (120 - y)).toFixed(3)
   const c = (fx: (n: number) => number, fy: (n: number) => number, ...n: number[]) =>
     `C${fx(n[0])} ${fy(n[1])} ${fx(n[2])} ${fy(n[3])} ${fx(n[4])} ${fy(n[5])}`
   return [
@@ -60,7 +60,7 @@ function bubblePath(w: number, h: number) {
 }
 
 const WIDTH = 300
-/** Room around the bubble for its shadow (0 10 30: a 15 blur, so 3σ = 45, plus the 10 down). */
+/** Room around the bubble for its shadow (0 10 30: σ 15, so 3σ = 45, plus the 10 down). */
 const SHADOW_PAD = 60
 
 // Opening is slow on purpose: the tip is the last beat of the first-load intro, so it settles in rather than pops.
@@ -71,8 +71,9 @@ const FADE = { initial: { opacity: 0 }, animate: { opacity: 1, transition: IN },
 
 /** The outline as a CSS mask, not a clip-path: on the scaled stage Chromium drops a `clip-path` on an element with a
  *  backdrop-filter once it repaints, and the glass turns into a square-cornered box with no arrow. A mask holds. */
-function maskStyle(d: string, w: number, h: number): CSSProperties {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'><path d='${d}'/></svg>`
+function maskStyle(d: string, w: number, h: number, evenOdd = false): CSSProperties {
+  const rule = evenOdd ? " fill-rule='evenodd'" : ""
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'><path${rule} d='${d}'/></svg>`
   const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
   return { maskImage: url, WebkitMaskImage: url, maskSize: "100% 100%", WebkitMaskSize: "100% 100%", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }
 }
@@ -105,7 +106,6 @@ export function TipPopover({
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const [height, setHeight] = useState(0)
   const bodyRef = useRef<HTMLDivElement>(null)
-  const id = useId().replace(/:/g, "")
 
   useLayoutEffect(() => {
     if (!open || !anchor || !container) return
@@ -149,32 +149,34 @@ export function TipPopover({
         >
           {d && (
             <>
-              {/* Figma's 0 10 30 shadow at 20% black, masked to outside the shape so it never tints the glass. The SVG is
-                  padded by SHADOW_PAD on every side so the blur fits inside it: WebKit clips an SVG's drawing to its own
-                  box even with overflow visible, which drew the shadow as a hard-edged gray rectangle on iPhone. */}
-              <motion.svg
+              {/* Figma's 0 10 30 shadow at 20% black, masked to outside the shape so it never tints the glass. A CSS
+                  drop-shadow, not an SVG feGaussianBlur: WebKit crops an SVG filter's output to the shape's own bounding
+                  box, which drew the shadow as a hard-edged rectangle on iPhone. The outer layer is padded by SHADOW_PAD
+                  so the blur fits inside its mask. */}
+              <motion.div
                 {...FADE}
                 aria-hidden
                 className="pointer-events-none absolute"
-                style={{ left: -SHADOW_PAD, top: -SHADOW_PAD }}
-                width={WIDTH + SHADOW_PAD * 2}
-                height={height + ARROW + SHADOW_PAD * 2}
+                style={{
+                  left: -SHADOW_PAD,
+                  top: -SHADOW_PAD,
+                  width: WIDTH + SHADOW_PAD * 2,
+                  height: height + ARROW + SHADOW_PAD * 2,
+                  ...maskStyle(
+                    `M0 0H${WIDTH + SHADOW_PAD * 2}V${height + ARROW + SHADOW_PAD * 2}H0Z ${bubblePath(WIDTH, height, SHADOW_PAD)}`,
+                    WIDTH + SHADOW_PAD * 2,
+                    height + ARROW + SHADOW_PAD * 2,
+                    true,
+                  ),
+                }}
               >
-                <defs>
-                  <filter id={`${id}-blur`} x="-60" y="-60" width={WIDTH + 120} height={height + ARROW + 140} filterUnits="userSpaceOnUse">
-                    <feGaussianBlur stdDeviation="15" />
-                  </filter>
-                  <mask id={`${id}-out`} x="-60" y="-60" width={WIDTH + 120} height={height + ARROW + 140} maskUnits="userSpaceOnUse">
-                    <rect x="-60" y="-60" width={WIDTH + 120} height={height + ARROW + 140} fill="#fff" />
-                    <path d={d} fill="#000" />
-                  </mask>
-                </defs>
-                <g transform={`translate(${SHADOW_PAD} ${SHADOW_PAD})`}>
-                  <g mask={`url(#${id}-out)`}>
-                    <path d={d} transform="translate(0 10)" fill="#000" fillOpacity={0.2} filter={`url(#${id}-blur)`} />
-                  </g>
-                </g>
-              </motion.svg>
+                <div
+                  className="absolute"
+                  style={{ left: SHADOW_PAD, top: SHADOW_PAD, width: WIDTH, height: height + ARROW, filter: "drop-shadow(0 10px 30px rgb(0 0 0 / 0.2))" }}
+                >
+                  <div className="size-full bg-black" style={maskStyle(d, WIDTH, height + ARROW)} />
+                </div>
+              </motion.div>
               <motion.div
                 {...FADE}
                 aria-hidden
