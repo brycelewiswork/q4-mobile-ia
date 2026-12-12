@@ -286,8 +286,8 @@ function Root({ loc, onOpen }: { loc: Location; onOpen: (p: PageId) => void }) {
               </div>
             </div>
             <div className="min-w-0 flex-1 pl-2 tracking-[-0.43px]">
-              <p className="type-body-large text-(--db-label-vibrant-primary)">{wire ? ANON.name : "Bryce Lewis"}</p>
-              <p className="truncate type-body-medium text-(--db-label-secondary)">{wire ? ANON.email : "blewis@joinhomebase.com"}</p>
+              <p className="type-body-large text-(--db-label-vibrant-primary)">{wire ? ANON.name : "Riley Hart"}</p>
+              <p className="truncate type-body-medium text-(--db-label-secondary)">{wire ? ANON.email : "riley.hart@example.com"}</p>
             </div>
             <Chevron />
           </button>

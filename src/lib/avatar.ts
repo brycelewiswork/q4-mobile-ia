@@ -34,10 +34,10 @@ export const initialsOf = (name: string) =>
 /**
  * The people with a real photo, about one in five of the cast; everyone else gets the initials. A fixed list rather
  * than a hash, so each face fits the name it's on and no two people share one. The four from the shift-mates screen
- * keep the photos they already had there, and Bryce Lewis is the signed-in person's own photo.
+ * keep the photos they already had there, and Riley Hart is the signed-in person's own photo.
  */
 const PHOTOS: Record<string, string> = {
-  "bryce lewis": "/phone/avatar.jpg",
+  "riley hart": "/phone/avatar.jpg",
   "maya chen": "/phone/mate-1.jpg",
   "priya patel": "/phone/mate-2.jpg",
   "devon brooks": "/phone/mate-3.jpg",

@@ -6,6 +6,8 @@ export type InboxGrouping = "status" | "category" | "none"
 export type InboxSort = "priority" | "newest"
 /** The most lines a row's sentence takes before it's cut off. */
 export type InboxLines = 1 | 2 | 3
+/** How tightly the rows sit: avatar size and row height. */
+export type InboxDensity = "dense" | "default" | "spacious"
 /** Extra details a row can show on a line under its sentence. Off to begin with, so the rows read as designed. */
 export type InboxProperty = "location" | "category" | "time"
 
@@ -23,6 +25,11 @@ export const INBOX_LINES: { id: string; label: string }[] = [
   { id: "2", label: "2 lines" },
   { id: "3", label: "3 lines" },
 ]
+export const INBOX_DENSITIES: { id: InboxDensity; label: string }[] = [
+  { id: "dense", label: "Dense" },
+  { id: "default", label: "Default" },
+  { id: "spacious", label: "Spacious" },
+]
 export const INBOX_PROPERTIES: { id: InboxProperty; label: string }[] = [
   { id: "location", label: "Location" },
   { id: "category", label: "Category" },
@@ -34,6 +41,7 @@ type InboxView = {
   grouping: InboxGrouping
   sort: InboxSort
   lines: InboxLines
+  density: InboxDensity
   properties: Record<InboxProperty, boolean>
   set: (patch: Partial<Omit<InboxView, "set">>) => void
 }
@@ -44,6 +52,7 @@ export const useInboxViewStore = create<InboxView>((set) => ({
   grouping: "status",
   sort: "priority",
   lines: 1,
+  density: "default",
   properties: { location: false, category: false, time: false },
   set: (patch) => set(patch),
 }))

@@ -257,13 +257,13 @@ export const LOCATIONS: Location[] = [
     ],
     header: {
       manager: { title: "Labor is right where you want it", subtitle: "Hours are well under target this week, leaving room for the weekend." },
-      employee: { title: "Good morning, Bryce", subtitle: "You’re on the clock with a break and lunch left. Off at 2pm.", strong: "Off at 2pm" },
+      employee: { title: "Good morning, Riley", subtitle: "You’re on the clock with a break and lunch left. Off at 2pm.", strong: "Off at 2pm" },
     },
     unread: 3,
     requests: [
       { id: "m-r1", scope: "team", initials: "NB", who: "Nora Bishop", title: "Unpaid Time Off, 32 hrs", detail: "Thu, Oct 8 - Sun, Oct 11", time: "5:12 PM" },
       { id: "m-r2", scope: "team", initials: "WA", who: "Wes Adler", title: "Availability Request", detail: "Starting Oct 6th", time: "Yesterday" },
-      { id: "m-r4", scope: "mine", initials: "BL", who: "Bryce Lewis", title: "Paid Time Off, 8 hrs", detail: "Mon, Oct 19", time: "Pending" },
+      { id: "m-r4", scope: "mine", initials: "RH", who: "Riley Hart", title: "Paid Time Off, 8 hrs", detail: "Mon, Oct 19", time: "Pending" },
     ],
     profile: {
       business: "Crunch Fitness",
@@ -425,13 +425,13 @@ export const LOCATIONS: Location[] = [
     ],
     header: {
       manager: { title: "A calm week at Harbor Point", subtitle: "Labor is well under target, and the evening crew takes the front desk tonight." },
-      employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at Harbor Point today. Your next shift is Saturday at 8am.", strong: "Saturday at 8am" },
+      employee: { title: "Good morning, Riley", subtitle: "You’re not scheduled at Harbor Point today. Your next shift is Saturday at 8am.", strong: "Saturday at 8am" },
     },
     unread: 12,
     requests: [
       { id: "h-r1", scope: "team", initials: "AR", who: "Alex Rivera", title: "Unpaid Time Off, 16 hrs", detail: "Mon, Oct 12 - Tue, Oct 13", time: "9:30 AM" },
       { id: "h-r2", scope: "team", initials: "SW", who: "Sam Wu", title: "Missed Clock-out", detail: "Mon, Oct 5 · set to 4:00p", time: "Yesterday" },
-      { id: "h-r4", scope: "mine", initials: "BL", who: "Bryce Lewis", title: "Shift Swap", detail: "Fri, Oct 16 · 8a – 4p", time: "Pending" },
+      { id: "h-r4", scope: "mine", initials: "RH", who: "Riley Hart", title: "Shift Swap", detail: "Fri, Oct 16 · 8a – 4p", time: "Pending" },
     ],
     profile: {
       business: "Crunch Fitness",
@@ -598,19 +598,19 @@ export const LOCATIONS: Location[] = [
     ],
     header: {
       manager: { title: "Leo Park starts Monday", subtitle: "His offer is accepted, and next week’s schedule draft is ready to build around him." },
-      employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at East 44th St. today. Your next shift is Tuesday at 12pm.", strong: "Tuesday at 12pm" },
+      employee: { title: "Good morning, Riley", subtitle: "You’re not scheduled at East 44th St. today. Your next shift is Tuesday at 12pm.", strong: "Tuesday at 12pm" },
     },
     unread: 0,
     requests: [
       { id: "e-r1", scope: "team", initials: "PN", who: "Priya Nair", title: "Timesheet Edit", detail: "Tue, Oct 6 · clock-out 2:10p", time: "8:04 AM" },
-      { id: "e-r3", scope: "mine", initials: "BL", who: "Bryce Lewis", title: "Availability Request", detail: "Starting Oct 12th", time: "Pending" },
+      { id: "e-r3", scope: "mine", initials: "RH", who: "Riley Hart", title: "Availability Request", detail: "Starting Oct 12th", time: "Pending" },
     ],
     profile: {
       business: "Downtown Bakery",
       address: "E 44th St.",
       pin: "804217",
       shoutout: {
-        quote: "“The morning rush was wild and Bryce kept the line moving the whole time. Every customer left with a smile and a warm croissant. We’re lucky to have him on the team.”",
+        quote: "“The morning rush was wild and Riley kept the line moving the whole time. Every customer left with a smile and a warm croissant. We’re lucky to have them on the team.”",
         author: "Dana Kim",
       },
       moreShoutouts: [
@@ -761,18 +761,18 @@ export const LOCATIONS: Location[] = [
     ],
     header: {
       manager: { title: "A full team on Elm Street", subtitle: "Ten people are on today, the biggest afternoon crew of your bakeries." },
-      employee: { title: "Good morning, Bryce", subtitle: "You’re not scheduled at Elm Street today. Your next shift is Thursday at 7am.", strong: "Thursday at 7am" },
+      employee: { title: "Good morning, Riley", subtitle: "You’re not scheduled at Elm Street today. Your next shift is Thursday at 7am.", strong: "Thursday at 7am" },
     },
     unread: 2,
     requests: [
-      { id: "m-r3", scope: "mine", initials: "BL", who: "Bryce Lewis", title: "Availability Request", detail: "Starting Oct 12th", time: "Pending" },
+      { id: "m-r3", scope: "mine", initials: "RH", who: "Riley Hart", title: "Availability Request", detail: "Starting Oct 12th", time: "Pending" },
     ],
     profile: {
       business: "Downtown Bakery",
       address: "Elm St.",
       pin: "615830",
       shoutout: {
-        quote: "“The morning rush was wild and Bryce kept the line moving the whole time. Every customer left with a smile and a warm croissant. We’re lucky to have him on the team.”",
+        quote: "“The morning rush was wild and Riley kept the line moving the whole time. Every customer left with a smile and a warm croissant. We’re lucky to have them on the team.”",
         author: "Dana Kim",
       },
       moreShoutouts: [

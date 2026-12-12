@@ -46,7 +46,7 @@ function coworkersOf(loc: Location, now: Date): { on: Location["schedule"]; late
   const mine = scheduledShift(loc)
   const nowH = now.getHours() + now.getMinutes() / 60
   const endH = mine ? mine.end.getHours() + mine.end.getMinutes() / 60 : 24
-  const others = loc.schedule.filter((s) => !/^bryce/i.test(s.who))
+  const others = loc.schedule.filter((s) => !/^riley/i.test(s.who))
   return {
     on: others.filter((s) => s.start <= nowH && s.end > nowH),
     later: others.filter((s) => s.start > nowH && s.start < endH),
@@ -58,7 +58,7 @@ export function shiftmatesFor(loc: Location, now: Date): ShiftmatesViewState {
   const mine = scheduledShift(loc)
   const person = (s: Location["schedule"][number], id: number) => ({ id, name: s.who, role: s.role, start: hourLabel(s.start), end: hourLabel(s.end) })
   return {
-    you: { id: 0, name: "Bryce Lewis", role: loc.employee.timeClock.role, start: mine && time(mine.start), end: mine && time(mine.end), avatarURL: "/phone/avatar.jpg" },
+    you: { id: 0, name: "Riley Hart", role: loc.employee.timeClock.role, start: mine && time(mine.start), end: mine && time(mine.end), avatarURL: "/phone/avatar.jpg" },
     onTheClock: on.map((s, i) => person(s, i + 1)),
     later: later.map((s, i) => person(s, 100 + i)),
     canMessage: true,

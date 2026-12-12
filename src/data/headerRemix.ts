@@ -12,16 +12,16 @@ export type HeaderPersona = "employee" | "manager" | "multi"
  */
 export const HEADER_REMIXES: Record<HeaderPersona, HomeHeader[]> = {
   employee: [
-    { title: "Morning, Bryce", subtitle: "Your shift starts at 9am. You can clock in from the parking lot.", strong: "9am" },
-    { title: "Nice work this week, Bryce", subtitle: "You’ve worked 28 hours so far. Payday is Friday.", strong: "Payday is Friday" },
+    { title: "Morning, Riley", subtitle: "Your shift starts at 9am. You can clock in from the parking lot.", strong: "9am" },
+    { title: "Nice work this week, Riley", subtitle: "You’ve worked 28 hours so far. Payday is Friday.", strong: "Payday is Friday" },
     { title: "Up for an extra shift?", subtitle: "Harbor Point needs someone Saturday morning.", strong: "Saturday morning" },
     { title: "Break time soon", subtitle: "Your 30-minute break starts at 11:30am.", strong: "11:30am" },
-    { title: "Good news, Bryce", subtitle: "Alex took your Friday shift. Your swap was approved.", strong: "Your swap was approved" },
+    { title: "Good news, Riley", subtitle: "Alex took your Friday shift. Your swap was approved.", strong: "Your swap was approved" },
     { title: "Your schedule is out", subtitle: "Next week you’re on 4 shifts, starting Monday at 7am.", strong: "4 shifts" },
-    { title: "Almost done, Bryce", subtitle: "Two hours left on today’s shift. You’re off at 5pm.", strong: "off at 5pm" },
+    { title: "Almost done, Riley", subtitle: "Two hours left on today’s shift. You’re off at 5pm.", strong: "off at 5pm" },
     { title: "Tips are in", subtitle: "You made $46 in tips yesterday. It’s in your next paycheck.", strong: "$46 in tips" },
     { title: "Time off approved", subtitle: "You’re off next Friday through Sunday. Enjoy it.", strong: "next Friday through Sunday" },
-    { title: "Heads up, Bryce", subtitle: "Your Thursday shift moved to 10am. Kelli made the change.", strong: "moved to 10am" },
+    { title: "Heads up, Riley", subtitle: "Your Thursday shift moved to 10am. Kelli made the change.", strong: "moved to 10am" },
   ],
   manager: [
     { title: "Ahead of last Wednesday", subtitle: "Sales are up 6% so far, mostly from the morning rush." },

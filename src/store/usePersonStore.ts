@@ -19,14 +19,14 @@ export type Person = {
 }
 
 const DEFAULTS: Person = {
-  name: "Bryce Lewis",
-  firstName: "Bryce",
+  name: "Riley Hart",
+  firstName: "Riley",
   middleName: "",
-  lastName: "Lewis",
+  lastName: "Hart",
   dob: "Oct 24, 1989",
   ssn: "•••1112",
   phone: "",
-  email: "blewis@joinhomebase.com",
+  email: "riley.hart@example.com",
   address: "425 2nd St #450",
   emergencyName: "Jane Doe",
   emergencyPhone: "510-123-4567",

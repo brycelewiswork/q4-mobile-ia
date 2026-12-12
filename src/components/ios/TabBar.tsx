@@ -265,7 +265,7 @@ export function TabBar({
                       className="flex h-10 min-w-0 items-center gap-2 rounded-full pl-1 pr-3 active:bg-(--db-fill-primary)"
                     >
                       {wire ? <Initials name={ANON.name} size={32} tint={SELF_TINT} /> : <img src="/phone/avatar.jpg" alt="" className="size-8 shrink-0 rounded-full object-cover" />}
-                      <span className="truncate type-title-small text-(--db-label-vibrant-primary)">{wire ? ANON.name : "Bryce Lewis"}</span>
+                      <span className="truncate type-title-small text-(--db-label-vibrant-primary)">{wire ? ANON.name : "Riley Hart"}</span>
                     </button>
                     <button
                       onClick={() => {

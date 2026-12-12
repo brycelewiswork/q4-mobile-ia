@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { Squircle } from "@/components/squircle"
 import { useUserTypeStore } from "@/store/useUserTypeStore"
 import { useResetState } from "@/store/useResetStore"
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "motion/react"
@@ -17,7 +18,7 @@ import { ASSISTANT_IDEAS, MULTI_ASSISTANT_IDEAS, ideaTargetId } from "@/data/ide
 import { useAssistantStore } from "@/store/useAssistantStore"
 import { notesFor, requestCategory, requestCopy, type InboxCategory, type InboxTarget, type NoteIcon } from "@/data/inbox"
 import { requestsFor, useRequestsStore } from "@/store/useRequestsStore"
-import { useInboxViewStore, type InboxLines, type InboxProperty } from "@/store/useInboxViewStore"
+import { useInboxViewStore, type InboxDensity, type InboxLines, type InboxProperty } from "@/store/useInboxViewStore"
 import { Avatar as NameAvatar } from "@/components/ios/Avatar"
 import { useInboxAgentStore, type InboxAgent } from "@/store/useInboxAgentStore"
 
@@ -87,6 +88,9 @@ type Variant = "request" | "unread" | "attention" | "read"
 /** A system notification's avatar icon (pay uses the payroll glyph). */
 const NOTE_ICON: Record<Exclude<NoteIcon, "pay">, Icon> = { calendar: IconCalendarFilled, clock: IconClockFilled, tasks: IconListCheck, briefcase: IconBriefcaseFilled, award: IconAwardFilled }
 
+/** The glyph for a notification with no icon of its own; the Assistant and payroll have theirs. */
+const CATEGORY_ICON: Partial<Record<InboxCategory, Icon>> = { scheduling: IconCalendarFilled, hiring: IconBriefcaseFilled }
+
 type Row = {
   id: string
   icon?: NoteIcon
@@ -137,15 +141,36 @@ const TIPS: Record<InboxCategory | "all", { title: string; body: string }> = {
   hiring: { title: "Hiring", body: "New applicants and offer updates that are waiting on you." },
 }
 
-function Avatar({ row }: { row: Row }) {
-  // A person: their own hashed avatar. Payroll and the Assistant keep their purple icon avatars.
-  if (row.initials) return <NameAvatar name={row.name} size={56} label="" />
-  const Icon = row.icon && row.icon !== "pay" ? NOTE_ICON[row.icon] : null
+/**
+ * Each density's avatar and row size. Default is the row as designed; Spacious is the earlier, roomier row; Dense keeps
+ * the open-the-row tap target at 44pt.
+ */
+const DENSITY: Record<InboxDensity, { avatar: number; glyph: number; assistant: number; row: string; tap: string }> = {
+  dense: { avatar: 32, glyph: 16, assistant: 17, row: "min-h-12 py-1", tap: "min-h-11" },
+  default: { avatar: 40, glyph: 19, assistant: 21, row: "min-h-16 py-2", tap: "min-h-12" },
+  spacious: { avatar: 56, glyph: 26, assistant: 30, row: "min-h-20 py-2", tap: "min-h-16" },
+}
+
+function Avatar({ row, density }: { row: Row; density: InboxDensity }) {
+  // The shape says who it's from: a circle for a person (their own hashed avatar) or the Assistant, a rounded square
+  // for a notification's icon (payroll, scheduling, hiring…).
+  const d = DENSITY[density]
+  if (row.initials) return <NameAvatar name={row.name} size={d.avatar} label="" />
+  const pay = row.icon === "pay" || (!row.icon && row.category === "payroll")
+  // A notification without its own icon takes its category's glyph.
+  const Icon = row.icon && row.icon !== "pay" ? NOTE_ICON[row.icon] : row.icon ? null : CATEGORY_ICON[row.category]
+  const tile = "flex shrink-0 items-center justify-center bg-gradient-to-b from-[#c7bafb] to-[#a385f8] text-white"
+  if (Icon || pay) {
+    const radius = d.avatar / 4
+    return (
+      <Squircle as="span" cornerRadius={radius} className={tile} style={{ width: d.avatar, height: d.avatar, borderRadius: radius }}>
+        {Icon ? <Icon size={d.glyph} /> : <MaskIcon src="/phone/inbox-payroll.svg" size={d.glyph} color="#fff" />}
+      </Squircle>
+    )
+  }
   return (
-    <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#c7bafb] to-[#a385f8] text-[23.8px] font-semibold tracking-[-0.6px] text-white">
-      {Icon ? <Icon size={26} /> : row.icon === "pay" || row.category === "payroll"
-        ? <MaskIcon src="/phone/inbox-payroll.svg" size={26} color="#fff" />
-        : <MaskIcon src="/phone/tab-assistant-fill.svg" size={30} color="#fff" />}
+    <span className={cn(tile, "rounded-full")} style={{ width: d.avatar, height: d.avatar }}>
+      <MaskIcon src="/phone/tab-assistant-fill.svg" size={d.assistant} color="#fff" />
     </span>
   )
 }
@@ -246,6 +271,7 @@ const SNAP = { type: "spring", ...SPRING_FAST.smooth } as const
 function InboxRow({ row, onOpen, onDelete }: { row: Row; onOpen: (t: InboxTarget) => void; onDelete: () => void }) {
   const photos = useInboxViewStore((v) => v.photos)
   const lines = useInboxViewStore((v) => v.lines)
+  const density = useInboxViewStore((v) => v.density)
   const properties = useInboxViewStore((v) => v.properties)
   const x = useMotionValue(0)
   // The red layer behind grows with the swipe, never narrower than its button.
@@ -300,10 +326,10 @@ function InboxRow({ row, onOpen, onDelete }: { row: Row; onOpen: (t: InboxTarget
         style={{ x, touchAction: "pan-y" }}
         className="relative bg-(--db-bg-grouped-secondary)"
       >
-        <div className="flex min-h-20 items-center gap-3 py-2 pl-4 pr-3">
+        <div className={cn("flex items-center gap-3 pl-4 pr-3", DENSITY[density].row)}>
           {/* The avatar and text open the conversation; the buttons beside them act directly. */}
-          <button onClick={() => (dragged.current ? undefined : open ? close() : onOpen(row.target))} aria-label={`Open ${row.target.kind === "note" ? row.target.note.title : row.target.kind === "request" ? row.target.request.title : ""} from ${row.name}`} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 text-left active:opacity-60">
-            {photos && <Avatar row={row} />}
+          <button onClick={() => (dragged.current ? undefined : open ? close() : onOpen(row.target))} aria-label={`Open ${row.target.kind === "note" ? row.target.note.title : row.target.kind === "request" ? row.target.request.title : ""} from ${row.name}`} className={cn("flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-60", DENSITY[density].tap)}>
+            {photos && <Avatar row={row} density={density} />}
             <div className="min-w-0 flex-1">
               <Lines row={row} lines={lines} />
               <Properties row={row} properties={properties} />

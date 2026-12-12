@@ -61,7 +61,7 @@ export const COORDINATES: Record<string, { latitude: number; longitude: number; 
 }
 export const coordinatesFor = (loc: Location) => COORDINATES[loc.id] ?? { latitude: 37.7749, longitude: -122.4194, address: "", city: "" }
 
-export const FIRST_NAME = "Bryce"
+export const FIRST_NAME = "Riley"
 
 /** Today's scheduled hours at this location, when there are any. */
 export function scheduledShift(loc: Location): { start: Date; end: Date } | undefined {

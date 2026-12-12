@@ -57,7 +57,7 @@ function dayRows(loc: Location, i: number): Row[] {
     rows.push({ who, role: roles[j % roles.length], start: starts[k] + (j % 2 ? 1 : 0), end: starts[k] + (j % 2 ? 1 : 0) + lens[(k + j) % lens.length] })
   })
   const mine = loc.employee.week[i]
-  if (mine) rows.push({ who: "Bryce L.", role: loc.employee.timeClock?.role ?? "Team", start: mine.start, end: mine.end, mine: true })
+  if (mine) rows.push({ who: "Riley H.", role: loc.employee.timeClock?.role ?? "Team", start: mine.start, end: mine.end, mine: true })
   if (loc.team.length && i % 3 === 0) {
     const m = loc.team[i % loc.team.length]
     rows.push({ who: "Open shift", role: m.role, start: 16, end: 22, open: true })

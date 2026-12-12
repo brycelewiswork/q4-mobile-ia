@@ -31,6 +31,9 @@ import { useStructure } from "@/store/useViewStore"
 const CARD_H = 64
 const GAP = 8
 const PEEK = 8
+// How much darker each card behind the top one gets while the stack is folded, so the stack reads as receding: black
+// at this alpha per level back. Light mode's step; dark mode sets its own, larger one as --stack-recede in ios-dark.css.
+const RECEDE_DIM = 0.03
 const INSET = 6
 const MAX_PEEKS = 2
 const SPRING = { type: "spring", ...SPRING_FAST.smooth } as const
@@ -40,15 +43,13 @@ type TileKind = UpdateKind | "late"
 
 /** How many updates the stack holds at most. */
 const MAX_SHOWN = 4
-const TILE: Record<TileKind, { from: string; to: string }> = {
-  late: { from: "var(--ios-tile-red-from)", to: "var(--ios-tile-red-to)" },
-  payroll: { from: "var(--ios-tile-cyan-from)", to: "var(--ios-tile-cyan-to)" },
-  schedule: { from: "var(--ios-tile-purple-from)", to: "var(--ios-tile-purple-to)" },
-  hiring: { from: "var(--ios-tile-green-from)", to: "var(--ios-tile-green-to)" },
-}
+// Updates share one tile color: a rainbow of tiles made the stack too busy (Chan), and the glyph tells them apart.
+// The one exception is a late person, kept red so it still stands out.
+const TILE = { from: "var(--ios-tile-purple-from)", to: "var(--ios-tile-purple-to)" }
+const LATE_TILE = { from: "var(--ios-tile-red-from)", to: "var(--ios-tile-red-to)" }
 
 function UpdateTile({ kind }: { kind: TileKind }) {
-  const t = TILE[kind]
+  const t = kind === "late" ? LATE_TILE : TILE
   return (
     <Squircle
       cornerRadius={10}
@@ -134,13 +135,14 @@ export function UpdatesStack({ scope, onOpen, onOpenInbox, onMessage }: {
     const depth = Math.min(i, peeks)
     return { y: depth * PEEK, scaleX: (width - 2 * INSET * depth) / width, opacity: i > peeks ? 0 : 1 }
   }
-  // Fanned out, a tap anywhere outside the section folds it back up, like tapping away from a notification stack. A
-  // click, not a pointerdown, so starting to scroll the page doesn't fold it.
+  // Fanned out, a tap anywhere that isn't a card folds it back up, like tapping away from a notification stack: the
+  // page, the gaps between cards, the Clear row and the See More row too. A click, not a pointerdown, so starting to
+  // scroll the page doesn't fold it.
   const section = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!open) return
     const away = (e: MouseEvent) => {
-      if (!section.current?.contains(e.target as Node)) setOpen(false)
+      if (!(e.target as Element).closest?.("[data-stack-card]")) setOpen(false)
     }
     document.addEventListener("click", away, true)
     return () => document.removeEventListener("click", away, true)
@@ -163,9 +165,15 @@ export function UpdatesStack({ scope, onOpen, onOpenInbox, onMessage }: {
       inert={!n}
       className="flex flex-col"
     >
-          {/* Where the section title was: no title now, just the space above the stack, with Clear at its right once the
-              stack fans out (lined up with the cards' right edge). */}
-          <div className="flex h-8 items-center justify-end mb-2">
+          {/* The Clear row holds no space while the stack is folded. It grows open on the stack's spring as the cards fan
+              out, with Clear at its right (lined up with the cards' right edge), and folds away with them. */}
+          <motion.div
+            initial={false}
+            animate={{ height: open ? 40 : 0 }}
+            transition={SPRING}
+            className="flex items-start justify-end"
+          >
+            <div className="flex h-8 items-center">
             <AnimatePresence initial={false}>
               {open && (
                 <motion.div key="clear" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={SPRING}>
@@ -178,7 +186,8 @@ export function UpdatesStack({ scope, onOpen, onOpenInbox, onMessage }: {
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+            </div>
+          </motion.div>
 
           <motion.div
             ref={box}
@@ -202,10 +211,20 @@ export function UpdatesStack({ scope, onOpen, onOpenInbox, onMessage }: {
                     animate={place(i)}
                     exit={{ opacity: 0, scale: 0.96, transition: { duration: DURATION.fast, ease: EASE.standard } }}
                     transition={{ ...SPRING, opacity: { duration: DURATION.fast, ease: EASE.standard } }}
+                    data-stack-card
                     className="absolute inset-x-0 top-0 h-16 origin-top"
                     style={{ zIndex: n - i }}
                   >
                     <Squircle cornerRadius={16} shadow={SHADOW} shadowClassName="block w-full" className="relative h-16 overflow-hidden rounded-[16px] bg-(--ios-card)">
+                      {/* Folded, the cards behind the top one dim a step per level back; it lifts as the stack fans out. */}
+                      <motion.span
+                        aria-hidden
+                        initial={false}
+                        animate={{ opacity: open ? 0 : 1 }}
+                        transition={{ duration: DURATION.normal, ease: EASE.standard }}
+                        className="pointer-events-none absolute inset-0 z-10"
+                        style={{ backgroundColor: `rgb(0 0 0 / calc(var(--stack-recede, ${RECEDE_DIM}) * ${Math.min(i, peeks)}))` }}
+                      />
                       <button
                         type="button"
                         onClick={() => {

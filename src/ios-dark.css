@@ -10,6 +10,8 @@
 
 /* Screen and surfaces */
 .dark .ios-screen { --expand-shadow: rgba(0, 0, 0, 0.55); --expand-shadow-near: rgba(0, 0, 0, 0.35); background-color: var(--db-bg-grouped-primary); --ios-page-tint: color-mix(in srgb, var(--db-bg-grouped-primary) 70%, transparent); --ios-page-tint-strong: color-mix(in srgb, var(--db-bg-grouped-primary) 92%, transparent); }
+/* The Home Inbox stack's folded cards darken this much per level back; dark cards need a bigger step to read as receding. */
+.dark .ios-screen { --stack-recede: 0.12; }
 /* The frosted wash that gives the open More menu its body (the glass under it is already dark). */
 .dark .ios-screen { --ios-menu-wash: rgba(44, 44, 46, 0.72); }
 .dark .ios-screen .bg-\[\#f3f2f6\] { background-color: var(--db-bg-grouped-primary); }
