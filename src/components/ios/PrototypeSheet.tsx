@@ -9,7 +9,6 @@ import { HEADER_REMIXES } from "@/data/headerRemix"
 import { useAssistantStore } from "@/store/useAssistantStore"
 import { useGetMoreStore } from "@/store/useGetMoreStore"
 import { useHeaderRemixStore } from "@/store/useHeaderRemixStore"
-import { useHomeStyleStore } from "@/store/useHomeStyleStore"
 import { useLocationStore } from "@/store/useLocationStore"
 import { MAX_PROMO_CARDS, usePromoCardsStore } from "@/store/usePromoCardsStore"
 import { useResetStore } from "@/store/useResetStore"
@@ -38,8 +37,6 @@ export function PrototypeSheet({ onClosed }: { onClosed: () => void }) {
   const persona = useHeaderRemixStore((s) => s.active)
   const turn = useHeaderRemixStore((s) => (s.active ? s.index[s.active] : 0))
   const remix = useHeaderRemixStore((s) => s.remix)
-  const inboxTop = useHomeStyleStore((s) => s.inboxTop)
-  const toggleInboxTop = useHomeStyleStore((s) => s.toggle)
   const assistant = useAssistantStore((s) => s.on)
   const toggleAssistant = useAssistantStore((s) => s.toggle)
   const reset = useResetStore((s) => s.reset)
@@ -88,9 +85,6 @@ export function PrototypeSheet({ onClosed }: { onClosed: () => void }) {
           </Row>
           <Row label="Get more" divider>
             <Switch checked={getMore} onChange={toggleGetMore} label="Get more from Homebase" />
-          </Row>
-          <Row label="Inbox on top" divider>
-            <Switch checked={inboxTop} onChange={toggleInboxTop} label="Inbox on top" />
           </Row>
           <Row label="Assistant" divider>
             <Switch checked={assistant} onChange={toggleAssistant} label="Assistant" />

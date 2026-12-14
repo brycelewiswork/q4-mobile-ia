@@ -4,7 +4,6 @@ import { Switch } from "@/components/ios/list"
 import { IosGlass } from "@/components/ios/IosGlass"
 import { MAX_PROMO_CARDS, usePromoCardsStore } from "@/store/usePromoCardsStore"
 import { useGetMoreStore } from "@/store/useGetMoreStore"
-import { useHomeStyleStore } from "@/store/useHomeStyleStore"
 import { useAssistantStore } from "@/store/useAssistantStore"
 import { useHeaderRemixStore } from "@/store/useHeaderRemixStore"
 import { useResetStore } from "@/store/useResetStore"
@@ -35,8 +34,6 @@ export function StageSideControls() {
   const turn = useHeaderRemixStore((s) => (s.active ? s.index[s.active] : 0))
   const remix = useHeaderRemixStore((s) => s.remix)
   const reset = useResetStore((s) => s.reset)
-  const inboxTop = useHomeStyleStore((s) => s.inboxTop)
-  const toggleInboxTop = useHomeStyleStore((s) => s.toggle)
   const assistant = useAssistantStore((s) => s.on)
   const toggleAssistant = useAssistantStore((s) => s.toggle)
   const total = persona ? HEADER_REMIXES[persona].length + 1 : 0
@@ -81,11 +78,6 @@ export function StageSideControls() {
           <IconArrowBackUp size={18} stroke={2} />
         </span>
       </button>
-      <div className="mx-3 h-px bg-black/[0.06] dark:bg-white/10" />
-      <label className={`${ROW} pr-2`}>
-        <span className={LABEL}>Inbox on top</span>
-        <Switch checked={inboxTop} onChange={toggleInboxTop} label="Inbox on top" />
-      </label>
       <div className="mx-3 h-px bg-black/[0.06] dark:bg-white/10" />
       {/* Off is today's product for managers: real notifications only, no Assistant items, ideas or Ask field. */}
       <label className={`${ROW} pr-2`}>
