@@ -1,5 +1,5 @@
 import { ChatThread } from "@/components/ios/ChatThread"
-import { Fragment, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import { IconBriefcase, IconFilter, IconAlertHexagonFilled, IconChevronUp, IconSelector, IconClockFilled, IconCoffee, IconSearch, IconSpeakerphone, IconUsers, IconUsersGroup } from "@tabler/icons-react"
 import { ContextMenu } from "@/components/ios/ContextMenu"
 import type { FilterKind, TimeFilters } from "@/components/ios/TimeFilterSheet"
@@ -73,11 +73,12 @@ const FILTERS: { id: Filter; label: string }[] = [
 ]
 
 /** Shifts: a week strip, filters, and the selected day's schedule at this location. */
-export function ShiftsPage({ split }: { loc?: Location; /** Two columns (iPad landscape): the schedule on the left, the chosen shift on the right. */ split?: boolean }) {
+export function ShiftsPage({ split, initialFilter, onFilterUsed }: { loc?: Location; /** Two columns (iPad landscape): the schedule on the left, the chosen shift on the right. */ split?: boolean; /** Open on this filter (Home's Find Cover opens Open shifts). */ initialFilter?: Filter; /** Told once the initial filter has been applied, so the next visit starts on All. */ onFilterUsed?: () => void }) {
   const [selKey, setSelKey] = useState<string | null>(null)
   const date = useDateStore((s) => s.date)
-  const [filter, setFilter] = useState<Filter>("all")
+  const [filter, setFilter] = useState<Filter>(initialFilter ?? "all")
   const [menu, setMenu] = useState<HTMLElement | null>(null)
+  useEffect(() => { if (initialFilter) onFilterUsed?.() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const day = weekdayIndex(date)
   // The data is a pattern, so different weeks reshuffle it a little.
   const scope = useScope()

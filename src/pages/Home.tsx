@@ -1159,7 +1159,10 @@ function GetMore({ items, inGap }: { items: GetMoreItem[]; /** The page spaces i
 /** Home's For You section (the Assistant's ideas). Switched off on every home at leadership's request; flip to bring it back. */
 const SHOW_FOR_YOU = false
 
-function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts, onOpenNextShift, onOpenMyShiftsPage, onOpenInbox, onOpenNote, inboxChatOpen, onMessage }: { /** The Schedule card's message button: a conversation with someone who's late. */ onMessage?: (p: ScheduledShift) => void; /** An Inbox chat is covering Home: changes it caused wait to play until it closes. */ inboxChatOpen?: boolean; /** The header's "things need your review" link. */ onOpenInbox?: () => void; /** An update opens its Inbox note. */ onOpenNote?: (t: InboxTarget) => void; /** The Shifts card opens today's timeline. */ onOpenShifts?: () => void; /** Your own Next Shift card: a sheet about just that shift, as on the employee home. */ onOpenNextShift?: (shift: NextShift) => void; /** Your own Shifts card opens My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** Customize the dashboard: an Edit button at the top right of the page. */ onEdit?: () => void }) {
+/** What a manager home's quick action opens: Add Shift its sheet, Payroll and Hire their pages, Find Cover the open shifts. */
+type ManagerQuickAction = "addShift" | "payroll" | "hire" | "findCover"
+
+function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts, onOpenNextShift, onOpenMyShiftsPage, onOpenInbox, onOpenNote, inboxChatOpen, onMessage, onQuickAction }: { /** The quick actions row: a page or sheet for each button. */ onQuickAction?: (a: ManagerQuickAction) => void; /** The Schedule card's message button: a conversation with someone who's late. */ onMessage?: (p: ScheduledShift) => void; /** An Inbox chat is covering Home: changes it caused wait to play until it closes. */ inboxChatOpen?: boolean; /** The header's "things need your review" link. */ onOpenInbox?: () => void; /** An update opens its Inbox note. */ onOpenNote?: (t: InboxTarget) => void; /** The Shifts card opens today's timeline. */ onOpenShifts?: () => void; /** Your own Next Shift card: a sheet about just that shift, as on the employee home. */ onOpenNextShift?: (shift: NextShift) => void; /** Your own Shifts card opens My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** Customize the dashboard: an Edit button at the top right of the page. */ onEdit?: () => void }) {
   const homeTop = useScrollTopStore((s) => s.home)
   const wire = useStructure()
   const scope = useScope()
@@ -1190,21 +1193,21 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
       )}
 
       {/* Quick actions, an experiment on both manager homes. Manager Log lives here on the OAM home instead of as a card.
-          Find Cover, Add Shift, Payroll and Hire have no page yet. */}
+          Every button opens something: people kept tapping them, since most of Home is tappable. */}
       {!bare && (
         <QuickActions
           className=""
           actions={
             all
               ? [
-                  { label: "Add Shift", Icon: IconCalendarPlus },
-                  { label: "Payroll", Icon: IconCashBanknoteFilled },
-                  { label: "Hire", Icon: IconUserPlus },
+                  { label: "Add Shift", Icon: IconCalendarPlus, onClick: () => onQuickAction?.("addShift") },
+                  { label: "Payroll", Icon: IconCashBanknoteFilled, onClick: () => onQuickAction?.("payroll") },
+                  { label: "Hire", Icon: IconUserPlus, onClick: () => onQuickAction?.("hire") },
                 ]
               : [
                   { label: "Manager Log", Icon: IconBookFilled, onClick: () => onOpenPage("log") },
-                  { label: "Find Cover", Icon: IconUserSearch },
-                  { label: "Run Payroll", Icon: IconCashBanknoteFilled },
+                  { label: "Find Cover", Icon: IconUserSearch, onClick: () => onQuickAction?.("findCover") },
+                  { label: "Run Payroll", Icon: IconCashBanknoteFilled, onClick: () => onQuickAction?.("payroll") },
                 ]
           }
         />
@@ -1540,7 +1543,7 @@ function QuickActions({ actions, className = "pt-4" }: { actions: QuickAction[];
   )
 }
 
-function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage, onTimeOff, onOpenNextShift, onOpenMyShiftsPage }: { /** The Shifts card: My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; /** The Next Shift card: a sheet about that one shift. */ onOpenNextShift?: (shift: NextShift) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** The Time off quick action. */ onTimeOff?: () => void }) {
+function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage, onTimeOff, onAvailability, onOpenNextShift, onOpenMyShiftsPage }: { /** The Availability quick action. */ onAvailability?: () => void; /** The Shifts card: My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; /** The Next Shift card: a sheet about that one shift. */ onOpenNextShift?: (shift: NextShift) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** The Time off quick action. */ onTimeOff?: () => void }) {
   const homeTop = useScrollTopStore((s) => s.home)
   const scope = useScope()
   const all = scope.length > 1
@@ -1560,8 +1563,8 @@ function EmployeeDashboard({ loc, split, bare, onScroll, onOpenPage, onTimeOff, 
         actions={[
           { label: "Cash Out", Icon: IconCoinFilled, onClick: () => onOpenPage("earnings") },
           { label: "Time off", Icon: IconCalendarPlus, onClick: onTimeOff },
-          // No availability page on Home yet.
-          { label: "Availability", Icon: IconCalendarWeekFilled },
+          // Availability lives on the Account page of the profile sheet.
+          { label: "Availability", Icon: IconCalendarWeekFilled, onClick: onAvailability },
         ]}
       />
       </Intro>
@@ -1778,6 +1781,13 @@ function IosHome() {
   // Where the profile sheet opens: the avatar goes straight to Account, the gear to the Settings list.
   const [profileStart, setProfileStart] = useState<"account" | undefined>("account")
   const openProfile = (start?: "account") => { setProfileStart(start); setProfileOpen(true) }
+  // Find Cover lands on the Shifts tab with Open shifts picked; the filter goes back to All once used.
+  const [shiftsFilter, setShiftsFilter] = useState<"open" | undefined>(undefined)
+  const quickAction = (a: ManagerQuickAction) => {
+    if (a === "addShift") return setShiftOpen(true)
+    if (a === "findCover") { setHomePage(null); setLocOpen(null); setExtra(null); setShiftsFilter("open"); setTab("shifts"); return }
+    setHomePage(null); setLocOpen(null); setExtra(a === "hire" ? "hiring" : "payroll")
+  }
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [chatStart, setChatStart] = useState<string | undefined>(undefined)
   // Bumped each time a chat is chosen from the menu, so an open chat swaps in place instead of reopening.
@@ -1989,10 +1999,10 @@ function IosHome() {
                   // A conversation with whoever is late, opened with a nudge already sent.
                   const first = p.who.split(" ")[0]
                   setChatOpen({ id: `${loc.id}:late:${p.who}`, kind: "dm", title: p.who, preview: "", time: "", unread: false, l: loc, thread: [{ from: "You", me: true, text: `Hi ${first}, your shift started at ${clockTime(p.start)}. Are you on your way?`, time: "Today " + clockTime(Math.floor(p.start) + 0.25).toLowerCase() }] })
-                }} onOpenNextShift={setNextShift} onOpenMyShiftsPage={openMyShifts} />
+                }} onOpenNextShift={setNextShift} onOpenMyShiftsPage={openMyShifts} onQuickAction={quickAction} />
               </DashboardEditContext.Provider>
             ) : (
-              <EmployeeDashboard loc={loc} split={split} onScroll={onScroll} onOpenPage={setHomePage} onTimeOff={() => { setHomePage(null); setLocOpen(null); setExtra("timeoff") }} onOpenNextShift={setNextShift} onOpenMyShiftsPage={openMyShifts} />
+              <EmployeeDashboard loc={loc} split={split} onScroll={onScroll} onOpenPage={setHomePage} onTimeOff={() => { setHomePage(null); setLocOpen(null); setExtra("timeoff") }} onAvailability={() => openProfile("account")} onOpenNextShift={setNextShift} onOpenMyShiftsPage={openMyShifts} />
             )}
           </OpenLocationContext.Provider>
         </ScopeContext.Provider>
@@ -2011,7 +2021,7 @@ function IosHome() {
         <OverlayRoot.Provider value={screen}>
         <ScreenScroll key={tab} locationId={`${tab}:${loc.id}`} onScroll={onScroll} top={54} fade={false}>
           {tab === "money" && <MoneyPage loc={loc} />}
-          {tab === "shifts" && <ShiftsPage loc={loc} />}
+          {tab === "shifts" && <ShiftsPage loc={loc} initialFilter={shiftsFilter} onFilterUsed={() => setShiftsFilter(undefined)} />}
           {tab === "time" && <TimePage loc={loc} filters={timeFilters} onFilter={setFilterSheet} />}
           {tab === "chat" && <ChatPage loc={loc} onOpen={setChatOpen} />}
         </ScreenScroll>
