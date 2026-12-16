@@ -5,7 +5,8 @@ import { tipsWeek } from "@/data/tips"
 import { useNowHours } from "@/lib/useNowHours"
 import { LABOR_TARGET, TARGET_LINE, average, barFill, over, laborDays, laborProjection, laborShare, laborWeeks } from "@/data/labor"
 import type { Location } from "@/data/locations"
-import { useHeroChartStore, type HeroChart } from "@/store/useHeroChartStore"
+import { DAY_CHARTS, useHeroChartStore, type HeroChart } from "@/store/useHeroChartStore"
+import { DayLines, DayOverlay, DayStacked } from "@/components/ios/HeroDayCharts"
 import { WEEKDAYS, compactDollars, dollars, salesPeriod, salesWeek, todayByHour } from "@/data/sales"
 
 /** This chart's palette, being tried: sales in purple, labor (and payroll, its dollars) in the labor teal. */
@@ -17,7 +18,7 @@ export type Focus = "sales" | "labor"
 /** A deselected series: darker than the fill-secondary gray of the days still to come, so what has happened reads above what is forecast. */
 const GREY = "var(--db-label-tertiary)"
 const TIPS_C = "var(--viz-series-8)"
-const palette = (focus?: Focus) => ({ sales: focus === "labor" ? GREY : SALES_C, labor: focus === "sales" ? GREY : LABOR_C, tips: focus === "labor" ? GREY : TIPS_C })
+export const palette = (focus?: Focus) => ({ sales: focus === "labor" ? GREY : SALES_C, labor: focus === "sales" ? GREY : LABOR_C, tips: focus === "labor" ? GREY : TIPS_C })
 
 const GAP = 6
 const CHART_H = 80
@@ -241,7 +242,7 @@ function Headline({ loc, focus, onFocus, labor }: { loc: Location; focus: Focus;
 }
 
 /** People on the clock in each hour of today, from the schedule (a shift counts for every hour it covers). */
-const staffByHour = (loc: Location) =>
+export const staffByHour = (loc: Location) =>
   Array.from({ length: 24 }, (_, h) => loc.schedule.filter((x) => x.start < h + 1 && x.end > h).length)
 
 /**
@@ -385,18 +386,21 @@ export function SalesLaborBars({ loc, focus, labor = false, mode: forced }: { /*
   const picked = useHeroChartStore((s) => s.mode)
   const mode = forced ?? picked
   const today = useHeroChartStore((s) => s.range) === "today"
+  if (mode === "lines") return <DayLines loc={loc} labor={labor} />
+  if (mode === "stacked") return <DayStacked loc={loc} labor={labor} />
+  if (mode === "overlay") return <DayOverlay loc={loc} labor={labor} />
   return mode === "draft" ? <Draft loc={loc} focus={focus} labor={labor} /> : today ? <Today loc={loc} focus={focus} /> : mode === "split" ? <Split loc={loc} focus={focus} /> : <Side loc={loc} focus={focus} />
 }
 
 export function SalesLaborChart({ mode, loc, onOpenLabor, onOpenPayroll, onOpenTips, onOpenSales, onOpenCompare }: { /** Draw this version whatever the controls say. */ mode?: HeroChart; loc: Location; onOpenLabor?: () => void; onOpenPayroll?: () => void; onOpenTips?: () => void; onOpenSales?: () => void; /** Tapping the bars opens sales against labor. */ onOpenCompare?: () => void }) {
   const picked = useHeroChartStore((s) => s.mode)
   // The new version is a day view, so the numbers under it are today's, whatever the span control says.
-  const today = useHeroChartStore((s) => s.range) === "today" || (mode ?? picked) === "draft"
+  const today = useHeroChartStore((s) => s.range) === "today" || DAY_CHARTS.includes(mode ?? picked)
   const focus = useHeroChartStore((s) => s.focus)
   const setFocus = useHeroChartStore((s) => s.setFocus)
   const laborOn = useHeroChartStore((s) => s.laborOn)
   const toggleLabor = useHeroChartStore((s) => s.toggleLabor)
-  const draft = (mode ?? picked) === "draft"
+  const draft = DAY_CHARTS.includes(mode ?? picked)
   if (!laborDays(loc).length) return null
   return (
     // Switching the highlighted series crossfades: every color in here eases to its new value over 200ms.

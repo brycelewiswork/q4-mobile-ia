@@ -12,6 +12,9 @@ export const useVersionsStore = create<{
   picked: { name: string; rect: PickedRect } | null
   pick: (name: string, rect: PickedRect) => void
   clear: () => void
+  /** Uses the version in the middle of the open carousel; the button under the phone calls it. */
+  accept: (() => void) | null
+  setAccept: (f: (() => void) | null) => void
   /** A version was confirmed: the phone comes forward while the version lands back on it. */
   confirming: boolean
   confirm: () => void
@@ -28,6 +31,8 @@ export const useVersionsStore = create<{
   picked: null,
   pick: (name, rect) => set({ picked: { name, rect } }),
   clear: () => set({ picked: null, confirming: false }),
+  accept: null,
+  setAccept: (accept) => set({ accept }),
   confirming: false,
   confirm: () => set({ confirming: true }),
   viewed: {},

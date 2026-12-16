@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { StageBackdrop } from "@/components/StageBackdrop"
 import { useVersionsStore } from "@/store/useVersionsStore"
+import { VersionsButton } from "@/components/ios/VersionsOverlay"
 import { FOOTER_H, HEADER_H, useFit, type Size } from "@/lib/device"
 
 export type ScreenRect = { x: number; y: number; w: number; h: number; radius: number }
@@ -12,6 +13,9 @@ export type ScreenRect = { x: number; y: number; w: number; h: number; radius: n
  * `art` paints the bezel / body (and any shadow) inside the box; `overlay` paints on top of the screen
  * (bezel art that must cover the corners, camera, home bar). Children are the app.
  */
+/** The Versions button under the device, and the gap above it. */
+const BELOW_H = 48
+
 export function DeviceShell({
   box,
   screen,
@@ -64,7 +68,7 @@ export function DeviceShell({
   const deviceRef = useRef<HTMLDivElement>(null)
   // A section picked in versions mode: the phone blurs and falls back and away, leaving the stage to the versions.
   const receded = useVersionsStore((s) => !!s.picked && !s.confirming)
-  const scale = useFit(box, screen.w, (header ? headerH : 0) + (footer ? FOOTER_H : 0) + controlsH)
+  const scale = useFit(box, screen.w, (header ? headerH : 0) + (footer ? FOOTER_H + BELOW_H : 0) + controlsH)
   return (
     <div
       className="relative flex h-svh w-full items-center justify-center overflow-hidden"
@@ -111,6 +115,8 @@ export function DeviceShell({
         {side && <div className="absolute left-full top-1/2 z-[60] ml-6 -translate-y-1/2 transition-opacity duration-300" style={receded ? { opacity: 0, pointerEvents: "none" } : undefined}>{side}</div>}
       </div>
       </div>
+      {/* Right under the phone. */}
+      {footer && <div className="relative z-[9999] flex shrink-0 justify-center" style={{ height: BELOW_H, paddingTop: 12 }}><VersionsButton /></div>}
       </div>
     </div>
   )

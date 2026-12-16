@@ -1,11 +1,16 @@
 import { create } from "zustand"
 
 /** Ways to draw the home hero's sales-versus-labor chart, being explored from beside the phone. */
-export type HeroChart = "side" | "split" | "draft"
+export type HeroChart = "side" | "split" | "draft" | "lines" | "stacked" | "overlay"
+/** The versions that draw today by hour, with labor as a toggle. */
+export const DAY_CHARTS: HeroChart[] = ["draft", "lines", "stacked", "overlay"]
 export const HERO_CHARTS: { id: HeroChart; label: string }[] = [
   { id: "side", label: "Side by side" },
   { id: "split", label: "100% bars" },
   { id: "draft", label: "New version" },
+  { id: "lines", label: "Lines" },
+  { id: "stacked", label: "Stacked" },
+  { id: "overlay", label: "Bars and line" },
 ]
 
 /** What span the hero chart covers: the week so far, or just today. */

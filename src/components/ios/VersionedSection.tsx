@@ -76,6 +76,14 @@ function Carousel({ name, versions, start, rect, onChoose, closed, onGone }: { n
     confirm()
     setLeaving(true)
   }
+  // The button under the phone is the one that accepts.
+  const acceptRef = useRef(accept)
+  acceptRef.current = accept
+  const setAccept = useVersionsStore((s) => s.setAccept)
+  useEffect(() => {
+    setAccept(() => acceptRef.current())
+    return () => setAccept(null)
+  }, [setAccept])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Enter" && !(e.target as HTMLElement | null)?.closest?.("button, input, textarea, select")) accept()
@@ -125,16 +133,6 @@ function Carousel({ name, versions, start, rect, onChoose, closed, onGone }: { n
           </button>
         )
       })}
-      <div className="absolute inset-x-0 flex justify-center" style={{ bottom: FOOTER_H + 28 }}>
-        <button
-          type="button"
-          onClick={accept}
-          disabled={leaving}
-          className={cn("type-body-large-emphasized pointer-events-auto h-11 rounded-full bg-[#0a7aff] px-5 text-white transition-[opacity,transform] duration-200 hover:scale-105 active:scale-95", leaving && "pointer-events-none opacity-0")}
-        >
-          Use this version
-        </button>
-      </div>
       <motion.div
         className="ios-screen pointer-events-auto absolute"
         style={{ width: rect.w, x, background: "transparent" }}

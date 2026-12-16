@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { motion, useMotionTemplate, useMotionValue, useSpring } from "motion/react"
+import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useSpring } from "motion/react"
+import { TextMorph } from "torph/react"
 import { IconVersions } from "@tabler/icons-react"
 import { useVersionsStore } from "@/store/useVersionsStore"
 import { cn } from "@/lib/utils"
@@ -22,25 +23,66 @@ function screenRadius(screen: HTMLElement, scale: number) {
   return RADIUS
 }
 
-/** The button under the phone that turns versions mode on and off. Mouse only: the footer isn't shown on a phone. */
+/**
+ * The button right under the phone: it turns versions mode on and off, and while a section's versions are open it
+ * becomes "Use this version" (the same button, its label morphing), which puts the one in the middle on the page.
+ * Mouse only: the stage controls aren't shown on a phone.
+ */
 export function VersionsButton() {
   const on = useVersionsStore((s) => s.on)
   const toggle = useVersionsStore((s) => s.toggle)
+  const picked = useVersionsStore((s) => !!s.picked)
+  const confirming = useVersionsStore((s) => s.confirming)
+  const accept = useVersionsStore((s) => s.accept)
+  const using = picked && !confirming
+  // The page lays the button out under the phone; it is drawn from the page's top level, so it can sit above the carousel.
+  const anchor = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  useLayoutEffect(() => {
+    const el = anchor.current
+    if (!el) return
+    const read = () => {
+      const r = el.getBoundingClientRect()
+      setPos((p) => (p && Math.abs(p.x - (r.left + r.width / 2)) < 0.5 && Math.abs(p.y - r.top) < 0.5 ? p : { x: r.left + r.width / 2, y: r.top }))
+    }
+    read()
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    window.addEventListener("resize", read)
+    return () => { ro.disconnect(); window.removeEventListener("resize", read) }
+  }, [])
   return (
     <>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-pressed={on}
-        className={cn(
-          "type-body-medium flex h-9 items-center gap-1.5 rounded-full px-3.5 transition-colors",
-          on ? "text-white" : "bg-(--db-fill-primary) text-(--db-label-vibrant-primary)",
-        )}
-        style={on ? { backgroundColor: BLUE } : undefined}
-      >
-        <IconVersions size={18} stroke={1.75} />
-        Versions
-      </button>
+      <div ref={anchor} aria-hidden className="h-9 w-px" />
+      {pos && createPortal(
+      <div className="fixed z-[9999]" style={{ left: pos.x, top: pos.y, transform: "translateX(-50%)" }}>
+      {/* Choosing a version: the button grows and rises toward the versions, then settles back when it's done. */}
+      <motion.div animate={{ y: using ? -72 : 0 }} transition={{ type: "spring", stiffness: 320, damping: 32 }}>
+        <motion.button
+          layout
+          type="button"
+          onClick={() => (picked ? accept?.() : toggle())}
+          aria-pressed={on}
+          disabled={confirming}
+          transition={{ type: "spring", stiffness: 420, damping: 36 }}
+          className={cn(
+            "flex items-center overflow-hidden whitespace-nowrap transition-colors duration-200",
+            using ? "type-body-large-emphasized h-12 px-6 shadow-[0_6px_22px_rgba(10,122,255,0.35)]" : "type-body-medium h-9 px-3.5",
+            on ? "bg-[#0a7aff] text-white" : "bg-black/6 text-[#2c2935] dark:bg-white/12 dark:text-white/90",
+          )}
+          style={{ borderRadius: 999 }}
+        >
+          <AnimatePresence initial={false}>
+            {!using && (
+              <motion.span key="icon" className="flex" initial={{ width: 0, opacity: 0, marginRight: 0 }} animate={{ width: 18, opacity: 1, marginRight: 6 }} exit={{ width: 0, opacity: 0, marginRight: 0 }} transition={{ duration: 0.2 }}>
+                <IconVersions size={18} stroke={1.75} />
+              </motion.span>
+            )}
+          </AnimatePresence>
+          <TextMorph>{using ? "Use this version" : "Versions"}</TextMorph>
+        </motion.button>
+      </motion.div>
+      </div>, document.body)}
       {on && <VersionsOverlay />}
     </>
   )
