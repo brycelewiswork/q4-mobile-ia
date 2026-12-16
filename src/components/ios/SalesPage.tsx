@@ -2,9 +2,10 @@ import { useLayoutEffect, useState, type ReactNode } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { Card } from "@/components/ios/list"
 import { Figure } from "@/components/ios/DataCard"
-import { PaceChart } from "@/components/ios/SalesCard"
+import { PaceChart, SalesCard } from "@/components/ios/SalesCard"
 import type { Location } from "@/data/locations"
-import { PACE_FILL, SALES_FILL, WEEKDAYS, compactDollars, dollars, niceTop, percent, periodStart, salesPeriod, type SalesPeriod } from "@/data/sales"
+import { PACE_FILL, SALES_FILL, WEEKDAYS, compactDollars, dollars, niceTop, percent, periodStart, projectedPoints, salesPeriod, type SalesPeriod } from "@/data/sales"
+import { useNowHours } from "@/lib/useNowHours"
 import { SegmentedControl } from "@/components/ios/SegmentedControl"
 import { MONTHS } from "@/lib/dates"
 import { DURATION, EASE } from "@/lib/motion"
@@ -125,19 +126,19 @@ function ChartCard({ title, figure, children, summary }: { title: string; /** Th
 }
 
 /** One bar on the hero chart: a day, or for a quarter a week. Spans and positions are in days from the period's start. */
-type Bucket = { start: number; len: number; usual: number; actual?: number; running: boolean; name: string }
+type Bucket = { start: number; len: number; usual: number; actual?: number; projected?: number; running: boolean; name: string }
 
 /**
  * The hero chart's bars: an hour each for a day, a day each for a week or a month, a week each for a quarter and a month
  * each for a year (a day a bar would be too thin). Spans still to come carry only their usual amount.
  */
-function buckets(period: SalesPeriod, usual: number[], actual: number[]): Bucket[] {
+function buckets(period: SalesPeriod, usual: number[], actual: number[], projected?: number[]): Bucket[] {
   const start = periodStart(period)
   const date = (i: number) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
   const today = actual.length - 1
   const dayName = (i: number) => (period === "week" ? WEEKDAYS[i] : date(i).toLocaleDateString("en-US", { month: "short", day: "numeric" }))
   if (period === "day" || period === "week" || period === "month") {
-    return usual.map((u, i) => ({ start: i, len: 1, usual: u, actual: i <= today ? actual[i] : undefined, running: i === today, name: period === "day" ? hourLabel(i) : dayName(i) }))
+    return usual.map((u, i) => ({ start: i, len: 1, usual: u, actual: i <= today ? actual[i] : undefined, projected: projected && projected[i] > 0 ? projected[i] : undefined, running: i === today, name: period === "day" ? hourLabel(i) : dayName(i) }))
   }
   // A quarter in calendar weeks, Monday to Sunday (its first and last may be short); a year in months.
   const opens = (i: number) => (period === "year" ? date(i).getDate() === 1 : date(i).getDay() === 1)
@@ -163,7 +164,8 @@ function buckets(period: SalesPeriod, usual: number[], actual: number[]): Bucket
  */
 export function SalesPage({ loc }: { loc: Location }) {
   const [period, setPeriod] = useState<SalesPeriod>("day")
-  const w = salesPeriod(loc, period)
+  const clock = useNowHours()
+  const w = salesPeriod(loc, period, clock)
   const [plotRef, plotW] = useWidth<HTMLDivElement>()
   if (!w) {
     return <p className="px-4 pt-6 text-center type-body-medium text-(--db-label-secondary)">Connect a point of sale to see sales here.</p>
@@ -176,9 +178,9 @@ export function SalesPage({ loc }: { loc: Location }) {
   const now = (w.today + 0.5) / days
   const strong = marks.reduce((at, m, i) => (Math.abs(m.at - now) < Math.abs(marks[at].at - now) ? i : at), 0)
 
-  const bars = buckets(period, w.usual, w.actual)
+  const bars = buckets(period, w.usual, w.actual, w.projected)
   const unit = UNIT[period]
-  const barTop = niceTop(Math.max(...bars.map((b) => Math.max(b.usual, b.actual ?? 0))))
+  const barTop = niceTop(Math.max(...bars.map((b) => Math.max(b.usual, b.actual ?? 0, b.projected ?? 0))))
   // Only finished spans count toward beating usual (the one still running would always look short), and only ones that
   // usually sell something: a closed hour isn't a win.
   const done = bars.filter((b) => b.actual !== undefined && !b.running && b.usual > 0)
@@ -186,11 +188,14 @@ export function SalesPage({ loc }: { loc: Location }) {
   const best = done.reduce<Bucket | undefined>((m, b) => (!m || b.actual! > m.actual! ? b : m), undefined)
   const BAR_H = 120
 
-  const paceTop = niceTop(Math.max(...w.bandHigh.map((v, i) => v + (v - w.bandLow[i]) / 2), ...w.actualCum))
+  const paceTop = niceTop(Math.max(...w.bandHigh.map((v, i) => v + (v - w.bandLow[i]) / 2), ...w.actualCum, ...projectedPoints(w).map((p) => p.value)))
   const PACE_H = BAR_H
 
   return (
     <div className="flex flex-col gap-4 pb-10 pt-2 tracking-[-0.43px]">
+      {/* What Home's card said, kept here: today against a usual day. */}
+      <SalesCard loc={loc} detail />
+
       {/* One letter each, heavier than the control's default so a single letter holds its segment; the full name is for screen readers. */}
       <SegmentedControl
         options={PERIODS.map((p) => ({ id: p.id, ariaLabel: p.label, label: <span className={p.id === period ? "font-bold" : "font-semibold"}>{p.label[0]}</span> }))}
@@ -216,7 +221,7 @@ export function SalesPage({ loc }: { loc: Location }) {
               exit={{ opacity: 0 }}
               transition={{ duration: DURATION.normal, ease: EASE.standard }}
             >
-              <Plot top={barTop} height={BAR_H} label={bars.filter((b) => b.actual !== undefined).map((b) => `${b.name}: ${dollars(b.actual!)}, usual ${dollars(b.usual)}`).join(". ")}>
+              <Plot top={barTop} height={BAR_H} label={bars.filter((b) => b.actual !== undefined).map((b) => `${b.name}: ${dollars(b.actual!)}, usual ${dollars(b.usual)}`).join(". ") + (period === "day" ? `. Projected for the day: ${dollars(w.pace)}.` : "")}>
                 {bars.map((b, i) => (
                   <span
                     key={i}
@@ -226,7 +231,11 @@ export function SalesPage({ loc }: { loc: Location }) {
                     <span className="relative block h-full">
                       {/* The usual amount, gray, behind; the actual in front, so a short day leaves gray showing above it. The one still running is lighter. */}
                       <span className="absolute inset-x-0 bottom-0 rounded-t-[4px] bg-(--db-fill-secondary)" style={{ height: `${(b.usual / barTop) * 100}%` }} />
-                      {b.actual !== undefined && (
+                      {/* What's still to come today at its pace, faint, over the gray; the hour now running fills in as the clock moves. */}
+                      {b.projected !== undefined && (
+                        <span className="absolute inset-x-0 bottom-0 rounded-t-[4px] opacity-30" style={{ height: `${(b.projected / barTop) * 100}%`, backgroundImage: SALES_FILL }} />
+                      )}
+                      {b.actual !== undefined && b.actual > 0 && (
                         <span className={cn("absolute inset-x-0 bottom-0 rounded-t-[4px]", b.running && "opacity-50")} style={{ height: `${(b.actual / barTop) * 100}%`, backgroundImage: SALES_FILL }} />
                       )}
                     </span>

@@ -28,6 +28,10 @@ export type SalesWeek = {
   todayVsUsual: number
   /** Where the week lands at this pace: week to date, scaled by how much of a usual week is still to come. */
   pace: number
+  /** Today by hour only: what's still to come at today's pace, one per hour like `usual`. The hour now running carries its whole expected amount; hours already done are 0. */
+  projected?: number[]
+  /** Today by hour only: where the clock is on the chart, in hours from midnight (13.5 = 1:30p). The last running-total point sits here, not at the end of its hour. */
+  endAt?: number
 }
 
 const PAST = 4
@@ -38,7 +42,7 @@ const LEVEL = [0.91, 0.97, 1.03, 1.09]
 export type SalesPeriod = "day" | "week" | "month" | "quarter" | "year"
 
 /** The period's days so far against the same span of the last four periods, from each day's plan. */
-function run(loc: Location, plan: number[], actual: number[]): SalesWeek {
+function run(loc: Location, plan: number[], actual: number[], hourDone = 1): SalesWeek {
   const today = actual.length - 1
   const seed = loc.id.length
   const past = LEVEL.map((lv, w) => plan.map((p, d) => p * lv * (1 + 0.03 * Math.sin(w * 2.1 + d * 1.3 + seed))))
@@ -49,7 +53,8 @@ function run(loc: Location, plan: number[], actual: number[]): SalesWeek {
   const bandHigh = usualCum.map((_, i) => Math.max(...pastCums.map((c) => c[i])))
   const actualCum = cumulative(actual)
   const weekToDate = actualCum[actualCum.length - 1]
-  const usualByNow = usualCum[today + 1]
+  // The last span is still running, so only the part of it that has happened counts toward a usual amount by now.
+  const usualByNow = usualCum[today] + (usualCum[today + 1] - usualCum[today]) * hourDone
   return {
     actual,
     usual,
@@ -69,10 +74,10 @@ function run(loc: Location, plan: number[], actual: number[]): SalesWeek {
   }
 }
 
-/** A usual day's share by hour, midnight first: open 7a to 11p, with a lunch peak and a bigger dinner one. */
+/** A usual day's share by hour, midnight first: open 7a to 10p, with a lunch peak and a bigger dinner one. */
 const HOUR_SHAPE = (() => {
   const raw = Array.from({ length: 24 }, (_, h) =>
-    h < 7 || h > 22 ? 0 : 0.15 + 0.8 * Math.exp(-(((h - 12) / 2) ** 2)) + Math.exp(-(((h - 18.5) / 2.2) ** 2)),
+    h < 7 || h > 21 ? 0 : 0.15 + 0.8 * Math.exp(-(((h - 12) / 2) ** 2)) + Math.exp(-(((h - 18.5) / 2.2) ** 2)),
   )
   const total = raw.reduce((a, b) => a + b, 0)
   return raw.map((v) => v / total)
@@ -97,18 +102,33 @@ export function periodStart(period: SalesPeriod) {
 
 /**
  * The week, month or quarter so far. Days in this week are the location's real ones; earlier days in the month or quarter
- * are made up from the plan, running near this week's level so the story holds across periods.
+ * are made up from the plan, running near this week's level so the story holds across periods. `now` is the clock in hours
+ * from midnight (from `useNowHours`): the day view stops there and projects the hours after it. The default is the end of the day.
  */
-export function salesPeriod(loc: Location, period: SalesPeriod): SalesWeek | null {
+export function salesPeriod(loc: Location, period: SalesPeriod, now = 24): SalesWeek | null {
   if (period === "week" || loc.noPos) return salesWeek(loc)
   const week = salesWeek(loc)!
   if (period === "day") {
-    // Today hour by hour, midnight to midnight. The week's figure for today is the whole day, so every hour is in.
+    // Today hour by hour, midnight to midnight. The week's figure for today is the whole day as it's headed, so it's the
+    // day's total; what's happened by now is the hours the clock has passed, and the rest is projected at the same pace.
     const usualDay = week.usual[week.today]
     const plan = HOUR_SHAPE.map((f) => f * usualDay)
     const wobble = HOUR_SHAPE.map((f, h) => f * (1 + 0.08 * Math.sin(h * 1.9 + loc.id.length)))
     const sum = wobble.reduce((a, b) => a + b, 0)
-    return run(loc, plan, wobble.map((f) => (f / sum) * week.actual[week.today]))
+    const hourly = wobble.map((f) => (f / sum) * week.actual[week.today])
+    const hour = Math.min(23, Math.max(0, Math.floor(now)))
+    const done = Math.min(1, now - hour)
+    const so = hourly.slice(0, hour + 1).map((v, h) => (h === hour ? v * done : v))
+    const w = run(loc, plan, so, done)
+    // Before the first sale a usual day has nothing to compare against yet, so lean on the day's overall pace.
+    const early = w.usualByNow === 0
+    return {
+      ...w,
+      projected: hourly.map((v, h) => (h >= hour ? v : 0)),
+      endAt: hour + done,
+      vsUsual: early ? week.actual[week.today] / usualDay - 1 : w.vsUsual,
+      pace: week.actual[week.today],
+    }
   }
   const start = periodStart(period)
   const months = period === "month" ? 1 : period === "quarter" ? 3 : 12
@@ -124,6 +144,22 @@ export function salesPeriod(loc: Location, period: SalesPeriod): SalesWeek | nul
     return inWeek ? week.actual[(d.getDay() + 6) % 7] : plan[i] * level * (1 + 0.05 * Math.sin(i * 1.7 + loc.id.length))
   })
   return run(loc, plan, actual)
+}
+
+/**
+ * The projected running total for today by hour, as points along the chart: it starts at the clock, with today's sales so
+ * far, and climbs through the rest of the hours to the day's projected end. Empty for any period but today.
+ */
+export function projectedPoints(w: SalesWeek): { at: number; value: number }[] {
+  if (!w.projected || w.endAt === undefined) return []
+  const sofar = w.actualCum[w.actualCum.length - 1]
+  const out = [{ at: w.endAt, value: sofar }]
+  let total = sofar
+  for (let h = w.today; h < w.projected.length; h++) {
+    total += h === w.today ? w.projected[h] * (w.today + 1 - w.endAt) : w.projected[h]
+    out.push({ at: h + 1, value: total })
+  }
+  return out
 }
 
 export const dollars = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`
@@ -145,3 +181,20 @@ export const SALES_FILL = "linear-gradient(180deg, color-mix(in oklch, var(--db-
 
 /** The pace line's colors as a CSS gradient, left to right: teal into blue into purple. For the Pace figure, so it wears its line's color. */
 export const PACE_FILL = "linear-gradient(90deg, color-mix(in oklch, var(--db-blue-500) 70%, var(--db-green-500)), var(--db-blue-500), var(--db-purple-500))"
+
+/**
+ * Today hour by hour, as far as the clock has got. `w` is the day's hourly series, whose actual spreads today's sales over
+ * every hour; this keeps that total but lays it over only the hours that have happened (the current one part-way), then
+ * projects the rest at a usual day's shape, scaled by how today is running against a usual day by now.
+ * `projected` stacks on `actual` (the hour in progress has both); `pace` is today over usual, as a ratio.
+ */
+export function todayByHour(w: SalesWeek, now: number) {
+  const elapsed = (h: number) => Math.min(1, Math.max(0, now - h))
+  const total = w.actual.reduce((a, b) => a + b, 0)
+  const weight = w.actual.reduce((a, v, h) => a + v * elapsed(h), 0)
+  const actual = w.actual.map((v, h) => (weight ? ((v * elapsed(h)) / weight) * total : 0))
+  const usualSoFar = w.usual.reduce((a, u, h) => a + u * elapsed(h), 0)
+  const pace = usualSoFar ? total / usualSoFar : 1
+  const projected = w.usual.map((u, h) => u * pace * (1 - elapsed(h)))
+  return { actual, projected, pace }
+}

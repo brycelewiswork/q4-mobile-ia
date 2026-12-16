@@ -1,7 +1,7 @@
 import { useResetState } from "@/store/useResetStore"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { IconCalendarWeekFilled, IconClockExclamation, IconUserFilled, IconX } from "@tabler/icons-react"
+import { IconCalendarWeekFilled, IconCashBanknoteFilled, IconClockExclamation, IconClockFilled, IconMessageCircleFilled, IconUserFilled, IconX } from "@tabler/icons-react"
 import { MessageLate } from "@/components/ios/ShiftsCard"
 import { clock } from "@/components/ios/formKit"
 import { rightNow } from "@/data/rightNow"
@@ -15,6 +15,7 @@ import type { Location, ScheduledShift, UpdateKind } from "@/data/locations"
 import { DURATION, EASE, SPRING_FAST } from "@/lib/motion"
 import type { ShadowLayer } from "@/lib/shadows"
 import { useStructure } from "@/store/useViewStore"
+import { Card, HomeSectionTitle } from "@/components/ios/list"
 
 /*
  * Apple's notification stack, as on the Lock Screen and in Notification Center:
@@ -48,12 +49,20 @@ const MAX_SHOWN = 4
 const TILE = { from: "var(--ios-tile-purple-from)", to: "var(--ios-tile-purple-to)" }
 const LATE_TILE = { from: "var(--ios-tile-red-from)", to: "var(--ios-tile-red-to)" }
 
-function UpdateTile({ kind }: { kind: TileKind }) {
+function UpdateTile({ kind, bare, compact }: { kind: TileKind; /** No rounded square: a bigger filled glyph in the tile's color (Inverse surfaces). */ bare?: boolean; /** With bare: a 24pt box and a 20pt glyph (Gradient's list). */ compact?: boolean }) {
   const t = kind === "late" ? LATE_TILE : TILE
+  if (bare) {
+    const Glyph = kind === "payroll" ? IconCashBanknoteFilled : kind === "late" ? IconClockFilled : kind === "schedule" ? IconCalendarWeekFilled : IconUserFilled
+    return (
+      <span className={`flex shrink-0 items-center justify-center ${compact ? "size-6" : "size-10"}`} style={{ color: compact && kind !== "late" ? "var(--ios-label)" : `color-mix(in srgb, ${t.from}, ${t.to})` }}>
+        <Glyph size={compact ? 20 : 28} aria-hidden />
+      </span>
+    )
+  }
   return (
     <Squircle
       cornerRadius={10}
-      className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-white"
+      className="update-tile flex size-10 shrink-0 items-center justify-center rounded-[10px] text-white"
       style={{ backgroundImage: `linear-gradient(163.82deg, ${t.from} 7.94%, ${t.to} 91.98%)` }}
     >
       {kind === "payroll" ? (
@@ -77,6 +86,25 @@ function UpdateTile({ kind }: { kind: TileKind }) {
 /** `key` is unique across locations (two locations can have the same update); `loc` is whose it is. */
 type StackItem = { key: string; loc: Location; kind: TileKind; title: string; detail: string; update?: Location["updates"][number]; late?: ScheduledShift }
 
+/** The updates worth showing, most pressing first: whoever is late, then the rest by urgency. */
+function useUpdateItems(scope: Location[], onMessage?: (p: ScheduledShift) => void): StackItem[] {
+  // The same late person the Schedule card counts, on top so they're seen and messaged without opening anything.
+  const now = useNowHours()
+  const many = scope.length > 1
+  const where = (l: Location, detail: string) => (many ? `${shortLocationName(l)} · ${detail}` : detail)
+  const lateAt = onMessage ? scope.map((l) => ({ l, p: rightNow(l.schedule, now).late[0] })).find((x) => x.p) : undefined
+  // The most pressing few only: whoever is late, then the rest by urgency (ties keep the locations' own order). See More
+  // has everything else. Capped before dismissals, so closing one doesn't pull another in.
+  return [
+    ...(lateAt ? [{ key: `${lateAt.l.id}-late`, loc: lateAt.l, kind: "late" as const, title: `${lateAt.p.who} is late`, detail: where(lateAt.l, `Shift started at ${clock(lateAt.p.start)}`), late: lateAt.p }] : []),
+    ...scope.flatMap((l) => l.updates.map((u) => ({ key: `${l.id}-${u.title}`, loc: l, kind: u.kind, title: u.title, detail: where(l, u.detail), update: u }))),
+  ]
+    .map((u: StackItem, i) => ({ u, i, rank: u.late ? 0 : (u.update?.urgency ?? 3) }))
+    .sort((x, y) => x.rank - y.rank || x.i - y.i)
+    .slice(0, MAX_SHOWN)
+    .map((x) => x.u)
+}
+
 export function UpdatesStack({ scope, onOpen, onOpenInbox, onMessage }: {
   /** One location (the OAM home), or every location (the multi-location home), each update then naming its location. */
   scope: Location[]
@@ -89,21 +117,7 @@ export function UpdatesStack({ scope, onOpen, onOpenInbox, onMessage }: {
 }) {
   const wire = useStructure()
   const [gone, setGone] = useResetState<string[]>(() => [])
-  // The same late person the Schedule card counts, on top so they're seen and messaged without opening anything.
-  const now = useNowHours()
-  const many = scope.length > 1
-  const where = (l: Location, detail: string) => (many ? `${shortLocationName(l)} · ${detail}` : detail)
-  const lateAt = onMessage ? scope.map((l) => ({ l, p: rightNow(l.schedule, now).late[0] })).find((x) => x.p) : undefined
-  // The most pressing few only: whoever is late, then the rest by urgency (ties keep the locations' own order). See More
-  // has everything else. Capped before dismissals, so closing one doesn't pull another in.
-  const all: StackItem[] = [
-    ...(lateAt ? [{ key: `${lateAt.l.id}-late`, loc: lateAt.l, kind: "late" as const, title: `${lateAt.p.who} is late`, detail: where(lateAt.l, `Shift started at ${clock(lateAt.p.start)}`), late: lateAt.p }] : []),
-    ...scope.flatMap((l) => l.updates.map((u) => ({ key: `${l.id}-${u.title}`, loc: l, kind: u.kind, title: u.title, detail: where(l, u.detail), update: u }))),
-  ]
-    .map((u: StackItem, i) => ({ u, i, rank: u.late ? 0 : (u.update?.urgency ?? 3) }))
-    .sort((x, y) => x.rank - y.rank || x.i - y.i)
-    .slice(0, MAX_SHOWN)
-    .map((x) => x.u)
+  const all = useUpdateItems(scope, onMessage)
   const updates = all.filter((u) => !gone.includes(u.key))
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -310,5 +324,70 @@ export function UpdatesStack({ scope, onOpen, onOpenInbox, onMessage }: {
             </button>
           </div>
     </motion.section>
+  )
+}
+
+/**
+ * Gradient: the updates as a plain list in one card, under a short section title. No stack and no close buttons: it's what
+ * needs a look right now, and each row opens its note (or, for whoever is late, a message).
+ */
+export function UpdatesList({ scope, onOpen, onOpenInbox, onMessage }: {
+  scope: Location[]
+  onOpen?: (t: InboxTarget) => void
+  onOpenInbox?: () => void
+  onMessage?: (p: ScheduledShift) => void
+}) {
+  const wire = useStructure()
+  const items = useUpdateItems(scope, onMessage)
+  if (!items.length) return null
+  return (
+    <section>
+      <HomeSectionTitle onClick={onOpenInbox}>Right now</HomeSectionTitle>
+      <Card className="overflow-hidden">
+        {items.map((u, i) => (
+          <div key={u.key} className="relative flex items-center">
+            <button
+              type="button"
+              onClick={() => {
+                if (u.late) onMessage?.(u.late)
+                else if (u.update) onOpen?.({ kind: "note", id: updateNote(u.loc, u.update).id, note: updateNote(u.loc, u.update), location: shortLocationName(u.loc) })
+              }}
+              className={`flex h-16 min-w-0 flex-1 items-center gap-3 px-4 text-left active:bg-(--db-fill-tertiary) ${u.late ? "pr-28" : ""}`}
+            >
+              {wire ? (
+                <>
+                  <Bar w={40} h={40} />
+                  <span className="flex flex-1 flex-col gap-2">
+                    <Bar w="70%" h={10} />
+                    <Bar w="45%" h={8} />
+                  </span>
+                </>
+              ) : (
+                <>
+                  <UpdateTile kind={u.kind} bare compact />
+                  <span className="flex min-w-0 flex-1 flex-col tracking-[-0.43px]">
+                    <span className="truncate type-body-large text-(--ios-content-primary)">{u.title}</span>
+                    <span className="truncate type-body-medium text-(--db-label-secondary)">{u.detail}</span>
+                  </span>
+                </>
+              )}
+            </button>
+            {u.late && onMessage && (
+              <span className="absolute inset-y-0 right-4 flex items-center">
+                <button
+                  type="button"
+                  onClick={() => onMessage(u.late!)}
+                  aria-label={`Message ${u.late.who}`}
+                  className="relative flex size-8 items-center justify-center rounded-full bg-(--ios-fill) text-(--ios-label) active:opacity-60 after:absolute after:-inset-1.5 after:content-['']"
+                >
+                  <IconMessageCircleFilled size={18} aria-hidden />
+                </button>
+              </span>
+            )}
+            {i < items.length - 1 && <span aria-hidden className="absolute inset-x-3 bottom-0 h-px bg-(--db-separator,rgb(0_0_0/.08)) dark:bg-white/10" style={{ left: 52 }} />}
+          </div>
+        ))}
+      </Card>
+    </section>
   )
 }

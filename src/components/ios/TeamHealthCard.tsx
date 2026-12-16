@@ -4,12 +4,15 @@ import { BAND, BAND_HI, BAND_OUTER, BAND_LO, IN_RANGE, OUT_OF_RANGE, headline, o
 import { SIGNAL_ICON, SIGNAL_ICON_FILLED } from "@/components/ios/teamHealthIcons"
 import { cn } from "@/lib/utils"
 
+/** One-word names for under the chart's icons, short enough for one line in a column a fifth of the card wide. */
+const SHORT_NAME: Record<TeamSignal["id"], string> = { callouts: "Call-outs", late: "Late", swaps: "Changes", overtime: "Overtime", tone: "Tone" }
+
 /**
  * The Vitals chart (after Apple Watch's): one column per signal, a tinted band for the usual range between fainter zones for above and below it, and a dot for this
  * week. A dot inside the band is typical; one above or below it is an outlier. Each column has its signal's icon
  * underneath. Sized by its parent; `dot` is the dot's diameter, `ring` its outline and `icon` the icon's size.
  */
-export function VitalsChart({ signals, dot = 7, ring = 2.5, icon = 14, gap = 4, className }: { signals: TeamSignal[]; dot?: number; ring?: number; icon?: number; gap?: number; className?: string }) {
+export function VitalsChart({ signals, dot = 7, ring = 2.5, icon = 14, gap = 4, names, className }: { signals: TeamSignal[]; dot?: number; ring?: number; icon?: number; gap?: number; /** Each signal's name under its icon, which on its own isn't enough to read the chart. */ names?: boolean; className?: string }) {
   // Small icons are filled and all label tertiary; at full size they're outlines, and an outlier's is tinted.
   const small = icon < 18
   return (
@@ -43,8 +46,9 @@ export function VitalsChart({ signals, dot = 7, ring = 2.5, icon = 14, gap = 4, 
         {signals.map((s) => {
           const Icon = small ? SIGNAL_ICON_FILLED[s.id] : SIGNAL_ICON[s.id]
           return (
-            <span key={s.id} className="flex flex-1 justify-center">
+            <span key={s.id} className="flex flex-1 flex-col items-center gap-1">
               <Icon size={icon} stroke={1.75} aria-hidden className={small ? "text-(--db-label-tertiary)" : side(s) ? "text-(--ios-bad-ink)" : "text-(--db-label-secondary)"} />
+              {names && <span className="whitespace-nowrap text-center type-label-small text-(--db-label-secondary)">{SHORT_NAME[s.id]}</span>}
             </span>
           )
         })}
@@ -71,9 +75,15 @@ export function TeamHealthCard({ loc, onOpen }: { loc: Location; onOpen?: () => 
       anno="team"
       title="Team Health"
       onOpen={onOpen}
-      chart={<VitalsChart signals={signals} className="h-16 w-[94px]" />}
-      chartSize={{ w: 94, h: 64 }}
-      headline={<span className="mt-0.5 type-headline-small text-(--db-label-vibrant-primary)"><Figure>{headline(signals)}</Figure></span>}
+      chart={<VitalsChart signals={signals} dot={9} names className="h-[132px] w-full" />}
+      chartSize={{ w: 130, h: 132 }}
+      wide
+      headline={
+        <span className="mt-0.5 flex flex-col items-start">
+          <span className="type-body-small-emphasized text-(--db-label-secondary)">This week</span>
+          <span className="type-headline-small text-(--db-label-vibrant-primary)"><Figure>{headline(signals)}</Figure></span>
+        </span>
+      }
       stats={shown.map((s) => ({ label: s.label, value: s.format(s.value), sub: <span className={note}>{usual(s)}</span> }))}
       summary={teamSummary(loc, signals)}
     />

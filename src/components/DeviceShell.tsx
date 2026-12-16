@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { StageBackdrop } from "@/components/StageBackdrop"
-import { Drift, StageDriftProvider } from "@/components/StageDrift"
+import { useVersionsStore } from "@/store/useVersionsStore"
 import { FOOTER_H, HEADER_H, useFit, type Size } from "@/lib/device"
 
 export type ScreenRect = { x: number; y: number; w: number; h: number; radius: number }
@@ -62,6 +62,8 @@ export function DeviceShell({
     return () => ro.disconnect()
   }, [controls])
   const deviceRef = useRef<HTMLDivElement>(null)
+  // A section picked in versions mode: the phone blurs and falls back and away, leaving the stage to the versions.
+  const receded = useVersionsStore((s) => !!s.picked && !s.confirming)
   const scale = useFit(box, screen.w, (header ? headerH : 0) + (footer ? FOOTER_H : 0) + controlsH)
   return (
     <div
@@ -69,23 +71,30 @@ export function DeviceShell({
       style={{ paddingTop: header ? headerH : 0, paddingBottom: footer ? FOOTER_H : 0 }}
     >
       <StageBackdrop />
-      {/* Everything on the stage leans toward the mouse, the device least and the controls around it more, so they read
-          as layers. The cursor inside the device holds it all still (see StageDrift). */}
-      <StageDriftProvider hold={deviceRef}>
       {footer && (
         <div className="absolute inset-x-0 bottom-0 z-[60] flex items-center justify-center" style={{ height: FOOTER_H }}>
-          <Drift depth={7}>{footer}</Drift>
+          {footer}
         </div>
       )}
       {header && (
         <div ref={headerRef} className="absolute inset-x-0 top-0 z-[60] flex items-center justify-center py-2" style={{ minHeight: HEADER_H }}>
-          <Drift depth={7}>{header}</Drift>
+          {header}
         </div>
       )}
       <div className="flex shrink-0 flex-col items-center">
-      {controls && <div ref={controlsRef} className="relative z-[60] flex shrink-0 justify-center pb-3"><Drift depth={6}>{controls}</Drift></div>}
-      <Drift depth={3} className="relative shrink-0">
+      {controls && <div ref={controlsRef} className="relative z-[60] flex shrink-0 justify-center pb-3">{controls}</div>}
+      <div className="relative shrink-0">
       <div ref={deviceRef} className="relative shrink-0" style={{ width: box.w * scale, height: box.h * scale }}>
+        {/* Only the phone falls back; the controls beside it fade out. */}
+        <div
+          className="size-full transition-[transform,filter] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          style={{
+            transform: receded ? "perspective(1400px) scale(0.84) rotateX(34deg)" : undefined,
+            transformOrigin: "50% 62%",
+            filter: receded ? "blur(18px)" : undefined,
+            pointerEvents: receded ? "none" : undefined,
+          }}
+        >
         <div className="relative origin-top-left" style={{ width: box.w, height: box.h, transform: `scale(${scale})` }}>
           {art}
           <div
@@ -97,12 +106,12 @@ export function DeviceShell({
           </div>
           {overlay}
         </div>
+        </div>
         {/* Rides on the device's drift, plus a little of its own. */}
-        {side && <div className="absolute left-full top-1/2 z-[60] ml-6 -translate-y-1/2"><Drift depth={4}>{side}</Drift></div>}
+        {side && <div className="absolute left-full top-1/2 z-[60] ml-6 -translate-y-1/2 transition-opacity duration-300" style={receded ? { opacity: 0, pointerEvents: "none" } : undefined}>{side}</div>}
       </div>
-      </Drift>
       </div>
-      </StageDriftProvider>
+      </div>
     </div>
   )
 }

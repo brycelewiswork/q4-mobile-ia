@@ -27,6 +27,7 @@ export function HomeGradient({ gray = false, height }: { /** Fully desaturated a
   return (
     <div
       aria-hidden
+      data-home-gradient
       className={`pointer-events-none absolute inset-x-0 top-0 opacity-[0.36] ${gray ? "h-[268px]" : "h-[400px]"}`}
       style={{ height, filter: gray ? "grayscale(1)" : undefined, maskImage: "linear-gradient(to bottom, #000, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000, transparent)" }}
     >
@@ -111,10 +112,10 @@ export function HomeHeader({ header: base, persona, trailing, onOpenInbox, below
   const at = strong ? subtitle.indexOf(strong) : -1
   const text = (
     <>
-      <h1 className={trailing ? "pr-8 text-[30px] font-semibold leading-[36px] tracking-[-0.5px] text-(--ios-greeting)" : "text-[30px] font-semibold leading-[36px] tracking-[-0.5px] text-(--ios-greeting)"}>
+      <h1 data-home-greeting className={trailing ? "pr-8 text-[30px] font-semibold leading-[36px] tracking-[-0.5px] text-(--ios-greeting)" : "text-[30px] font-semibold leading-[36px] tracking-[-0.5px] text-(--ios-greeting)"}>
         {title}
       </h1>
-      <p className="text-[21px] font-medium leading-[27px] tracking-[-0.5px] text-(--ios-label-secondary)">
+      <p className="text-[21px] font-normal leading-[27px] tracking-[-0.5px] text-(--ios-label-secondary)">
         {at < 0 ? (
           subtitle
         ) : (
@@ -130,8 +131,8 @@ export function HomeHeader({ header: base, persona, trailing, onOpenInbox, below
                 {strong}
               </button>
             ) : (
-              // Not a link, so not set apart: primary color in a subtitle means "tap this".
-              strong
+              // Not a link, so not set apart: primary color in a subtitle means "tap this". A version may still mark it (Bright: hand-drawn underline).
+              <span className="hand-underline">{strong}</span>
             )}
             {subtitle.slice(at + strong!.length)}
           </>

@@ -11,9 +11,12 @@ import { Avatar } from "@/components/ios/Avatar"
  * time running down. A shift on the clock now is solid schedule blue (the timeline's); one that's done or still to come is pale. A break that has
  * started is a gap, as it's dotted on the timeline. The day runs from the first start to the last finish.
  */
-const MINI_H = 65
-const COL_W = 10
-const COL_STEP = 9.1 // Figma's 10pt columns overlap by 0.9
+const MINI_H = 96
+const COL_W = 8 // the bar itself; the columns spread across the plot
+const GUTTER = 66 // left of the plot: the current time's label, with 8 of air before the line
+const PAD = 12 // the bars' left padding: the first bar's distance from the group's left edge
+const PITCH = 16 // column to column: the bars bunch into this, anchored to the right, instead of spreading across the plot
+const AIR = 8 // above and below the plot, so the bars' round ends don't touch the card's dividers
 
 function segments(r: ScheduledShift, now: number) {
   const taken = r.breaks.filter((b) => b.start <= now).map((b) => ({ start: b.start, end: Math.min(b.end, now) }))
@@ -33,9 +36,15 @@ function MiniTimeline({ shifts, now }: { shifts: ScheduledShift[]; now: number }
   const to = Math.max(...shifts.map((r) => r.end))
   const y = (h: number) => ((h - from) / (to - from)) * MINI_H
   return (
-    <div aria-hidden className="relative shrink-0" style={{ width: (shifts.length - 1) * COL_STEP + COL_W, height: MINI_H }}>
+    <div aria-hidden className="relative w-full" style={{ height: MINI_H + 2 * AIR, paddingBlock: AIR }}>
+      <div className="relative size-full">
+      {/* The plot starts after the gutter; the bars gather at its right edge. */}
+      <div className="absolute inset-y-0 right-0" style={{ left: GUTTER }}>
+      <div className="absolute inset-y-0 right-0" style={{ width: `min(100%, ${PAD + (shifts.length - 1) * PITCH + COL_W}px)` }}>
       {shifts.map((r, i) => {
         const on = r.start <= now && now < r.end
+        // Schedule blue while on the clock, the pale blue before and after.
+        const color = on ? "var(--viz-schedule)" : "var(--viz-schedule-soft)"
         // Each piece keeps a 2pt gap around a break, and is never shorter than its own round ends.
         return segments(r, now).map((sg, k, all) => {
           const top = y(sg.start) + (k > 0 ? 1 : 0)
@@ -43,12 +52,19 @@ function MiniTimeline({ shifts, now }: { shifts: ScheduledShift[]; now: number }
           return (
             <span
               key={`${r.who}-${r.start}-${k}`}
-              className={on ? "absolute w-1 rounded-full bg-(--viz-schedule)" : "absolute w-1 rounded-full bg-(--viz-schedule-soft)"}
-              style={{ left: i * COL_STEP + 3, top, height: Math.max(4, bottom - top) }}
+              className="absolute rounded-full"
+              style={{ width: COL_W, backgroundColor: color, left: shifts.length > 1 ? `calc(${PAD}px + (100% - ${COL_W + PAD}px) * ${i / (shifts.length - 1)})` : PAD, top, height: Math.max(4, bottom - top) }}
             />
           )
         })
       })}
+      </div>
+      {/* The current time, across every column. */}
+      {now >= from && now <= to && <span className="absolute inset-x-0 h-[1.5px] -translate-y-1/2 rounded-full bg-(--db-label-vibrant-primary) opacity-60" style={{ top: y(now) }} />}
+      </div>
+      {/* Its label, on the left of the line. */}
+      {now >= from && now <= to && <span className="absolute left-0 -translate-y-1/2 whitespace-nowrap type-body-small-emphasized tabular-nums text-(--db-label-vibrant-primary)" style={{ top: y(now) }}>{clock(now)}</span>}
+      </div>
     </div>
   )
 }
@@ -137,9 +153,35 @@ export function ShiftsCard({ loc, onOpen, onOpenLate, noStats }: { loc: Location
       title="Schedule"
       onOpen={onOpen}
       chart={<MiniTimeline shifts={loc.schedule} now={now} />}
-      chartSize={{ w: 101, h: MINI_H }}
-      headline={noStats ? undefined : <span className="mt-0.5 type-headline-small tabular-nums text-(--db-label-vibrant-primary)"><Figure>{`${working.length} working`}</Figure></span>}
-      stats={noStats ? [] : stats.map((s) => ({ label: s.label, value: s.people.length, aside: s.people.length ? <Faces people={s.people} /> : undefined, alert: s.alert, onTap: s.alert && onOpenLate ? onOpenLate : undefined }))}
+      chartSize={{ w: 101, h: MINI_H + 2 * AIR }}
+      wide
+      // The headline row: Working, then the two exceptions beside it, all on one line.
+      headline={noStats ? undefined : (
+        <span className="mt-0.5 grid w-full grid-cols-3 items-start gap-2">
+          <span className="flex flex-col items-start">
+            <span className="type-body-small-emphasized text-(--db-label-secondary)">Working</span>
+            <span className="type-headline-small tabular-nums text-(--db-label-vibrant-primary)"><Figure>{working.length}</Figure></span>
+          </span>
+          {stats.map((s) => {
+            const Col = s.alert && onOpenLate ? "button" : "div"
+            return (
+              <Col
+                key={s.label}
+                {...(s.alert && onOpenLate ? { type: "button" as const, onClick: onOpenLate } : {})}
+                // A tappable figure takes its own taps and pads its hit area to 44pt without moving the row.
+                className={cn("flex flex-col items-start text-left", s.alert && onOpenLate && "pointer-events-auto -my-2 py-2 active:opacity-70")}
+              >
+                <span className={cn("type-body-small-emphasized", s.alert ? "text-(--db-destructive)" : "text-(--db-label-secondary)")}>{s.label}</span>
+                <span className="flex items-center gap-2">
+                  <span className={cn("type-headline-small tabular-nums", s.alert ? "text-(--db-destructive)" : "text-(--db-label-vibrant-primary)")}><Figure>{s.people.length}</Figure></span>
+                  {s.people.length > 0 && <Faces people={s.people} />}
+                </span>
+              </Col>
+            )
+          })}
+        </span>
+      )}
+      stats={[]}
       summary={summary(loc.schedule, now)}
     />
   )

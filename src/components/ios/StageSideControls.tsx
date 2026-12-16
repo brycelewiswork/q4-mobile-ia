@@ -1,4 +1,4 @@
-import { IconArrowBackUp, IconArrowsShuffle, IconMinus, IconPlus } from "@tabler/icons-react"
+import { IconArrowBackUp, IconArrowsShuffle, IconChevronRight, IconMinus, IconPlus } from "@tabler/icons-react"
 import { motion } from "motion/react"
 import { Switch } from "@/components/ios/list"
 import { IosGlass } from "@/components/ios/IosGlass"
@@ -7,6 +7,8 @@ import { useGetMoreStore } from "@/store/useGetMoreStore"
 import { useAssistantStore } from "@/store/useAssistantStore"
 import { useHeaderRemixStore } from "@/store/useHeaderRemixStore"
 import { useResetStore } from "@/store/useResetStore"
+import { HERO_CHARTS, HERO_RANGES, useHeroChartStore } from "@/store/useHeroChartStore"
+import { TREND_MODES, useTrendStore } from "@/store/useTrendStore"
 import { HEADER_REMIXES, type HeaderPersona } from "@/data/headerRemix"
 import { DURATION, EASE } from "@/lib/motion"
 
@@ -36,6 +38,12 @@ export function StageSideControls() {
   const reset = useResetStore((s) => s.reset)
   const assistant = useAssistantStore((s) => s.on)
   const toggleAssistant = useAssistantStore((s) => s.toggle)
+  const trend = useTrendStore((s) => s.mode)
+  const nextTrend = useTrendStore((s) => s.next)
+  const hero = useHeroChartStore((s) => s.mode)
+  const nextHero = useHeroChartStore((s) => s.next)
+  const range = useHeroChartStore((s) => s.range)
+  const nextRange = useHeroChartStore((s) => s.nextRange)
   const total = persona ? HEADER_REMIXES[persona].length + 1 : 0
   const spot = total ? (turn % total) + 1 : 0
   return (
@@ -69,6 +77,39 @@ export function StageSideControls() {
           <motion.span className="flex" animate={{ rotate: turn * 180 }} transition={{ duration: DURATION.slow, ease: EASE.apple }}>
             <IconArrowsShuffle size={18} stroke={2} />
           </motion.span>
+        </button>
+      </div>
+      <div className="mx-3 h-px bg-black/[0.06] dark:bg-white/10" />
+      {/* How the data widgets show this week against last: steps through the options being explored. */}
+      <div className={ROW}>
+        <span className="flex flex-col">
+          <span className={LABEL}>Week over week</span>
+          <span className="text-[12px] text-[#2c2935]/60 dark:text-neutral-100/60">{TREND_MODES.find((m) => m.id === trend)!.label}</span>
+        </span>
+        <button onClick={nextTrend} aria-label="Next week-over-week option" className={STEP}>
+          <IconChevronRight size={18} stroke={2} />
+        </button>
+      </div>
+      <div className="mx-3 h-px bg-black/[0.06] dark:bg-white/10" />
+      {/* What span the home's sales-versus-labor chart covers. */}
+      <div className={ROW}>
+        <span className="flex flex-col">
+          <span className={LABEL}>Sales and labor span</span>
+          <span className="text-[12px] text-[#2c2935]/60 dark:text-neutral-100/60">{HERO_RANGES.find((m) => m.id === range)!.label}</span>
+        </span>
+        <button onClick={nextRange} aria-label="Switch sales and labor span" className={STEP}>
+          <IconChevronRight size={18} stroke={2} />
+        </button>
+      </div>
+      <div className="mx-3 h-px bg-black/[0.06] dark:bg-white/10" />
+      {/* Which way the home's sales-versus-labor chart is drawn. */}
+      <div className={ROW}>
+        <span className="flex flex-col">
+          <span className={LABEL}>Sales and labor</span>
+          <span className="text-[12px] text-[#2c2935]/60 dark:text-neutral-100/60">{HERO_CHARTS.find((m) => m.id === hero)!.label}</span>
+        </span>
+        <button onClick={nextHero} aria-label="Next sales and labor chart" className={STEP}>
+          <IconChevronRight size={18} stroke={2} />
         </button>
       </div>
       <div className="mx-3 h-px bg-black/[0.06] dark:bg-white/10" />

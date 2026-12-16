@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react"
 import { Card, GroupLabel } from "@/components/ios/list"
 import { SegmentedControl } from "@/components/ios/SegmentedControl"
 import { StatusPill } from "@/components/ios/DataCard"
+import { LaborCard } from "@/components/ios/LaborCard"
 import { LABOR_TARGET, TARGET_LINE, average, barFill, chartAt, chartMin, laborWeeks, over, weekLabel, weekRange, type LaborWeek } from "@/data/labor"
 import type { Location } from "@/data/locations"
 import { DURATION, EASE } from "@/lib/motion"
@@ -110,6 +111,9 @@ export function LaborPage({ loc }: { loc: Location }) {
 
   return (
     <div className="flex flex-col gap-4 pb-10 pt-2 tracking-[-0.43px]">
+      {/* What Home's card said, kept here: this week against the target and where the schedule has it ending. */}
+      <LaborCard loc={loc} detail />
+
       <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 
       <div ref={top} className="scroll-mt-24">

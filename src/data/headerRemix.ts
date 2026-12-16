@@ -24,13 +24,11 @@ export const HEADER_REMIXES: Record<HeaderPersona, HomeHeader[]> = {
     { title: "Heads up, Riley", subtitle: "Your Thursday shift moved to 10am. Kelli made the change.", strong: "moved to 10am" },
   ],
   manager: [
-    { title: "Ahead of last Wednesday", subtitle: "Sales are up 6% so far, mostly from the morning rush." },
-    { title: "A new hire starts today", subtitle: "Jordan’s first shift is at 10am. Their onboarding is done.", strong: "at 10am" },
-    { title: "Payroll is ready to approve", subtitle: "Every timecard is in, so it goes out on time Friday." },
-    { title: "Every shift is covered this week", subtitle: "Alex picked up Saturday’s open shift last night." },
-    { title: "Labor is right on target", subtitle: "You’ve kept hours in line with sales all week." },
-    { title: "Time off is all sorted", subtitle: "Both requests for next weekend are approved, and their shifts are covered." },
-    { title: "Your best Wednesday this month", subtitle: "Sales are up 11% on a usual Wednesday so far." },
+    { title: "Ahead of last Wednesday", subtitle: "Sales are up 6% so far, mostly from the morning rush.", strong: "morning rush" },
+    { title: "Labor is right on target", subtitle: "You’ve kept hours in line with sales all week.", strong: "in line with sales" },
+    { title: "Your best Wednesday this month", subtitle: "Sales are up 11% on a usual Wednesday so far.", strong: "up 11%" },
+    { title: "Labor is running lean", subtitle: "Hours are well under target, with sales holding steady.", strong: "well under target" },
+    { title: "The weekend looks busy", subtitle: "The schedule has labor ending the week right on target.", strong: "right on target" },
   ],
   multi: [
     { title: "East 44th is having a big day", subtitle: "Sales are up 18% on a usual Wednesday. Labor is holding steady.", strong: "up 18%" },

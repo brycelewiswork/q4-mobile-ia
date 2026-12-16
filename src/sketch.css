@@ -172,3 +172,12 @@ body {
     min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
   }
 }
+
+/* The home chart's colors: a saturated purple for sales (the Homebase accent) and a livelier teal for labor (dark already uses the brighter teal). */
+.ios-screen {
+  --viz-sales: #8443f5;
+  --viz-labor: #00a9ad;
+}
+.dark .ios-screen {
+  --viz-labor: var(--viz-teal-400);
+}

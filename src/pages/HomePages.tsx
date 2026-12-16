@@ -16,11 +16,14 @@ import { WireList } from "@/components/wire/Wire"
 import { ByLocation } from "@/components/ios/LocationHeader"
 import { useScope } from "@/store/useLocationStore"
 import { LaborPage } from "@/components/ios/LaborPage"
+import { PayrollPage } from "@/components/ios/PayrollPage"
+import { SalesLaborPage } from "@/components/ios/SalesLaborPage"
+import { TipsPage } from "@/components/ios/TipsPage"
 import { TeamHealthPage } from "@/components/ios/TeamHealthPage"
 import { SalesPage } from "@/components/ios/SalesPage"
 
 /** The full pages the home dashboard widgets open (see FullPage). */
-export type HomePageId = "log" | "earnings" | "shiftmates" | "tasks" | "locations" | "labor" | "team" | "sales"
+export type HomePageId = "log" | "earnings" | "shiftmates" | "tasks" | "locations" | "labor" | "payroll" | "tips" | "salesLabor" | "team" | "sales"
 
 export const HOME_PAGE_TITLES: Record<HomePageId, string> = {
   locations: "All Locations",
@@ -29,6 +32,9 @@ export const HOME_PAGE_TITLES: Record<HomePageId, string> = {
   shiftmates: "Shiftmates",
   tasks: "Task Manager",
   labor: "Labor Percentage",
+  payroll: "Payroll",
+  tips: "Tips",
+  salesLabor: "Sales and Labor",
   team: "Team Health",
   sales: "Sales",
 }
@@ -229,6 +235,9 @@ export function HomePage({ id, loc }: { id: HomePageId; loc: Location }) {
   if (id === "tasks") return <TasksPage scope={scope} />
   if (id === "log") return <ManagerLogPage scope={scope} />
   if (id === "labor") return <LaborPage loc={loc} />
+  if (id === "payroll") return <PayrollPage loc={loc} />
+  if (id === "salesLabor") return <SalesLaborPage loc={loc} />
+  if (id === "tips") return <TipsPage loc={loc} />
   if (id === "team") return <TeamHealthPage loc={loc} />
   if (id === "sales") return <SalesPage loc={loc} />
   // Earnings is one card on the Money tab, so tapping it shows that tab's content as a page.

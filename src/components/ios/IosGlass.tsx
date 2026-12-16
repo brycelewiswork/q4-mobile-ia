@@ -191,12 +191,15 @@ export function IosGlass({
   radius: uniform = 999,
   corners,
   accent,
+  solid,
   lift = "float",
   className,
   style,
   children,
 }: {
   size?: GlassSize
+  /** A flat fill over the glass's own, 0–1 (white in light, a dark gray in dark): a more opaque glass, for cards that need to read as a surface. */
+  solid?: number
   /**
    * "float" is the variant's own Figma drop shadow (medium/large: 0 8 48 at 25%, made for menus and
    * popovers over content). "rest" swaps in small's shadow-4 (0 8 15 at 2%) for glass sitting in the
@@ -245,9 +248,10 @@ export function IosGlass({
   // white backing (white-backing: #fff / dark #4f4f4f, layer opacity 94%) sits under the tint.
   // Dark draws the tint normal: burned into #4f4f4f, #a473f6 comes out near-black navy. That's
   // unconfirmed against Figma's own dark render; GlassButton makes the same call.
-  const ops: Op[] = tint
+  const base: Op[] = tint
     ? [{ k: "normal", c: g(BACKING[tone]), a: 0.94 }, tone === "dark" ? { k: "normal", c: g(tint), a: 1 } : { k: "burn", c: g(tint), a: 1 }]
     : FILLS[size === "large" ? "medium" : size][tone]
+  const ops: Op[] = solid ? [...base, { k: "normal", c: g(tone === "dark" ? "#2c2c2e" : "#ffffff"), a: solid }] : base
   const fillId = `ios-glass-${useId().replace(/[^a-zA-Z0-9]/g, "")}`
 
   const layer = "pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"

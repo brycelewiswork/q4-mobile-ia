@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react"
 import type { Location } from "@/data/locations"
+import { salesWeek } from "@/data/sales"
 
 /** Labor as a share of sales the business aims to stay under, percent. The same 15% the location badges use. */
 export const LABOR_TARGET = 15
@@ -86,3 +87,34 @@ export const chartMax = (ws: { pct: number }[]) => Math.max(LABOR_TARGET, ...ws.
 export const chartMin = (ws: { pct: number }[]) => Math.max(0, Math.floor(Math.min(LABOR_TARGET, ...ws.map((w) => w.pct)) - 3))
 /** Where a value sits between the floor and the top, 0 to 1. */
 export const chartAt = (ws: { pct: number }[], pct: number) => (pct - chartMin(ws)) / (chartMax(ws) - chartMin(ws))
+
+// How a location staffs each weekday against its week so far, Monday first: weekends run heavier. A stand-in for the
+// schedule's own cost per day, which this sketch doesn't carry for days that haven't happened.
+const STAFFING = [0.92, 0.94, 1, 1.04, 1.14, 1.2, 0.96]
+
+/**
+ * The days of this week still to come, as the schedule says they'll run: each day's scheduled labor (the week so far's
+ * daily average, shaped by how the weekday is staffed) against what a usual day of that weekday sells. Without a POS
+ * there are no sales to measure against, so `sales` and `pct` are 0 and only the cost is real.
+ */
+export function laborProjection(loc: Location): LaborDay[] {
+  const past = laborDays(loc)
+  if (!past.length || past.length >= 7) return []
+  const avg = past.reduce((a, d) => a + d.cost, 0) / past.length
+  const usual = salesWeek(loc)?.usual
+  return Array.from({ length: 7 - past.length }, (_, k) => {
+    const i = past.length + k
+    const cost = Math.round(avg * STAFFING[i])
+    const sales = usual ? Math.round(usual[i]) : 0
+    return { name: DAY_NAMES[i], cost, sales, pct: sales ? round1((cost / sales) * 100) : 0 }
+  })
+}
+
+/** Payroll cost for the card: this week so far, where the schedule has it landing, and the weeks before for comparison. */
+export function payrollWeeks(loc: Location) {
+  const past = laborDays(loc)
+  const soFar = past.reduce((a, d) => a + d.cost, 0)
+  const projected = soFar + laborProjection(loc).reduce((a, d) => a + d.cost, 0)
+  const history = laborWeeks(loc).slice(-5)
+  return { soFar, projected, history, last: history[history.length - 1].cost }
+}

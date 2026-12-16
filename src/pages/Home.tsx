@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, 
 import { useFollowDeviceOnce } from "@/lib/theme"
 import { useElasticScroll } from "@/hooks/useElasticScroll"
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react"
-import { IconCheck, IconChevronRight, IconX, IconCurrencyDollar, IconCalendarEvent, IconCalendarPlus, IconDots, IconCalendarWeekFilled, IconCoinFilled, IconChecklist, IconPigMoney, IconChevronLeft, IconSettings, IconCoin, IconCalendarClock, IconHeadset, IconStar, IconNotebook, IconReportMoney, IconUserPlus, IconPlus, IconSearch, IconUsers, IconSelector, IconUser, IconWalk, IconBookFilled, IconCashBanknoteFilled, IconUserSearch, IconAdjustments } from "@tabler/icons-react"
+import { IconCheck, IconChevronRight, IconX, IconCurrencyDollar, IconCalendarEvent, IconCalendarPlus, IconCalendarCheck, IconDots, IconCalendarWeekFilled, IconCoinFilled, IconChecklist, IconPigMoney, IconChevronLeft, IconSettings, IconCoin, IconCalendarClock, IconHeadset, IconStar, IconNotebook, IconReportMoney, IconUserPlus, IconPlus, IconSearch, IconUsers, IconSelector, IconUser, IconWalk, IconCashBanknoteFilled, IconUserSearch, IconAdjustments } from "@tabler/icons-react"
 import { IosFrame } from "@/components/ios/IosFrame"
 import { HalfSheet, OverlayRoot } from "@/components/ios/HalfSheet"
 import { NextShiftSheet } from "@/components/ios/NextShiftSheet"
@@ -33,8 +33,9 @@ import { inMenuOrder, useMoreMenuStore } from "@/store/useMoreMenuStore"
 import { InboxAskField, InboxPage } from "@/components/ios/InboxPage"
 import { TipPopover } from "@/components/ios/TipPopover"
 import { GetMoreCards } from "@/components/ios/GetMoreCards"
-import { LaborCard } from "@/components/ios/LaborCard"
-import { SalesCard } from "@/components/ios/SalesCard"
+import { SalesLaborChart } from "@/components/ios/SalesLaborChart"
+import { LABOR_TARGET, laborDays, laborProjection, laborShare } from "@/data/labor"
+import { salesWeek } from "@/data/sales"
 import { TeamHealthCard } from "@/components/ios/TeamHealthCard"
 import { AssistantIdeas } from "@/components/ios/AssistantIdeas"
 import { InboxTopCard } from "@/components/ios/InboxTopCard"
@@ -54,7 +55,9 @@ import { SearchBar } from "@/components/ios/SearchBar"
 import { TABS, TabBar, type TabId } from "@/components/ios/TabBar"
 import { IpadSidebar, SIDEBAR_SPRING, SIDEBAR_W, SidebarLocationBody, SidebarToggle } from "@/components/ios/IpadSidebar"
 import { Squircle } from "@/components/squircle"
-import { UpdatesStack } from "@/components/ios/UpdatesStack"
+import { UpdatesList, UpdatesStack } from "@/components/ios/UpdatesStack"
+import { VersionedSection } from "@/components/ios/VersionedSection"
+import { useHeroChartStore, HERO_CHARTS } from "@/store/useHeroChartStore"
 import { HomeSectionTitle } from "@/components/ios/list"
 import { EdgeBlur } from "@/components/ios/EdgeBlur"
 import { IosGlass } from "@/components/ios/IosGlass"
@@ -1087,12 +1090,13 @@ function LocationCarousel({ scope, onOpenAll }: { scope: Location[]; onOpenAll?:
               )}
             </span>
           )
+          const card = (
+            <button aria-label={l.noPos ? locName(l) : `${locName(l)}, ${money(l.sales)}`} onClick={(e) => open(l, e.currentTarget, body)} className="block size-full active:opacity-70">
+              {body}
+            </button>
+          )
           return (
-            <IosGlass key={l.id} size="medium" lift="rest" radius={34} className="h-[163px] w-[158px]">
-              <button aria-label={l.noPos ? locName(l) : `${locName(l)}, ${money(l.sales)}`} onClick={(e) => open(l, e.currentTarget, body)} className="block size-full active:opacity-70">
-                {body}
-              </button>
-            </IosGlass>
+            <IosGlass key={l.id} size="medium" solid={0.6} lift="rest" radius={34} className="h-[163px] w-[158px]">{card}</IosGlass>
           )
         })}
       </Carousel>
@@ -1162,6 +1166,74 @@ const SHOW_FOR_YOU = false
 /** What a manager home's quick action opens: Add Shift its sheet, Payroll and Hire their pages, Find Cover the open shifts. */
 type ManagerQuickAction = "addShift" | "payroll" | "hire" | "findCover"
 
+/**
+ * The manager heading, about sales and labor: how the week is selling against a usual one for the title, and one sentence
+ * on where labor is headed for the rest of the week. Calm by design: good news can lead, but a slow week or high labor is
+ * never the headline, and the sentence points to what could change rather than what went wrong. The chart and the figures under it carry the numbers, so the sentence
+ * says what they mean instead of repeating them.
+ */
+function salesLaborHeader(loc: Location): Location["header"]["manager"] {
+  const days = laborDays(loc)
+  if (!days.length) return loc.header.manager
+  const share = laborShare(days)
+  const withSales = laborProjection(loc).filter((d) => d.sales > 0)
+  const end = withSales.length ? laborShare([...days, ...withSales]) : share
+  const over = (withSales.length ? end : share) > LABOR_TARGET
+  const subtitle = !withSales.length
+    ? over ? "A few schedule changes could bring labor back toward target." : "Your team is keeping labor under target this week."
+    : over ? "A few schedule changes could bring labor back toward target." : "Your schedule keeps labor under target for the rest of the week."
+  // The part a version may mark (Bright underlines it by hand).
+  const strong = over ? "back toward target" : "labor under target"
+  const sales = salesWeek(loc)
+  if (!sales) return { title: share > LABOR_TARGET ? "Here's how labor looks this week" : "Labor is under target", subtitle, strong }
+  const pct = Math.abs(Math.round(sales.vsUsual * 100))
+  // Good news leads; a slow stretch is never the headline.
+  const title = sales.vsUsual > 0 && pct >= 1 ? `Sales are up ${pct}%` : pct < 1 ? "Sales are right on pace" : "A quieter week so far"
+  return { title, subtitle, strong }
+}
+
+/** Right now, as a list or as the card stack. */
+function RightNow({ scope, onOpen, onOpenInbox, onMessage }: { scope: Location[]; onOpen?: (t: InboxTarget) => void; onOpenInbox?: () => void; onMessage?: (p: ScheduledShift) => void }) {
+  return (
+    <VersionedSection
+      name="Right now"
+      versions={[
+        { id: "list", label: "List", render: () => <UpdatesList scope={scope} onOpen={onOpen} onOpenInbox={onOpenInbox} onMessage={onMessage} /> },
+        { id: "stack", label: "Card stack", render: () => <UpdatesStack scope={scope} onOpen={onOpen} onOpenInbox={onOpenInbox} onMessage={onMessage} /> },
+      ]}
+    />
+  )
+}
+
+/** The Schedule card, with or without its headline of who's working, on break and late. */
+function Schedule({ loc, onOpen, onOpenLate, noStats }: { loc: Location; onOpen?: () => void; onOpenLate?: (...a: never[]) => void; noStats?: boolean }) {
+  const card = (hide: boolean) => <ShiftsCard loc={loc} onOpen={onOpen} onOpenLate={onOpenLate as never} noStats={hide} />
+  return (
+    <VersionedSection
+      name="Schedule"
+      versions={[
+        { id: "headline", label: "With headline", render: () => card(false) },
+        { id: "plain", label: "Without headline", render: () => card(true) },
+      ]}
+      fallback={noStats ? "plain" : "headline"}
+    />
+  )
+}
+
+/** The sales and labor chart: side by side or 100% bars. Choosing one sets the controls beside the phone too. */
+function HeroChart(props: React.ComponentProps<typeof SalesLaborChart>) {
+  const mode = useHeroChartStore((s) => s.mode)
+  const setMode = useHeroChartStore((s) => s.setMode)
+  return (
+    <VersionedSection
+      name="Sales and labor chart"
+      fallback={mode}
+      onChoose={(id) => setMode(id as typeof mode)}
+      versions={HERO_CHARTS.map((c) => ({ id: c.id, label: c.label, render: () => <SalesLaborChart {...props} mode={c.id} /> }))}
+    />
+  )
+}
+
 function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts, onOpenNextShift, onOpenMyShiftsPage, onOpenInbox, onOpenNote, inboxChatOpen, onMessage, onQuickAction }: { /** The quick actions row: a page or sheet for each button. */ onQuickAction?: (a: ManagerQuickAction) => void; /** The Schedule card's message button: a conversation with someone who's late. */ onMessage?: (p: ScheduledShift) => void; /** An Inbox chat is covering Home: changes it caused wait to play until it closes. */ inboxChatOpen?: boolean; /** The header's "things need your review" link. */ onOpenInbox?: () => void; /** An update opens its Inbox note. */ onOpenNote?: (t: InboxTarget) => void; /** The Shifts card opens today's timeline. */ onOpenShifts?: () => void; /** Your own Next Shift card: a sheet about just that shift, as on the employee home. */ onOpenNextShift?: (shift: NextShift) => void; /** Your own Shifts card opens My Shifts, growing out of the card. */ onOpenMyShiftsPage?: (card: HTMLElement, clone: ReactNode) => void; loc: Location; /** Two columns (iPad landscape). */ split?: boolean; /** Just the content, for a page that does its own scrolling and title. */ bare?: boolean; onScroll: ScrollHandler; onOpenPage: (p: HomePageId) => void; /** Customize the dashboard: an Edit button at the top right of the page. */ onEdit?: () => void }) {
   const homeTop = useScrollTopStore((s) => s.home)
   const wire = useStructure()
@@ -1180,17 +1252,23 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
   // The Schedule card's Late figure opens the late notification in the Inbox, where you can message them or find cover.
   const lateNote = notesFor(loc).find((n) => n.id === `${loc.id}-note-late`)
   const openLate = onOpenNote && lateNote ? () => onOpenNote({ kind: "note", id: lateNote.id, note: lateNote, location: shortLocationName(loc) }) : undefined
+  // Publish Schedule opens the Assistant's schedule draft, whose Publish button does it; with the Assistant off there's no draft, so it opens the Shifts tab.
+  const draftNote = notesFor(loc).find((n) => n.id === `${loc.id}-note-draft`)
+  const openDraft = onOpenNote && draftNote ? () => onOpenNote({ kind: "note", id: draftNote.id, note: draftNote, location: shortLocationName(loc) }) : onOpenShifts
   const assistantOn = useAssistantStore((st) => st.on)
   const hero = (
     <>
       {/* The Edit button that opened Customize Dashboard is off the page for now; `onEdit` and the editing mode stay for when it returns. */}
       {!bare && (
         <HomeHeader
-          header={all ? MULTI_HEADER : loc.header.manager}
+          header={all ? MULTI_HEADER : salesLaborHeader(loc)}
           persona={all ? "multi" : "manager"}
           onOpenInbox={onOpenInbox}
         />
       )}
+
+      {/* This week's sales and labor, on the page itself rather than in a card. */}
+      {!bare && !all && <HeroChart loc={loc} onOpenLabor={() => onOpenPage("labor")} onOpenPayroll={() => onOpenPage("payroll")} onOpenTips={() => onOpenPage("tips")} onOpenCompare={() => onOpenPage("salesLabor")} onOpenSales={() => onOpenPage("sales")} />}
 
       {/* Quick actions, an experiment on both manager homes. Manager Log lives here on the OAM home instead of as a card.
           Every button opens something: people kept tapping them, since most of Home is tappable. */}
@@ -1205,9 +1283,9 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
                   { label: "Hire", Icon: IconUserPlus, onClick: () => onQuickAction?.("hire") },
                 ]
               : [
-                  { label: "Manager Log", Icon: IconBookFilled, onClick: () => onOpenPage("log") },
+                  { label: "Publish", Icon: IconCalendarCheck, onClick: () => openDraft?.() },
                   { label: "Find Cover", Icon: IconUserSearch, onClick: () => onQuickAction?.("findCover") },
-                  { label: "Run Payroll", Icon: IconCashBanknoteFilled, onClick: () => onQuickAction?.("payroll") },
+                  { label: "Add Shift", Icon: IconCalendarPlus, onClick: () => onQuickAction?.("addShift") },
                 ]
           }
         />
@@ -1218,13 +1296,26 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
       {/* Updates (Figma 405:39946): the OAM home (its one location) and the multi-location home (every location's, each
           named), not a location opened from it. -16: Updates carries the gap after it, so it can fold the gap away with
           its last update. */}
-      <DashboardWidget id="updates" skip={(!oam && !all) || bare || inboxTop} className="-mb-4">
-        <UpdatesStack scope={all ? scope : [loc]} onOpen={onOpenNote} onOpenInbox={onOpenInbox} onMessage={onMessage} />
-      </DashboardWidget>
-
-      <DashboardWidget id="locations" skip={scope.length < 2}>
-        <LocationCarousel scope={scope} onOpenAll={() => onOpenPage("locations")} />
-      </DashboardWidget>
+      {/* Right now: the updates as a list in one card. On the multi-location home Locations comes first, with Right now below it. */}
+      {all ? (
+        <>
+          <DashboardWidget id="locations" skip={scope.length < 2}>
+            <LocationCarousel scope={scope} onOpenAll={() => onOpenPage("locations")} />
+          </DashboardWidget>
+          <DashboardWidget id="updates" skip={(!oam && !all) || bare || inboxTop}>
+            <RightNow scope={scope} onOpen={onOpenNote} onOpenInbox={onOpenInbox} onMessage={onMessage} />
+          </DashboardWidget>
+        </>
+      ) : (
+        <>
+          <DashboardWidget id="updates" skip={(!oam && !all) || bare || inboxTop}>
+            <RightNow scope={[loc]} onOpen={onOpenNote} onOpenInbox={onOpenInbox} onMessage={onMessage} />
+          </DashboardWidget>
+          <DashboardWidget id="locations" skip={scope.length < 2}>
+            <LocationCarousel scope={scope} onOpenAll={() => onOpenPage("locations")} />
+          </DashboardWidget>
+        </>
+      )}
 
       {/* Not on the multi-location home (the Locations carousel leads it), in a location view, or on the OAM home. */}
       <DashboardWidget id="status" skip={bare || all || oam}>
@@ -1232,22 +1323,13 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
       </DashboardWidget>
 
 
-      {/* Schedule, Labor Percentage and Manager Log sit together under Today (the OAM home, a location view). */}
+      {/* Schedule, Team Health and Manager Log sit together under Today (the OAM home, a location view). Labor, Payroll, Sales and Tips live in the chart at the top and their own pages. */}
       {today ? (
         <section data-stagger-children>
           <HomeSectionTitle>Today</HomeSectionTitle>
           <div data-stagger-children className="flex flex-col gap-4">
             <DashboardWidget id="shifts">
-              <ShiftsCard loc={loc} onOpen={onOpenShifts} onOpenLate={openLate} noStats={bare && loc.noPos} />
-            </DashboardWidget>
-            {/* This week's sales against a usual week, on the data card template. The OAM home and a location's own page; a location without a POS has no sales. */}
-            <DashboardWidget id="pace" skip={(!oam && !bare) || !!loc.noPos}>
-              <SalesCard loc={loc} onOpen={() => onOpenPage("sales")} />
-            </DashboardWidget>
-            {/* This week's labor so far, on the data card template. The OAM home and a location's own page, so the two
-                match; labor is a share of sales, so a location without a POS has none. */}
-            <DashboardWidget id="labor" skip={(!oam && !bare) || !!loc.noPos}>
-              <LaborCard loc={loc} onOpen={() => onOpenPage("labor")} />
+              <Schedule loc={loc} onOpen={onOpenShifts} onOpenLate={openLate} noStats={bare && loc.noPos} />
             </DashboardWidget>
             {/* The team's morale as a group, Vitals style. The OAM home and a location's own page. */}
             <DashboardWidget id="team" skip={!oam && !bare}>
@@ -1261,7 +1343,7 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
         </section>
       ) : (
         <DashboardWidget id="shifts" skip={!schedule}>
-          <ShiftsCard loc={loc} onOpen={onOpenShifts} onOpenLate={openLate} noStats={bare && loc.noPos} />
+          <Schedule loc={loc} onOpen={onOpenShifts} onOpenLate={openLate} noStats={bare && loc.noPos} />
         </DashboardWidget>
       )}
     </>
@@ -1327,7 +1409,7 @@ function ManagerDashboard({ loc, split, bare, onScroll, onOpenPage, onOpenShifts
 // The home Earnings and Next Shift cards (Figma Mobile Mockups 393:53952): two glass cards side by side, 155 tall,
 // 12 / 16 / 16 padding, a 16pt title at the top with the main figure right under it (level across both cards), and
 // the details pinned to the bottom.
-const CARD_TITLE = "flex items-center type-title-medium text-(--db-label-secondary)"
+const CARD_TITLE = "card-title flex items-center type-title-medium text-(--db-label-secondary)"
 const SECONDARY_LABEL = "type-body-medium-emphasized text-(--db-label-secondary)"
 /** The card's main figure (the earnings amount, the next shift's day): one size on both cards, so they read as a pair. */
 const CARD_FIGURE = "type-headline-small text-(--db-label-vibrant-primary)"
@@ -1517,7 +1599,7 @@ function QuickActions({ actions, className = "pt-4" }: { actions: QuickAction[];
   return (
     <div className={cn("flex gap-2", className)}>
       {actions.map(({ label, Icon, onClick }) => (
-        <IosGlass key={label} size="medium" lift="rest" radius={999} className="flex-1">
+        <IosGlass key={label} size="small" lift="rest" radius={999} className="flex-1">
           <button
             type="button"
             onClick={onClick}
